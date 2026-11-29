@@ -40,6 +40,12 @@ export default function TemplatesPage() {
   const [modalTemplate, setModalTemplate] = useState<string | null>(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const tier = new URLSearchParams(window.location.search).get("tier");
+      if (tier === "free" || tier === "premium" || tier === "all") {
+        setActiveCategory(tier);
+      }
+    }
     setIsUnlocked(hasTemplateAccess(user, ADVENTURE_TEMPLATE_ID));
     setIsAlbumUnlocked(hasTemplateAccess(user, ALBUM_TEMPLATE_ID));
     setIsFlipbookUnlocked(hasTemplateAccess(user, FLIPBOOK_TEMPLATE_ID));

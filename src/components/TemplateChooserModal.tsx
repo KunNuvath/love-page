@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Heart,
@@ -16,13 +16,22 @@ import {
 interface TemplateChooserModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: "all" | "free" | "premium";
 }
 
 export default function TemplateChooserModal({
   isOpen,
   onClose,
+  initialTab = "all",
 }: TemplateChooserModalProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<"all" | "free" | "premium">(initialTab);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -98,21 +107,58 @@ export default function TemplateChooserModal({
             touchAction: "pan-y",
           }}
         >
-          {/* Link to full templates page */}
-          <Link
-            href="/templates"
-            onClick={onClose}
-            className="flex items-center justify-between p-3 sm:p-3.5 mb-4 sm:mb-5 rounded-xl bg-[#cf493e]/10 border border-[#cf493e]/30 text-[#cf493e] hover:bg-[#cf493e]/15 transition-all group cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0" />
-              <span className="text-xs font-bold">Open Full Screen Templates Showcase</span>
+          {/* Free vs Premium Tier Selector */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-5">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#f1e6d8] border border-[#e2d2c1] gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === "all"
+                    ? "bg-[#2d221e] text-white shadow-xs"
+                    : "text-[#6e5e50] hover:text-[#2d221e]"
+                }`}
+              >
+                All (8)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("free")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === "free"
+                    ? "bg-emerald-700 text-white shadow-xs"
+                    : "text-[#6e5e50] hover:text-emerald-700"
+                }`}
+              >
+                Free Templates (2)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("premium")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  activeTab === "premium"
+                    ? "bg-[#4a0f17] text-[#f4ecdc] shadow-xs"
+                    : "text-[#4a0f17] hover:bg-[#4a0f17]/10"
+                }`}
+              >
+                <Crown className="h-3 w-3 text-[#c9a24a] fill-[#c9a24a]" />
+                <span>Premium (6)</span>
+              </button>
             </div>
-            <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform shrink-0" />
-          </Link>
 
-          {/* Template Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch pb-10 sm:pb-2">
+            <Link
+              href="/templates"
+              onClick={onClose}
+              className="text-xs font-bold text-[#cf493e] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Full Showcase</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {/* Template Cards Grid (Free Templates) */}
+          {(activeTab === "all" || activeTab === "free") && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch pb-4 sm:pb-2">
             {/* TEMPLATE 1: Retro Polaroid Scrapbook */}
             <div className="flex flex-col justify-between p-4 sm:p-6 rounded-2xl bg-white border border-[#e5d6c5] shadow-sm hover:shadow-lg hover:border-[#cf493e]/40 transition-all group">
               <div>
@@ -240,7 +286,11 @@ export default function TemplateChooserModal({
               </Link>
             </div>
           </div>
+          )}
 
+          {/* PREMIUM CATEGORY BANNERS */}
+          {(activeTab === "all" || activeTab === "premium") && (
+          <div>
           {/* PREMIUM CATEGORY BANNER: Vol. 03 — Our Little Adventure */}
           <div className="mt-5 p-4 sm:p-5 rounded-2xl bg-[#24395f] text-[#fbf6ea] border-2 border-[#1d2742] shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
@@ -396,6 +446,8 @@ export default function TemplateChooserModal({
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
+          </div>
+          )}
         </div>
 
         {/* Footer */}

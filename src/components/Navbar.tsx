@@ -16,7 +16,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext";
 
 interface NavbarProps {
-  onLaunchTemplate?: () => void;
+  onLaunchTemplate?: (tier?: "all" | "free" | "premium") => void;
 }
 
 const MOBILE_TEMPLATES = [
@@ -35,8 +35,10 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const createMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 12);
@@ -49,6 +51,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
       if (e.key === "Escape") {
         setIsMobileMenuOpen(false);
         setIsUserMenuOpen(false);
+        setIsCreateMenuOpen(false);
         setConfirmingSignOut(false);
       }
     };
@@ -56,6 +59,9 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setIsUserMenuOpen(false);
         setConfirmingSignOut(false);
+      }
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setIsCreateMenuOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -77,9 +83,10 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const handleLaunchClick = () => {
+  const handleLaunchClick = (tier: "all" | "free" | "premium" = "all") => {
     setIsMobileMenuOpen(false);
-    onLaunchTemplate?.();
+    setIsCreateMenuOpen(false);
+    onLaunchTemplate?.(tier);
   };
 
   return (
@@ -234,24 +241,143 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             </button>
           )}
 
-          {onLaunchTemplate ? (
+          <div className="relative" ref={createMenuRef}>
             <button
               type="button"
-              onClick={handleLaunchClick}
+              onClick={() => setIsCreateMenuOpen((prev) => !prev)}
+              aria-expanded={isCreateMenuOpen}
+              aria-haspopup="menu"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] text-xs sm:text-[13px] font-semibold tracking-wide border border-[#c9a24a]/45 shadow-sm transition-all active:scale-95 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
               <span>Create Page</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-[#e5c678] shrink-0 transition-transform duration-150 ${
+                  isCreateMenuOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
-          ) : (
-            <Link
-              href="/templates"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] text-xs sm:text-[13px] font-semibold tracking-wide border border-[#c9a24a]/45 shadow-sm transition-all active:scale-95"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
-              <span>Templates</span>
-            </Link>
-          )}
+
+            {isCreateMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-68 rounded-2xl bg-[#fbf8f3] border border-[#e3d4c0] shadow-xl p-2 z-50 text-left animate-fade-down"
+              >
+                <div className="px-3 pt-1.5 pb-2 border-b border-[#ede1d2] mb-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#8c786a]">
+                    Choose Template Type
+                  </p>
+                </div>
+
+                {onLaunchTemplate ? (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleLaunchClick("free")}
+                      className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-emerald-700/8 transition-colors text-left cursor-pointer group"
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-emerald-800">
+                            Free Templates
+                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-700/12 text-emerald-800">
+                            Free
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                          Polaroid Scrapbook &amp; Spiral Little Book
+                        </p>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-emerald-700 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleLaunchClick("premium")}
+                      className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#4a0f17]/8 transition-colors text-left cursor-pointer group mt-0.5"
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <Crown className="h-3.5 w-3.5 text-[#c9a24a] fill-[#c9a24a]" />
+                          <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#4a0f17]">
+                            Premium Templates
+                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
+                            $4.99+
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                          6 artisanal 3D flipbooks &amp; travel collages
+                        </p>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#4a0f17] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/templates?tier=free"
+                      role="menuitem"
+                      onClick={() => setIsCreateMenuOpen(false)}
+                      className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-emerald-700/8 transition-colors text-left group"
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-emerald-800">
+                            Free Templates
+                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-700/12 text-emerald-800">
+                            Free
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                          Polaroid Scrapbook &amp; Spiral Little Book
+                        </p>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-emerald-700 shrink-0 mt-0.5" />
+                    </Link>
+
+                    <Link
+                      href="/templates?tier=premium"
+                      role="menuitem"
+                      onClick={() => setIsCreateMenuOpen(false)}
+                      className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#4a0f17]/8 transition-colors text-left group mt-0.5"
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <Crown className="h-3.5 w-3.5 text-[#c9a24a] fill-[#c9a24a]" />
+                          <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#4a0f17]">
+                            Premium Templates
+                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
+                            $4.99+
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                          6 artisanal 3D flipbooks &amp; travel collages
+                        </p>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#4a0f17] shrink-0 mt-0.5" />
+                    </Link>
+                  </>
+                )}
+
+                <div className="mt-1.5 pt-1.5 border-t border-[#ede1d2] px-2">
+                  <Link
+                    href="/templates"
+                    onClick={() => setIsCreateMenuOpen(false)}
+                    className="flex items-center justify-between py-1 text-[11px] font-semibold text-[#6e5c50] hover:text-[#4a0f17] transition-colors"
+                  >
+                    <span>Compare all 8 templates</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Mobile Menu Button */}
           <button
@@ -388,25 +514,43 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             )}
 
             {onLaunchTemplate ? (
-              <button
-                type="button"
-                onClick={handleLaunchClick}
-                className="w-full py-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-2 border border-[#c9a24a]/45 shadow-sm transition-all cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#e5c678]" />
-                <span>Choose &amp; Create a Love Page</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleLaunchClick("free")}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>Free Templates</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLaunchClick("premium")}
+                  className="py-2.5 px-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-1.5 border border-[#c9a24a]/45 shadow-sm transition-all cursor-pointer"
+                >
+                  <Crown className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
+                  <span>Premium ($4.99+)</span>
+                </button>
+              </div>
             ) : (
-              <Link
-                href="/templates"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full py-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-2 border border-[#c9a24a]/45 shadow-sm transition-all"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#e5c678]" />
-                <span>Explore All Templates</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/templates?tier=free"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>Free Templates</span>
+                </Link>
+                <Link
+                  href="/templates?tier=premium"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-1.5 border border-[#c9a24a]/45 shadow-sm transition-all"
+                >
+                  <Crown className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
+                  <span>Premium ($4.99+)</span>
+                </Link>
+              </div>
             )}
           </div>
         </div>

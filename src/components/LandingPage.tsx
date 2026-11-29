@@ -354,6 +354,7 @@ export default function LandingPage() {
 
   // Template Chooser Modal State
   const [isChooserOpen, setIsChooserOpen] = useState(false);
+  const [chooserInitialTab, setChooserInitialTab] = useState<"all" | "free" | "premium">("all");
   const [templateFilter, setTemplateFilter] = useState<"all" | "free" | "premium">("all");
 
   // Quick Personalization Studio State
@@ -414,7 +415,12 @@ export default function LandingPage() {
       {/* ─────────────────────────────────────────────────────────────
           1. HEADER / NAVIGATION BAR
       ───────────────────────────────────────────────────────────── */}
-      <Navbar onLaunchTemplate={() => setIsChooserOpen(true)} />
+      <Navbar
+        onLaunchTemplate={(tier = "all") => {
+          setChooserInitialTab(tier);
+          setIsChooserOpen(true);
+        }}
+      />
 
       {/* ─────────────────────────────────────────────────────────────
           2. HERO SECTION (Vintage Editorial Keepsake)
@@ -1724,6 +1730,7 @@ export default function LandingPage() {
       <TemplateChooserModal
         isOpen={isChooserOpen}
         onClose={() => setIsChooserOpen(false)}
+        initialTab={chooserInitialTab}
       />
     </div>
   );
