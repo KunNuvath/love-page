@@ -45,19 +45,60 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#f3d5cf",
+  themeColor: "#faf6ef",
 };
 
 export const metadata: Metadata = {
-  title: "Memories — LovePage",
-  description: "A digital scrapbook and romantic memory journal",
+  metadataBase: new URL("https://www.lovepage.site"),
+  title: {
+    default: "LovePage — Vintage Digital Scrapbooks & 3D Keepsake Flipbooks",
+    template: "%s | LovePage",
+  },
+  description:
+    "Craft realistic 3D page-flipping photo books and vintage digital love scrapbooks in minutes. Free & one-time templates, zero subscriptions.",
+  applicationName: "LovePage",
+  manifest: "/site.webmanifest",
   icons: {
     icon: [
-      { url: "/logo.png", type: "image/png" },
+      { url: "/favicon.ico", sizes: "32x32 48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/logo.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
+  openGraph: {
+    type: "website",
+    url: "https://www.lovepage.site",
+    siteName: "LovePage",
+    title: "LovePage — Vintage Digital Scrapbooks & 3D Keepsake Flipbooks",
+    description:
+      "Craft realistic 3D page-flipping photo books and vintage digital love scrapbooks in minutes.",
+    images: [
+      {
+        url: "/logo.png",
+        width: 512,
+        height: 512,
+        alt: "LovePage Logo",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "LovePage — Vintage Digital Scrapbooks & 3D Keepsake Flipbooks",
+    description:
+      "Craft realistic 3D page-flipping photo books and vintage digital love scrapbooks in minutes.",
+    images: ["/logo.png"],
+  },
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "LovePage",
+  url: "https://www.lovepage.site",
+  logo: "https://www.lovepage.site/logo.png",
 };
 
 export default function RootLayout({
@@ -70,7 +111,11 @@ export default function RootLayout({
       lang="en"
       className={`${caveat.variable} ${courierPrime.variable} ${jakarta.variable} ${bagel.variable} ${gaegu.variable}`}
     >
-      <body className="min-h-screen min-h-[100dvh] bg-[#f3d5cf] font-sans antialiased selection:bg-[#e29578]/30 overflow-x-hidden">
+      <body className="min-h-screen min-h-[100dvh] bg-[#faf6ef] font-sans antialiased selection:bg-[#e29578]/30 overflow-x-hidden">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         <AuthProvider>
           {children}
           <AuthModal />
