@@ -46,7 +46,7 @@ import { useAuth } from "@/src/context/AuthContext";
  */
 const DEFAULT_CONFIG = {
   // Names
-  recipientName: "Lina",
+  recipientName: "My Love",
   senderName: "Miguel",
 
   // Scrapbook Header & Badges
@@ -704,7 +704,7 @@ function EditSidebar({
                   onChange={(e) =>
                     handleFieldChange("recipientName", e.target.value)
                   }
-                  placeholder="e.g. Lina"
+                  placeholder="e.g. My Love"
                   className="w-full px-3 py-1.5 rounded border border-[#d8ccb9] bg-white focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40 font-medium"
                 />
               </div>

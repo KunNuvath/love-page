@@ -244,7 +244,7 @@ const OCCASIONS = [
     badge: "🥂 Anniversary",
     title: "To My Forever Partner",
     subtitle: "Celebrating another year of laughter, growth, and endless love.",
-    recipient: "Lina",
+    recipient: "My Love",
     sender: "Miguel",
     songTitle: "Miguel - Sure Thing",
     songSrc: "/music/miguel-sure-thing.mp3",
@@ -358,7 +358,7 @@ export default function LandingPage() {
   const [templateFilter, setTemplateFilter] = useState<"all" | "free" | "premium">("all");
 
   // Quick Personalization Studio State
-  const [partnerName, setPartnerName] = useState("Lina");
+  const [partnerName, setPartnerName] = useState("My Love");
   const [yourName, setYourName] = useState("Miguel");
   const [selectedOccasion, setSelectedOccasion] = useState(OCCASIONS[0]);
   const [customTopic, setCustomTopic] = useState("To the love of my life");
@@ -1004,7 +1004,7 @@ export default function LandingPage() {
                       type="text"
                       value={partnerName}
                       onChange={(e) => setPartnerName(e.target.value)}
-                      placeholder="e.g. Lina"
+                      placeholder="e.g. My Love"
                       className="w-full px-3.5 py-3 rounded-lg border border-[#d8c8b4] bg-white text-[#332b27] font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40 shadow-xs"
                     />
                   </div>
@@ -1117,7 +1117,7 @@ export default function LandingPage() {
 
                 <div className="flex items-center justify-between border-b border-dashed border-[#cbbeaa] pb-3 mb-4">
                   <span className="font-handwriting text-2xl text-[#36322d]">
-                    Curated for {partnerName || "Lina"}
+                    Curated for {partnerName || "My Love"}
                   </span>
                   <div className="px-2 py-0.5 stamp-memories text-[10px] font-bold font-typewriter">
                     VOL. 01
@@ -1147,7 +1147,7 @@ export default function LandingPage() {
                 {/* Letter Box */}
                 <div className="p-4 rounded bg-[#fffefc] border border-dashed border-[#d8c8b4] mb-4">
                   <h4 className="font-handwriting text-lg text-[#332b27] mb-1">
-                    {customTopic || "To My Love"}, {partnerName || "Lina"}
+                    {customTopic || "To My Love"}, {partnerName || "My Love"}
                   </h4>
                   <p className="font-handwriting text-sm text-[#5a4d44] line-clamp-4 leading-relaxed whitespace-pre-line">
                     {customMessage || "I love you with all my heart."}
