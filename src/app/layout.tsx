@@ -57,6 +57,9 @@ export const metadata: Metadata = {
   description:
     "Craft realistic 3D page-flipping photo books and vintage digital love scrapbooks in minutes. Free & one-time templates, zero subscriptions.",
   applicationName: "LovePage",
+  verification: {
+    google: "vN7pp869auzNvE3Q0upnIuh26eMAEuCuvbN2ZMJ4veY",
+  },
   manifest: "/site.webmanifest",
   icons: {
     icon: [
