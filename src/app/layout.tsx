@@ -62,9 +62,12 @@ export const metadata: Metadata = {
   },
   manifest: "/site.webmanifest",
   icons: {
-    icon: [{ url: "/logo.png", type: "image/png" }],
-    shortcut: ["/logo.png"],
-    apple: [{ url: "/logo.png", type: "image/png" }],
+    icon: [
+      { url: "/favicon.ico?v=2", type: "image/x-icon" },
+      { url: "/logo.png?v=2", type: "image/png" },
+    ],
+    shortcut: ["/favicon.ico?v=2"],
+    apple: [{ url: "/logo.png?v=2", type: "image/png" }],
   },
   openGraph: {
     type: "website",
