@@ -247,7 +247,7 @@ export default function TemplatesPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span><strong>Song &amp; 30s Trimmer:</strong> Custom background soundtrack</span>
+                    <span><strong>Custom Soundtrack:</strong> Upload or choose your favorite song on repeat</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />

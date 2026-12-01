@@ -26,7 +26,7 @@ import {
 import { createLovePage, uploadImage } from "@/src/lib/supabase";
 import ShareModal from "@/src/components/ShareModal";
 import SongSearchPicker from "@/src/components/SongSearchPicker";
-import AudioTrimmerModal from "@/src/components/AudioTrimmerModal";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useAuth } from "@/src/context/AuthContext";
 
 // ─────────────────────────────────────────────────────────────
@@ -500,21 +500,20 @@ export default function LittleBook() {
   const [savedSlug, setSavedSlug] = useState<string>("");
   const multiFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Song & Audio Trimmer State
+  // Full Song State
   const [song, setSong] = useState<{
     src: string;
     title: string;
-    startTime?: number;
-    endTime?: number;
   }>({
     src: "/music/miguel-sure-thing.mp3",
     title: "Miguel - Sure Thing",
   });
   const [isSongPickerOpen, setIsSongPickerOpen] = useState(false);
-  const [isTrimmerOpen, setIsTrimmerOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+
+  useStopAudioOnLeave(audioRef, () => setIsPlaying(false));
 
   const [tabLabels, setTabLabels] = useState<string[]>([
     "Hello",
@@ -570,7 +569,7 @@ export default function LittleBook() {
       audioRef.current.pause();
       audioRef.current.load();
     }
-  }, [song.src, song.startTime, song.endTime]);
+  }, [song.src]);
 
   const togglePlayMusic = async () => {
     if (!audioRef.current) return;
@@ -580,12 +579,8 @@ export default function LittleBook() {
       setIsPlaying(false);
     } else {
       try {
-        const start = song.startTime || 0;
         await a.play();
         setIsPlaying(true);
-        if (start > 0 && (a.currentTime < start || (song.endTime && a.currentTime >= song.endTime))) {
-          a.currentTime = start;
-        }
       } catch {
         setIsPlaying(false);
       }
@@ -598,24 +593,13 @@ export default function LittleBook() {
     setIsMuted(!isMuted);
   };
 
-  const handleAudioTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const a = audioRef.current;
-    const start = song.startTime || 0;
-    if (song.endTime && a.currentTime >= song.endTime) {
-      a.currentTime = start;
-    }
-  };
-
-  const updateSong = (newSong: {
-    src: string;
-    title: string;
-    startTime?: number;
-    endTime?: number;
-  }) => {
-    setSong(newSong);
+  const updateSong = (newSong: { src: string; title: string }) => {
+    setSong({ src: newSong.src, title: newSong.title });
     try {
-      localStorage.setItem("little_book_song", JSON.stringify(newSong));
+      localStorage.setItem(
+        "little_book_song",
+        JSON.stringify({ src: newSong.src, title: newSong.title })
+      );
     } catch {}
   };
 
@@ -811,10 +795,11 @@ export default function LittleBook() {
       <audio
         ref={audioRef}
         src={song.src}
-        loop={!song.endTime}
+        loop
         preload="metadata"
         playsInline
-        onTimeUpdate={handleAudioTimeUpdate}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
       />
 
@@ -945,17 +930,7 @@ export default function LittleBook() {
                 </span>
               </div>
               <span className="text-[10px] text-white/70 font-gaegu block truncate">
-                {song.startTime !== undefined || song.endTime !== undefined
-                  ? `✂️ Trimmed ${Math.floor((song.startTime || 0) / 60)}:${String(
-                      Math.floor((song.startTime || 0) % 60)
-                    ).padStart(2, "0")} – ${
-                      song.endTime
-                        ? `${Math.floor(song.endTime / 60)}:${String(
-                            Math.floor(song.endTime % 60)
-                          ).padStart(2, "0")}`
-                        : "End"
-                    }`
-                  : "Tap 'Song' to change or 'Cut 30s' to trim chorus"}
+                {isPlaying ? "Playing full song ~" : "Tap 'Change Song' to pick or upload MP3"}
               </span>
             </div>
           </div>
@@ -964,18 +939,9 @@ export default function LittleBook() {
             <button
               type="button"
               onClick={() => setIsSongPickerOpen(true)}
-              className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-all cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-washi-mustard/90 hover:bg-washi-mustard text-washi-navy text-[11px] font-bold transition-all cursor-pointer"
             >
-              Change
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsTrimmerOpen(true)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-washi-mustard/90 hover:bg-washi-mustard text-washi-navy text-[11px] font-bold transition-all cursor-pointer"
-              title="Cut 30-second best part"
-            >
-              <Scissors className="h-3 w-3" />
-              <span className="hidden xs:inline">Cut 30s</span>
+              Change Song
             </button>
             <button
               type="button"
@@ -1687,29 +1653,8 @@ export default function LittleBook() {
           updateSong({
             src: track.src,
             title: track.title,
-            startTime: undefined,
-            endTime: undefined,
           });
           showToast(`🎵 Selected "${track.title}"`);
-        }}
-        onOpenTrimmer={() => {
-          setIsSongPickerOpen(false);
-          setIsTrimmerOpen(true);
-        }}
-      />
-
-      {/* Instagram-style 30-Second Audio Trimmer Modal */}
-      <AudioTrimmerModal
-        isOpen={isTrimmerOpen}
-        onClose={() => setIsTrimmerOpen(false)}
-        song={song}
-        onSaveTrim={(startTime, endTime) => {
-          updateSong({
-            ...song,
-            startTime,
-            endTime,
-          });
-          showToast("✂️ Saved 30-second song clip!");
         }}
       />
 

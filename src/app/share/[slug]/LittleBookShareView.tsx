@@ -30,6 +30,8 @@ interface Props {
   config: any;
 }
 
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+
 function ReadOnlyPhotoFrame({
   id,
   dimensions,
@@ -120,23 +122,15 @@ export default function LittleBookShareView({ page, config }: Props) {
     postGuestbookNote,
   } = useRealtimeLovePage(page.slug);
 
-  // Audio state
+  // Audio state (full song loop)
   const songSrc = config?.song?.src || "/music/miguel-sure-thing.mp3";
   const songTitle = config?.song?.title || "Miguel - Sure Thing";
-  const songStartTime = config?.song?.startTime || 0;
-  const songEndTime = config?.song?.endTime;
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
 
-  const handleTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const a = audioRef.current;
-    if (songEndTime && a.currentTime >= songEndTime) {
-      a.currentTime = songStartTime;
-    }
-  };
+  useStopAudioOnLeave(audioRef, () => setPlaying(false));
 
   const toggleMusic = useCallback(async () => {
     if (!audioRef.current) return;
@@ -148,19 +142,12 @@ export default function LittleBookShareView({ page, config }: Props) {
       try {
         await a.play();
         setPlaying(true);
-        if (
-          songStartTime > 0 &&
-          Math.abs(a.currentTime - songStartTime) > 1 &&
-          a.currentTime < songStartTime
-        ) {
-          a.currentTime = songStartTime;
-        }
       } catch (err) {
         console.warn("Audio play blocked or failed:", err);
         setPlaying(false);
       }
     }
-  }, [playing, songStartTime]);
+  }, [playing]);
 
   const toggleMute = () => {
     if (!audioRef.current) return;
@@ -168,17 +155,14 @@ export default function LittleBookShareView({ page, config }: Props) {
     setMuted(!muted);
   };
 
-  // Start music on first touch anywhere
+  // Start music on first touch anywhere (ignore navigation links)
   useEffect(() => {
-    const handleFirstTouch = async () => {
+    const handleFirstTouch = async (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.("a")) return;
       if (!audioRef.current || playing) return;
       try {
-        const a = audioRef.current;
-        await a.play();
+        await audioRef.current.play();
         setPlaying(true);
-        if (songStartTime > 0 && a.currentTime < songStartTime) {
-          a.currentTime = songStartTime;
-        }
       } catch {}
     };
 
@@ -189,7 +173,7 @@ export default function LittleBookShareView({ page, config }: Props) {
       window.removeEventListener("pointerdown", handleFirstTouch);
       window.removeEventListener("touchstart", handleFirstTouch);
     };
-  }, [playing, songStartTime]);
+  }, [playing]);
 
   // Extract photos, notes, titles, tabLabels
   const photos: Record<number, string> = config?.photos ?? {};
@@ -225,10 +209,11 @@ export default function LittleBookShareView({ page, config }: Props) {
       <audio
         ref={audioRef}
         src={songSrc}
-        loop={!songEndTime}
+        loop
         preload="auto"
         playsInline
-        onTimeUpdate={handleTimeUpdate}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
       />
 

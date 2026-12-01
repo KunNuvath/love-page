@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AuthProvider } from "@/src/context/AuthContext";
 import AuthModal from "@/src/components/AuthModal";
+import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -118,6 +119,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <AuthProvider>
+          <AudioVisibilityGuard />
           {children}
           <AuthModal />
         </AuthProvider>

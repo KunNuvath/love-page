@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TemplateChooserModal from "@/src/components/TemplateChooserModal";
 import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import {
   ArrowRight,
   Music,
@@ -490,6 +491,25 @@ export default function LandingPage() {
   const [customMessage, setCustomMessage] = useState(OCCASIONS[0].message);
   const [selectedSong, setSelectedSong] = useState("Miguel - Sure Thing");
   const [isDemoPlaying, setIsDemoPlaying] = useState(false);
+  const demoAudioRef = useRef<HTMLAudioElement>(null);
+
+  useStopAudioOnLeave(demoAudioRef, () => setIsDemoPlaying(false));
+
+  const toggleDemoAudio = async () => {
+    const a = demoAudioRef.current;
+    if (!a) return;
+    if (isDemoPlaying) {
+      a.pause();
+      setIsDemoPlaying(false);
+    } else {
+      try {
+        await a.play();
+        setIsDemoPlaying(true);
+      } catch {
+        setIsDemoPlaying(false);
+      }
+    }
+  };
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -998,7 +1018,7 @@ export default function LandingPage() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       type="button"
-                      onClick={() => setIsDemoPlaying((p) => !p)}
+                      onClick={toggleDemoAudio}
                       aria-label={isDemoPlaying ? "Pause preview" : "Play preview"}
                       className="h-8 w-8 rounded-full bg-[#4a0f17] text-[#f7efe0] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#5e1520] transition-colors"
                     >
@@ -1008,6 +1028,14 @@ export default function LandingPage() {
                         <Play className="h-3.5 w-3.5 translate-x-0.5" />
                       )}
                     </button>
+                    <audio
+                      ref={demoAudioRef}
+                      src={selectedOccasion.songSrc}
+                      preload="metadata"
+                      onPlay={() => setIsDemoPlaying(true)}
+                      onPause={() => setIsDemoPlaying(false)}
+                      onEnded={() => setIsDemoPlaying(false)}
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-[#221712] truncate">
                         {selectedSong}
@@ -1017,7 +1045,7 @@ export default function LandingPage() {
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono text-[#8a7668] shrink-0">30s clip</span>
+                  <span className="text-[10px] font-mono text-[#8a7668] shrink-0">Full song</span>
                 </div>
               </div>
             </div>

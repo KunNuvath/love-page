@@ -42,6 +42,8 @@ interface PageConfig {
   polaroids?: Polaroid[];
 }
 
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+
 interface Props {
   page: LovePage;
   config: Record<string, any> | null;
@@ -93,11 +95,6 @@ function MiniPlayer({
             <span className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#3d332a]">
               {song.title}
             </span>
-            {(song.startTime !== undefined || song.endTime !== undefined) && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#cf493e]/10 text-[#cf493e] border border-[#cf493e]/20">
-                ✂️ Best Part
-              </span>
-            )}
           </div>
           <span className="font-handwriting text-sm text-[#7e6d5e]">
             {isPlaying ? "Now Playing ~ melody of love" : "Click play to listen"}
@@ -207,8 +204,7 @@ export default function ShareView({ page, config: rawConfig }: Props) {
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const start = song.startTime || 0;
-  const end = song.endTime;
+  useStopAudioOnLeave(audioRef, () => setIsPlaying(false));
 
   const togglePlay = useCallback(async () => {
     if (!audioRef.current) return;
@@ -220,15 +216,12 @@ export default function ShareView({ page, config: rawConfig }: Props) {
       try {
         await a.play();
         setIsPlaying(true);
-        if (start > 0 && Math.abs(a.currentTime - start) > 1 && a.currentTime < start) {
-          a.currentTime = start;
-        }
       } catch (err) {
         console.warn("Audio play blocked or failed:", err);
         setIsPlaying(false);
       }
     }
-  }, [isPlaying, start]);
+  }, [isPlaying]);
 
   const toggleMute = () => {
     if (!audioRef.current) return;
@@ -239,31 +232,20 @@ export default function ShareView({ page, config: rawConfig }: Props) {
   const handleTimeUpdate = () => {
     if (!audioRef.current) return;
     const a = audioRef.current;
-    const current = a.currentTime;
-    if (end && current >= end) {
-      a.currentTime = start;
-      return;
-    }
-    const effectiveEnd = end && end > start ? end : a.duration;
-    if (effectiveEnd && effectiveEnd > start) {
-      setProgress(Math.max(0, Math.min(100, ((current - start) / (effectiveEnd - start)) * 100)));
-    } else if (a.duration) {
-      setProgress((current / a.duration) * 100);
+    if (a.duration) {
+      setProgress((a.currentTime / a.duration) * 100);
     }
   };
 
-  // Auto-play music on the viewer's first interaction anywhere on page
+  // Auto-play music on the viewer's first interaction anywhere on page (except leaving via links)
   useEffect(() => {
     if (!hasSong) return;
-    const handleFirstGesture = async () => {
+    const handleFirstGesture = async (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.("a")) return;
       if (!audioRef.current || isPlaying) return;
       try {
-        const a = audioRef.current;
-        await a.play();
+        await audioRef.current.play();
         setIsPlaying(true);
-        if (start > 0 && a.currentTime < start) {
-          a.currentTime = start;
-        }
       } catch {}
     };
 
@@ -274,7 +256,7 @@ export default function ShareView({ page, config: rawConfig }: Props) {
       window.removeEventListener("pointerdown", handleFirstGesture);
       window.removeEventListener("touchstart", handleFirstGesture);
     };
-  }, [hasSong, isPlaying, start]);
+  }, [hasSong, isPlaying]);
 
   return (
     <main
@@ -285,10 +267,12 @@ export default function ShareView({ page, config: rawConfig }: Props) {
         <audio
           ref={audioRef}
           src={song.src}
-          loop={!end}
+          loop
           preload="auto"
           playsInline
           onTimeUpdate={handleTimeUpdate}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
           onEnded={() => setIsPlaying(false)}
         />
       )}

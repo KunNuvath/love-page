@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import ShareModal from "@/src/components/ShareModal";
 import SongSearchPicker from "@/src/components/SongSearchPicker";
-import AudioTrimmerModal from "@/src/components/AudioTrimmerModal";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { BACKGROUND_VIBES, BackgroundVibeId, getBackgroundVibe } from "@/src/lib/vibes";
 import { useAuth } from "@/src/context/AuthContext";
 
@@ -138,7 +138,9 @@ function ScrapbookMusicPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  // Reload audio when source or trim points change
+  useStopAudioOnLeave(audioRef, () => setPlaying(false));
+
+  // Reload audio when source changes
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.load();
@@ -146,7 +148,7 @@ function ScrapbookMusicPlayer({
       setHasError(false);
       setProgress(0);
     }
-  }, [song.src, song.startTime, song.endTime]);
+  }, [song.src]);
 
   const toggle = async () => {
     if (!audioRef.current) return;
@@ -155,11 +157,6 @@ function ScrapbookMusicPlayer({
     } else {
       try {
         setHasError(false);
-        const start = song.startTime || 0;
-        const current = audioRef.current.currentTime;
-        if (current < start || (song.endTime && current >= song.endTime)) {
-          audioRef.current.currentTime = start;
-        }
         await audioRef.current.play();
       } catch (err) {
         console.error("Audio playback error:", err);
@@ -178,20 +175,8 @@ function ScrapbookMusicPlayer({
   const handleTimeUpdate = () => {
     if (!audioRef.current || !audioRef.current.duration) return;
     const current = audioRef.current.currentTime;
-    const start = song.startTime || 0;
-    const end = song.endTime && song.endTime > start ? song.endTime : audioRef.current.duration;
-
-    // Loop within trimmed snippet
-    if (song.endTime && current >= song.endTime) {
-      audioRef.current.currentTime = start;
-      return;
-    }
-
-    const segDur = end - start;
-    if (segDur > 0) {
-      const p = Math.max(0, Math.min(100, ((current - start) / segDur) * 100));
-      setProgress(p);
-    }
+    const p = Math.max(0, Math.min(100, (current / audioRef.current.duration) * 100));
+    setProgress(p);
   };
 
   return (
@@ -215,11 +200,6 @@ function ScrapbookMusicPlayer({
             <span className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#3d332a]">
               {song.title}
             </span>
-            {(song.startTime !== undefined || song.endTime !== undefined) && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#cf493e]/10 text-[#cf493e] border border-[#cf493e]/20">
-                ✂️ Best Part
-              </span>
-            )}
           </div>
           <span className="font-handwriting text-sm text-[#7e6d5e]">
             {hasError
@@ -532,7 +512,6 @@ function EditSidebar({
 }: EditSidebarProps) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSongPickerOpen, setIsSongPickerOpen] = useState(false);
-  const [isTrimmerOpen, setIsTrimmerOpen] = useState(false);
 
   const handleFieldChange = (key: keyof typeof DEFAULT_CONFIG, value: unknown) => {
     onChange({
@@ -770,7 +749,7 @@ function EditSidebar({
                 <span>Background Song</span>
               </div>
               <span className="font-typewriter text-[10px] text-[#a99a8a] tracking-wider uppercase">
-                Full Song &amp; Trim
+                Full Song
               </span>
             </div>
 
@@ -785,42 +764,26 @@ function EditSidebar({
                     {config.song.title || "No song selected"}
                   </p>
                   <p className="text-[11px] text-[#7e6d5e] truncate font-mono">
-                    {config.song.startTime !== undefined || config.song.endTime !== undefined ? (
-                      <span className="text-[#cf493e] font-semibold">
-                        ✂️ Trimmed: {Math.floor((config.song.startTime || 0) / 60)}:{Math.floor((config.song.startTime || 0) % 60).toString().padStart(2, "0")} → {config.song.endTime ? `${Math.floor(config.song.endTime / 60)}:${Math.floor(config.song.endTime % 60).toString().padStart(2, "0")}` : "End"}
-                      </span>
-                    ) : (
-                      "Full Song Active"
-                    )}
+                    Full Song Active
                   </p>
                 </div>
               </div>
 
-              {/* Action buttons: Choose Song & Cut Best Part */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              {/* Action button: Choose / Upload Song */}
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setIsSongPickerOpen(true)}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#cf493e] to-[#e05a4f] text-white text-[11px] font-bold tracking-wider uppercase shadow-xs hover:shadow-md hover:from-[#b83b31] hover:to-[#cf493e] transition-all transform active:scale-95"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#cf493e] to-[#e05a4f] text-white text-[11px] font-bold tracking-wider uppercase shadow-xs hover:shadow-md hover:from-[#b83b31] hover:to-[#cf493e] transition-all transform active:scale-95 cursor-pointer"
                 >
                   <Search className="h-3.5 w-3.5" />
-                  <span>Choose Song</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsTrimmerOpen(true)}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#d8ccb9] hover:border-[#cf493e] text-[#3d332a] hover:text-[#cf493e] text-[11px] font-bold tracking-wider uppercase shadow-2xs hover:shadow-xs transition-all transform active:scale-95"
-                  title="Cut and trim out the best chorus of this song"
-                >
-                  <Scissors className="h-3.5 w-3.5 text-[#cf493e]" />
-                  <span>Cut Best Part</span>
+                  <span>Choose / Upload Full Song</span>
                 </button>
               </div>
             </div>
 
             <p className="text-[10px] text-center text-[#a99a8a] font-handwriting">
-              Upload full MP3s, search artists, or trim to the iconic chorus!
+              Upload your own full MP3, pick from our library, or search any artist!
             </p>
           </div>
 
@@ -832,34 +795,14 @@ function EditSidebar({
               onChange({
                 ...config,
                 song: {
-                  ...config.song,
                   src: track.src,
                   title: track.title,
-                  // Reset trim points on new song
                   startTime: undefined,
                   endTime: undefined,
                 },
               });
             }}
             currentSongSrc={config.song.src}
-            onOpenTrimmer={() => setIsTrimmerOpen(true)}
-          />
-
-          {/* Audio Trimmer Modal */}
-          <AudioTrimmerModal
-            isOpen={isTrimmerOpen}
-            onClose={() => setIsTrimmerOpen(false)}
-            song={config.song}
-            onSaveTrim={(startTime, endTime) => {
-              onChange({
-                ...config,
-                song: {
-                  ...config.song,
-                  startTime,
-                  endTime,
-                },
-              });
-            }}
           />
         </div>
 

@@ -14,9 +14,9 @@ import {
   Upload,
   Link as LinkIcon,
   Sparkles,
-  Headphones,
 } from "lucide-react";
 import { uploadAudio } from "@/src/lib/supabase";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 /* ── Types ─────────────────────────────────────────────────────── */
 export interface DeezerTrack {
@@ -28,52 +28,8 @@ export interface DeezerTrack {
   albumArt: string;       // 250×250
   albumArtSmall: string;  // 56×56
   duration: number;       // seconds
-  previewUrl: string;     // 30-second MP3
+  previewUrl: string;     // audio preview URL
 }
-
-export interface CuratedTrack {
-  id: string;
-  title: string;
-  artist: string;
-  src: string;
-  mood: string;
-  duration: string;
-}
-
-const CURATED_TRACKS: CuratedTrack[] = [
-  {
-    id: "curated-1",
-    title: "Miguel - Sure Thing",
-    artist: "Miguel",
-    src: "/music/miguel-sure-thing.mp3",
-    mood: "Soulful R&B & Tender Romance",
-    duration: "3:15",
-  },
-  {
-    id: "curated-2",
-    title: "Giveon - For Tonight / Numb",
-    artist: "Giveon",
-    src: "/music/giveon-numb.mp3",
-    mood: "Acoustic Warmth & Deep Feelings",
-    duration: "3:40",
-  },
-  {
-    id: "curated-3",
-    title: "Mac Miller - Cinderella",
-    artist: "Mac Miller",
-    src: "/music/macmiller-cinderella.mp3",
-    mood: "Sweet Melodic Nostalgia",
-    duration: "4:12",
-  },
-  {
-    id: "curated-4",
-    title: "Sweet Lo-Fi Romance Melodies",
-    artist: "LovePage Studio",
-    src: "/music/demo-love-song.wav",
-    mood: "Soft Gentle Lo-Fi Ambient",
-    duration: "2:30",
-  },
-];
 
 interface SongSearchPickerProps {
   isOpen: boolean;
@@ -82,8 +38,6 @@ interface SongSearchPickerProps {
   onSelect: (track: { src: string; title: string; albumArt?: string }) => void;
   /** Currently active song src, to show "selected" indicator */
   currentSongSrc?: string;
-  /** Callback to directly open the audio trimmer */
-  onOpenTrimmer?: () => void;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────── */
@@ -93,7 +47,7 @@ function formatDuration(seconds: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-type TabType = "search" | "upload" | "curated";
+type TabType = "search" | "upload";
 
 /* ── Component ─────────────────────────────────────────────────── */
 export default function SongSearchPicker({
@@ -101,7 +55,6 @@ export default function SongSearchPicker({
   onClose,
   onSelect,
   currentSongSrc,
-  onOpenTrimmer,
 }: SongSearchPickerProps) {
   const [activeTab, setActiveTab] = useState<TabType>("search");
 
@@ -131,6 +84,8 @@ export default function SongSearchPicker({
   const audioRef = useRef<HTMLAudioElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useStopAudioOnLeave(audioRef, () => setPreviewingSrc(null));
 
   // Auto-focus input when modal opens
   useEffect(() => {
@@ -204,7 +159,7 @@ export default function SongSearchPicker({
     }
   };
 
-  // Track selection
+  // Track selection — plays the full track cleanly without any trimmer modal
   const handleSelect = (track: {
     src: string;
     title: string;
@@ -218,8 +173,9 @@ export default function SongSearchPicker({
 
     onSelect(track);
 
-    // Close modal after brief feedback
-    setTimeout(() => onClose(), 400);
+    setTimeout(() => {
+      onClose();
+    }, 250);
   };
 
   // Handle local file upload
@@ -289,57 +245,44 @@ export default function SongSearchPicker({
                     Audio Studio
                   </h3>
                   <p className="text-[10px] text-[#8a7b6c]">
-                    Pick full songs, search, or upload your own
+                    Search songs or upload your own full MP3
                   </p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-full hover:bg-[#e8decb] text-[#5e5145] transition-colors"
+                className="p-1.5 rounded-full hover:bg-[#e8decb] text-[#5e5145] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Navigation Tabs */}
+            {/* 2 Clean Tabs: Search Songs & Upload MP3 */}
             <div className="flex items-center gap-1 p-1 rounded-xl bg-[#e8decb]/70">
               <button
                 type="button"
                 onClick={() => setActiveTab("search")}
-                className={`flex-1 py-1.5 px-2 xs:px-3 rounded-lg text-[11px] xs:text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1 sm:gap-1.5 ${
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === "search"
                     ? "bg-white text-[#cf493e] shadow-xs"
                     : "text-[#6e5e50] hover:text-[#3d332a]"
                 }`}
               >
                 <Search className="h-3.5 w-3.5 shrink-0" />
-                <span>Search</span>
+                <span>Search Songs</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("upload")}
-                className={`flex-1 py-1.5 px-2 xs:px-3 rounded-lg text-[11px] xs:text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1 sm:gap-1.5 ${
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === "upload"
                     ? "bg-white text-[#cf493e] shadow-xs"
                     : "text-[#6e5e50] hover:text-[#3d332a]"
                 }`}
               >
                 <Upload className="h-3.5 w-3.5 shrink-0" />
-                <span>Upload</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("curated")}
-                className={`flex-1 py-1.5 px-2 xs:px-3 rounded-lg text-[11px] xs:text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1 sm:gap-1.5 ${
-                  activeTab === "curated"
-                    ? "bg-white text-[#cf493e] shadow-xs"
-                    : "text-[#6e5e50] hover:text-[#3d332a]"
-                }`}
-              >
-                <Headphones className="h-3.5 w-3.5 shrink-0" />
-                <span>Library</span>
+                <span>Upload MP3</span>
               </button>
             </div>
           </div>
@@ -445,7 +388,7 @@ export default function SongSearchPicker({
                               {track.artist}
                             </p>
                             <p className="text-[10px] text-[#b8ab9a] truncate">
-                              {track.album} · {formatDuration(track.duration)}
+                              {track.album} · {formatDuration(track.duration)} · 30s preview
                             </p>
                           </div>
 
@@ -541,81 +484,8 @@ export default function SongSearchPicker({
                     <span>Full Song Tip</span>
                   </div>
                   <p className="text-[11px] leading-relaxed">
-                    Uploading your own audio file lets the page play the complete song. You can then use the <strong>Audio Trimmer</strong> to choose the exact chorus!
+                    Uploading your own MP3 or M4A plays the <strong>entire full-length song</strong> from start to finish on repeat!
                   </p>
-                </div>
-              </div>
-            )}
-
-            {/* ── TAB 3: CURATED FULL TRACKS & URL ───────────────── */}
-            {activeTab === "curated" && (
-              <div className="p-5 space-y-5">
-                <div className="space-y-2">
-                  <h4 className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#7e6d5e]">
-                    Full Curated Love Songs
-                  </h4>
-                  <p className="text-[11px] text-[#8a7b6c]">
-                    Pre-installed full tracks ready to play and trim
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5">
-                  {CURATED_TRACKS.map((track) => {
-                    const isSelected = (selectedSrc || currentSongSrc) === track.src;
-                    const isPreviewing = previewingSrc === track.src;
-
-                    return (
-                      <div
-                        key={track.id}
-                        onClick={() =>
-                          handleSelect({
-                            src: track.src,
-                            title: track.title,
-                          })
-                        }
-                        className={`p-3 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
-                          isSelected
-                            ? "border-[#cf493e] bg-white ring-2 ring-[#cf493e]/20 shadow-xs"
-                            : "border-[#d8ccb9] bg-white/70 hover:bg-white hover:border-[#cbbeaa]"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="font-typewriter text-xs font-bold text-[#3d332a] uppercase truncate">
-                            {track.title}
-                          </p>
-                          <p className="font-handwriting text-xs text-[#7e6d5e] truncate">
-                            {track.mood} · {track.duration}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {/* Preview button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              togglePreview(track.src);
-                            }}
-                            className="p-2 rounded-full bg-[#f4eee1] hover:bg-[#e8decb] text-[#5e5145] transition-colors"
-                            title={isPreviewing ? "Pause" : "Preview"}
-                          >
-                            {isPreviewing ? (
-                              <Pause className="h-3.5 w-3.5" />
-                            ) : (
-                              <Play className="h-3.5 w-3.5 translate-x-0.5" />
-                            )}
-                          </button>
-
-                          {/* Selected check */}
-                          {isSelected && (
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#cf493e] text-white shadow-xs">
-                              <Check className="h-3.5 w-3.5" />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
 
                 {/* Custom Audio URL input */}
@@ -625,7 +495,7 @@ export default function SongSearchPicker({
                 >
                   <label className="block text-xs font-bold text-[#3d332a] flex items-center gap-1.5">
                     <LinkIcon className="h-3.5 w-3.5 text-[#cf493e]" />
-                    <span>Paste Direct Audio URL</span>
+                    <span>Or Paste Direct Audio URL</span>
                   </label>
                   <input
                     type="url"
@@ -645,7 +515,7 @@ export default function SongSearchPicker({
                     <button
                       type="submit"
                       disabled={!customUrl.trim()}
-                      className="px-4 py-1.5 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] text-white text-xs font-bold disabled:opacity-50 transition-all"
+                      className="px-4 py-1.5 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] text-white text-xs font-bold disabled:opacity-50 transition-all cursor-pointer"
                     >
                       Use URL
                     </button>
@@ -655,23 +525,11 @@ export default function SongSearchPicker({
             )}
           </div>
 
-          {/* Footer with Cut Best Part shortcut */}
-          <div className="px-5 py-3 border-t border-[#dfd4c5] bg-[#f4eee1] flex items-center justify-between">
-            <span className="text-[11px] text-[#7e6d5e] font-handwriting">
-              💡 Selected song can be trimmed to your favorite chorus
+          {/* Clean Footer */}
+          <div className="px-5 py-3 border-t border-[#dfd4c5] bg-[#f4eee1] flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#7e6d5e]">
+              Use <strong>Upload MP3</strong> for a complete full-length song on repeat
             </span>
-            {onOpenTrimmer && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenTrimmer();
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#d8ccb9] hover:border-[#cf493e] text-[#cf493e] text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95"
-              >
-                <span>✂️ Trim Chorus</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -679,6 +537,7 @@ export default function SongSearchPicker({
       {/* Hidden audio element for previews */}
       <audio
         ref={audioRef}
+        onPause={() => setPreviewingSrc(null)}
         onEnded={() => setPreviewingSrc(null)}
         onError={() => setPreviewingSrc(null)}
       />

@@ -15,7 +15,6 @@ import {
   Music,
   Play,
   Pause,
-  Scissors,
 } from "lucide-react";
 import { supabase, uploadImage } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
@@ -28,7 +27,7 @@ import {
   type SlotShape,
 } from "@/src/lib/adventure";
 import SongSearchPicker from "@/src/components/SongSearchPicker";
-import AudioTrimmerModal from "@/src/components/AudioTrimmerModal";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { gochiHand, specialElite } from "./fonts";
 import styles from "./adventure.module.css";
 import ScrapbookSheet from "./ScrapbookSheet";
@@ -70,28 +69,27 @@ export default function AdventureScrapbook({
   const [copiedLink, setCopiedLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Soundtrack & 30s Trimmer state
+  // Full-song soundtrack state
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSongPickerOpen, setIsSongPickerOpen] = useState(false);
-  const [isTrimmerOpen, setIsTrimmerOpen] = useState(false);
+
+  useStopAudioOnLeave(audioRef, () => setIsPlaying(false));
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
   }, []);
 
-  // Auto-play soundtrack on first gesture in public share view
+  // Auto-play full soundtrack on first gesture in public share view (ignore navigation links)
   useEffect(() => {
     if (!readOnly) return;
-    const handleFirstGesture = async () => {
+    const handleFirstGesture = async (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.("a")) return;
       if (!audioRef.current || isPlaying) return;
       try {
-        const a = audioRef.current;
-        await a.play();
+        await audioRef.current.play();
         setIsPlaying(true);
-        const start = data.song?.startTime || 0;
-        if (start > 0 && a.currentTime < start) a.currentTime = start;
       } catch {}
     };
     window.addEventListener("pointerdown", handleFirstGesture, { once: true });
@@ -100,7 +98,7 @@ export default function AdventureScrapbook({
       window.removeEventListener("pointerdown", handleFirstGesture);
       window.removeEventListener("touchstart", handleFirstGesture);
     };
-  }, [readOnly, isPlaying, data.song?.startTime]);
+  }, [readOnly, isPlaying]);
 
   const toggleMusic = useCallback(async () => {
     if (!audioRef.current) return;
@@ -113,20 +111,10 @@ export default function AdventureScrapbook({
     try {
       await a.play();
       setIsPlaying(true);
-      const start = data.song?.startTime || 0;
-      if (start > 0 && a.currentTime < start) a.currentTime = start;
     } catch {
       setIsPlaying(false);
     }
-  }, [isPlaying, data.song?.startTime]);
-
-  const handleAudioTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const a = audioRef.current;
-    if (data.song?.endTime && a.currentTime >= data.song.endTime) {
-      a.currentTime = data.song.startTime || 0;
-    }
-  };
+  }, [isPlaying]);
 
   // Load saved local draft & premium access status on mount
   useEffect(() => {
@@ -329,10 +317,11 @@ export default function AdventureScrapbook({
       <audio
         ref={audioRef}
         src={data.song?.src || "/music/miguel-sure-thing.mp3"}
-        loop={!data.song?.endTime}
+        loop
         preload="metadata"
         playsInline
-        onTimeUpdate={handleAudioTimeUpdate}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
       />
 
@@ -377,24 +366,13 @@ export default function AdventureScrapbook({
           )}
 
           {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsSongPickerOpen(true)}
-                className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
-              >
-                <span>Song</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsTrimmerOpen(true)}
-                className={`${pillBtn} hidden sm:flex bg-[#f7d56a]/90 hover:bg-[#f7d56a] text-[#1d2742] border border-[#1d2742] font-bold`}
-                title="Cut 30-second song clip"
-              >
-                <Scissors className="h-3.5 w-3.5 shrink-0" />
-                <span>Cut 30s</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setIsSongPickerOpen(true)}
+              className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
+            >
+              <span>Song</span>
+            </button>
           )}
 
           <Link
@@ -527,7 +505,7 @@ export default function AdventureScrapbook({
         </div>
       )}
 
-      {/* Song Picker & 30s Audio Trimmer Modals */}
+      {/* Song Picker Modal */}
       <SongSearchPicker
         isOpen={isSongPickerOpen}
         onClose={() => setIsSongPickerOpen(false)}
@@ -538,32 +516,9 @@ export default function AdventureScrapbook({
             song: {
               src: track.src,
               title: track.title,
-              startTime: undefined,
-              endTime: undefined,
             },
           });
           showToast(`🎵 Selected "${track.title}"`);
-        }}
-        onOpenTrimmer={() => {
-          setIsSongPickerOpen(false);
-          setIsTrimmerOpen(true);
-        }}
-      />
-
-      <AudioTrimmerModal
-        isOpen={isTrimmerOpen}
-        onClose={() => setIsTrimmerOpen(false)}
-        song={data.song || { src: "/music/miguel-sure-thing.mp3", title: "Miguel - Sure Thing" }}
-        onSaveTrim={(startTime, endTime) => {
-          persistDraft({
-            ...data,
-            song: {
-              ...(data.song || { src: "/music/miguel-sure-thing.mp3", title: "Miguel - Sure Thing" }),
-              startTime,
-              endTime,
-            },
-          });
-          showToast("✂️ Saved 30-second song clip!");
         }}
       />
 
