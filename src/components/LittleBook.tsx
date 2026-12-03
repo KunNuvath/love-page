@@ -537,7 +537,7 @@ export default function LittleBook() {
       setTurnAnim({ dir, id: Date.now() + clamped });
       turnTimerRef.current = setTimeout(() => {
         setTurnAnim(null);
-      }, 760);
+      }, 690);
       return clamped;
     });
   };

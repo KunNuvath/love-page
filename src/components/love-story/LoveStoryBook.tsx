@@ -53,7 +53,10 @@ export default function LoveStoryBook({
   const [data, setData] = useState<LoveStoryData>(() => initialData || createDefaultLoveStory());
   const [pageIdx, setPageIdx] = useState(0); // 0..11
   const [castAnim, setCastAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
-  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
+  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">(() =>
+    readOnly || !initialEditToken ? "flip" : "edit"
+  );
+  const userToggledModeRef = useRef(false);
 
   const [isUnlocked, setIsUnlocked] = useState<boolean>(
     readOnly || Boolean(initialEditToken)
@@ -94,10 +97,11 @@ export default function LoveStoryBook({
       } catch {}
     }
 
-    if (initialEditToken) {
-      setIsUnlocked(true);
-    } else {
-      setIsUnlocked(hasTemplateAccess(user, LOVE_STORY_TEMPLATE_ID));
+    const unlocked =
+      Boolean(initialEditToken) || hasTemplateAccess(user, LOVE_STORY_TEMPLATE_ID);
+    setIsUnlocked(unlocked);
+    if (!userToggledModeRef.current) {
+      setInteractionMode(unlocked ? "edit" : "flip");
     }
   }, [readOnly, initialData, initialEditToken, user]);
 
@@ -150,7 +154,7 @@ export default function LoveStoryBook({
       setCastAnim({ dir: d > 0 ? "next" : "prev", id: Date.now() + next });
       castTimerRef.current = setTimeout(() => {
         setCastAnim(null);
-      }, 800);
+      }, 740);
       return next;
     });
   }, []);
@@ -413,7 +417,9 @@ export default function LoveStoryBook({
             : undefined
         }
       >
-        {!url && <span>{isUploading ? "uploading…" : "＋ photo"}</span>}
+        {!url && !readOnly && interactionMode === "edit" && (
+          <span>{isUploading ? "uploading…" : "＋ photo"}</span>
+        )}
         {url && isUploading && <span className={styles.uploadingBadge}>uploading…</span>}
       </div>
     );
@@ -673,9 +679,10 @@ export default function LoveStoryBook({
             {/* Edit / Flip Toggle */}
             <button
               type="button"
-              onClick={() =>
-                setInteractionMode((prev) => (prev === "edit" ? "flip" : "edit"))
-              }
+              onClick={() => {
+                userToggledModeRef.current = true;
+                setInteractionMode((prev) => (prev === "edit" ? "flip" : "edit"));
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/12 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/25 text-xs font-semibold transition-all cursor-pointer active:scale-95"
               title={
                 interactionMode === "edit"
@@ -750,6 +757,15 @@ export default function LoveStoryBook({
       <main className={styles.stageWrap}>
         <div
           className={`${styles.book} ${readOnly ? styles.bookReadOnly : ""}`}
+          style={{
+            cursor: readOnly || interactionMode === "flip" ? "pointer" : undefined,
+          }}
+          onClick={(e) => {
+            if (!readOnly && interactionMode !== "flip") return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const isRight = (e.clientX - r.left) / r.width > 0.35;
+            go(isRight ? 1 : -1);
+          }}
           onTouchStart={(e) => {
             touchStartX.current = e.touches[0].clientX;
           }}
@@ -877,6 +893,7 @@ export default function LoveStoryBook({
         ]}
         onUnlocked={() => {
           setIsUnlocked(true);
+          setInteractionMode("edit");
           setIsUnlockModalOpen(false);
           showToast("🎉 Love Story unlocked! Tap any photo or text to customize.");
         }}

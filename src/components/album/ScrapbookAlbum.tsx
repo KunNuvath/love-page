@@ -180,7 +180,7 @@ export default function ScrapbookAlbum({
       turnTimerRef.current = setTimeout(() => {
         setTurnState(null);
         turnTimerRef.current = null;
-      }, 800);
+      }, 720);
     },
     [currentPage]
   );
@@ -545,7 +545,16 @@ export default function ScrapbookAlbum({
 
         {/* ─── 9-PAGE FLIP ALBUM STAGE ─── */}
         <main
-          className={`${styles.bookStage} w-full max-w-[440px] sm:max-w-[490px] my-auto`}
+          className={`${styles.bookStage} w-full max-w-[440px] sm:max-w-[490px] my-auto ${
+            !canEdit ? "cursor-pointer select-none" : ""
+          }`}
+          onClick={(e) => {
+            if (canEdit) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const isRight = (e.clientX - r.left) / r.width > 0.35;
+            if (isRight) goNext();
+            else goPrev();
+          }}
           onTouchStart={(e) => {
             touchStartX.current = e.touches[0]?.clientX ?? null;
           }}

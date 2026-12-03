@@ -56,7 +56,10 @@ export default function TenThingsBook({
   );
   const [cur, setCur] = useState(0); // 0 (Cover) .. 6 (The end)
   const [movingStamps, setMovingStamps] = useState<Record<number, number>>({});
-  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
+  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">(() =>
+    readOnly || !initialEditToken ? "flip" : "edit"
+  );
+  const userToggledModeRef = useRef(false);
 
   const [isUnlocked, setIsUnlocked] = useState<boolean>(
     readOnly || Boolean(initialEditToken)
@@ -92,10 +95,11 @@ export default function TenThingsBook({
         if (raw) setData(sanitizeTenThings(JSON.parse(raw)));
       } catch {}
     }
-    if (initialEditToken) {
-      setIsUnlocked(true);
-    } else {
-      setIsUnlocked(hasTemplateAccess(user, TEN_THINGS_TEMPLATE_ID));
+    const unlocked =
+      Boolean(initialEditToken) || hasTemplateAccess(user, TEN_THINGS_TEMPLATE_ID);
+    setIsUnlocked(unlocked);
+    if (!userToggledModeRef.current) {
+      setInteractionMode(unlocked ? "edit" : "flip");
     }
   }, [readOnly, initialData, initialEditToken, user]);
 
@@ -436,9 +440,15 @@ export default function TenThingsBook({
     );
   };
 
-  const leafZIndex = (idx: number) => {
-    if (movingStamps[idx]) return 20 + movingStamps[idx];
-    return idx < cur ? idx + 1 : TEN_THINGS_LEAF_COUNT - idx;
+  const leafStyle = (idx: number): React.CSSProperties => {
+    const stamp = movingStamps[idx];
+    const zIndex = stamp ? 20 + stamp : idx < cur ? idx + 1 : TEN_THINGS_LEAF_COUNT - idx;
+    const lz = stamp
+      ? `${3 + (stamp % 12) * 0.25}px`
+      : idx < cur
+        ? `${(idx + 1) * 0.25}px`
+        : `${(TEN_THINGS_LEAF_COUNT - idx) * 0.25}px`;
+    return { zIndex, "--lz": lz } as React.CSSProperties;
   };
 
   const bookTransform =
@@ -528,9 +538,10 @@ export default function TenThingsBook({
           <div className={styles.topBarGroup}>
             <button
               type="button"
-              onClick={() =>
-                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"))
-              }
+              onClick={() => {
+                userToggledModeRef.current = true;
+                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
+              }}
               className={`${styles.pillBtn} ${
                 interactionMode === "flip" ? styles.pillBtnActive : ""
               }`}
@@ -663,7 +674,7 @@ export default function TenThingsBook({
             {/* Leaf 0: Cover / #1 Your Smile */}
             <div
               className={`${styles.leaf} ${cur > 0 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(0) }}
+              style={leafStyle(0)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.cover}`}
@@ -827,7 +838,7 @@ export default function TenThingsBook({
             {/* Leaf 1: #2 Your Heart / #3 Your Face */}
             <div
               className={`${styles.leaf} ${cur > 1 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(1) }}
+              style={leafStyle(1)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.p2}`}
@@ -884,7 +895,7 @@ export default function TenThingsBook({
             {/* Leaf 2: #4 Your Efforts / #5 Your Voice */}
             <div
               className={`${styles.leaf} ${cur > 2 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(2) }}
+              style={leafStyle(2)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.p4}`}
@@ -945,7 +956,7 @@ export default function TenThingsBook({
             {/* Leaf 3: #6 Your Assurance / #7 The Way You Listen */}
             <div
               className={`${styles.leaf} ${cur > 3 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(3) }}
+              style={leafStyle(3)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.p6}`}
@@ -1036,7 +1047,7 @@ export default function TenThingsBook({
             {/* Leaf 4: #8 YOUR CONSISTENCY / #9 Your Presence */}
             <div
               className={`${styles.leaf} ${cur > 4 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(4) }}
+              style={leafStyle(4)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.p8}`}
@@ -1123,7 +1134,7 @@ export default function TenThingsBook({
             {/* Leaf 5: #10 Simply You / Back Cover */}
             <div
               className={`${styles.leaf} ${cur > 5 ? styles.flipped : ""}`}
-              style={{ zIndex: leafZIndex(5) }}
+              style={leafStyle(5)}
             >
               <div
                 className={`${styles.face} ${styles.front} ${styles.p10}`}
@@ -1186,6 +1197,7 @@ export default function TenThingsBook({
         templateTitle="10 Things I Love About You (3D Flipbook)"
         onUnlocked={() => {
           setIsUnlocked(true);
+          setInteractionMode("edit");
           setIsUnlockModalOpen(false);
           showToast("🎉 10 Things I Love About You unlocked! Tap any photo or text to customize.");
         }}

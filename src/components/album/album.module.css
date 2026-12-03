@@ -83,46 +83,40 @@
   overflow: hidden;
 }
 
+.leafFaceFront {
+  transform: translateZ(0.5px);
+}
+
 .leafFaceBack {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0.5px);
   background: linear-gradient(270deg, rgba(74, 63, 56, 0.16), transparent 22%), #f3ecdf;
   box-shadow: inset -12px 0 24px -12px rgba(74, 63, 56, 0.28);
 }
 
 @keyframes albumTurnNext {
   0% {
-    transform: rotateY(0deg);
-    opacity: 1;
-  }
-  74% {
-    opacity: 1;
+    transform: translateZ(2px) rotateY(0deg);
   }
   100% {
-    transform: rotateY(-110deg);
-    opacity: 0;
+    transform: translateZ(2px) rotateY(-92deg);
   }
 }
 
 @keyframes albumTurnPrev {
   0% {
-    transform: rotateY(-110deg);
-    opacity: 0;
-  }
-  16% {
-    opacity: 1;
+    transform: translateZ(2px) rotateY(-92deg);
   }
   100% {
-    transform: rotateY(0deg);
-    opacity: 1;
+    transform: translateZ(2px) rotateY(0deg);
   }
 }
 
 .turnNext {
-  animation: albumTurnNext 0.78s cubic-bezier(0.42, 0.05, 0.22, 1) forwards;
+  animation: albumTurnNext 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .turnPrev {
-  animation: albumTurnPrev 0.78s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
+  animation: albumTurnPrev 0.7s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
 }
 
 .turnSheen {
@@ -133,11 +127,11 @@
   opacity: 0;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.44),
-    rgba(255, 255, 255, 0.16) 45%,
-    rgba(0, 0, 0, 0.24)
+    rgba(0, 0, 0, 0.36),
+    rgba(255, 255, 255, 0.14) 45%,
+    rgba(0, 0, 0, 0.2)
   );
-  animation: sheenPulse 0.78s ease-in-out forwards;
+  animation: sheenPulse 0.7s ease-in-out forwards;
 }
 
 @keyframes sheenPulse {
@@ -161,15 +155,15 @@
   bottom: 0;
   width: 55%;
   opacity: 0;
-  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.34), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.3), transparent);
 }
 
 .castNext {
-  animation: castSweepNext 0.78s ease-in-out forwards;
+  animation: castSweepNext 0.7s ease-in-out forwards;
 }
 
 .castPrev {
-  animation: castSweepPrev 0.78s ease-in-out forwards;
+  animation: castSweepPrev 0.7s ease-in-out forwards;
 }
 
 @keyframes castSweepNext {

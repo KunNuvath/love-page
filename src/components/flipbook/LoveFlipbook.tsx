@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -53,7 +53,10 @@ export default function LoveFlipbook({
   const [movingStamps, setMovingStamps] = useState<Record<number, number>>({});
   const [castAnim, setCastAnim] = useState<{ dir: "f" | "b"; id: number } | null>(null);
   const [scale, setScale] = useState<number | null>(null);
-  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
+  const [interactionMode, setInteractionMode] = useState<"edit" | "flip">(() =>
+    readOnly || !initialEditToken ? "flip" : "edit"
+  );
+  const userToggledModeRef = useRef(false);
 
   const [isUnlocked, setIsUnlocked] = useState<boolean>(
     readOnly || Boolean(initialEditToken)
@@ -97,10 +100,11 @@ export default function LoveFlipbook({
       } catch {}
     }
 
-    if (initialEditToken) {
-      setIsUnlocked(true);
-    } else {
-      setIsUnlocked(hasTemplateAccess(user, FLIPBOOK_TEMPLATE_ID));
+    const unlocked =
+      Boolean(initialEditToken) || hasTemplateAccess(user, FLIPBOOK_TEMPLATE_ID);
+    setIsUnlocked(unlocked);
+    if (!userToggledModeRef.current) {
+      setInteractionMode(unlocked ? "edit" : "flip");
     }
   }, [readOnly, initialData, initialEditToken, user]);
 
@@ -145,8 +149,9 @@ export default function LoveFlipbook({
     };
   }, [readOnly, user, showToast]);
 
-  // Fit book to exact container dimensions so it is dead-center on every phone, tablet & desktop
-  useEffect(() => {
+  // Fit book synchronously before first paint so Preview opens with zero layout jump
+  const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+  useIsoLayoutEffect(() => {
     const updateFit = () => {
       const containerW =
         stageWrapRef.current?.clientWidth ||
@@ -436,7 +441,7 @@ export default function LoveFlipbook({
             : undefined
         }
       >
-        {!url && (
+        {!url && !readOnly && interactionMode === "edit" && (
           <span className={styles.slotLabel}>
             {isUploading ? "Uploading..." : `+ photo ${slotIdx + 1}`}
           </span>
@@ -1023,9 +1028,10 @@ export default function LoveFlipbook({
             {/* Toggle Edit vs Flip Mode */}
             <button
               type="button"
-              onClick={() =>
-                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"))
-              }
+              onClick={() => {
+                userToggledModeRef.current = true;
+                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
+              }}
               className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all cursor-pointer active:scale-95"
             >
               {interactionMode === "edit" ? (
@@ -1145,7 +1151,14 @@ export default function LoveFlipbook({
                   const isFlipped = i < cur;
                   const moveStamp = movingStamps[i];
                   const isMoving = Boolean(moveStamp);
+                  const hasAnyMoving = Object.keys(movingStamps).length > 0;
+                  const isTopLeaf = i === cur || i === cur - 1;
                   const zIndex = moveStamp ? 160 + moveStamp : i < cur ? 10 + i : 60 - i;
+                  const lz = moveStamp
+                    ? `${4 + (moveStamp % 12) * 0.25}px`
+                    : i < cur
+                      ? `${(i + 1) * 0.25}px`
+                      : `${(LEAF_COUNT - i) * 0.25}px`;
                   const frontTheme = PAGE_THEMES[frontPageNum - 1] || "br";
                   const backTheme =
                     backPageNum <= 16 ? PAGE_THEMES[backPageNum - 1] || "br" : "br";
@@ -1153,9 +1166,11 @@ export default function LoveFlipbook({
                   return (
                     <div
                       key={i}
-                      style={{ zIndex }}
+                      style={{ zIndex, "--lz": lz } as React.CSSProperties}
                       className={`${styles.leaf} ${
-                        readOnly || interactionMode === "flip" ? styles.leafPeek : ""
+                        (readOnly || interactionMode === "flip") && isTopLeaf && !hasAnyMoving
+                          ? styles.leafPeek
+                          : ""
                       } ${isFlipped ? styles.leafFlipped : ""} ${
                         isMoving ? styles.moving : ""
                       }`}
@@ -1284,6 +1299,7 @@ export default function LoveFlipbook({
         ]}
         onUnlocked={() => {
           setIsUnlocked(true);
+          setInteractionMode("edit");
           setIsUnlockModalOpen(false);
           showToast("🎉 Love Flipbook unlocked! Click any photo or text to customize.");
         }}

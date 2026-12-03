@@ -122,7 +122,7 @@ export default function LittleBookShareView({ page, config }: Props) {
       setTurnAnim({ dir, id: Date.now() + clamped });
       turnTimerRef.current = setTimeout(() => {
         setTurnAnim(null);
-      }, 760);
+      }, 690);
       return clamped;
     });
   }, []);
