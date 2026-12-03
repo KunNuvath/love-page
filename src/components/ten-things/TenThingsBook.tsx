@@ -55,7 +55,7 @@ export default function TenThingsBook({
     () => initialData || createDefaultTenThings()
   );
   const [cur, setCur] = useState(0); // 0 (Cover) .. 6 (The end)
-  const [movingIdx, setMovingIdx] = useState<number | null>(null);
+  const [movingStamps, setMovingStamps] = useState<Record<number, number>>({});
   const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
 
   const [isUnlocked, setIsUnlocked] = useState<boolean>(
@@ -73,7 +73,8 @@ export default function TenThingsBook({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
-  const moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moveTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const moveSeqRef = useRef(0);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
   const batchFileInputRef = useRef<HTMLInputElement | null>(null);
   const activeSlotRef = useRef<number | null>(null);
@@ -142,19 +143,53 @@ export default function TenThingsBook({
     setCur((prev) => {
       const clamped = Math.max(0, Math.min(TEN_THINGS_LEAF_COUNT, target));
       if (clamped === prev) return prev;
-      const movedLeaf = clamped > prev ? prev : clamped;
-      setMovingIdx(movedLeaf);
-      if (moveTimerRef.current) clearTimeout(moveTimerRef.current);
-      moveTimerRef.current = setTimeout(() => setMovingIdx(null), 920);
+      const lo = Math.min(prev, clamped);
+      const hi = Math.max(prev, clamped);
+      const updates: Record<number, number> = {};
+      for (let idx = lo; idx < hi; idx++) {
+        moveSeqRef.current = (moveSeqRef.current % 1000) + 1;
+        updates[idx] = moveSeqRef.current;
+        if (moveTimersRef.current[idx]) clearTimeout(moveTimersRef.current[idx]);
+        moveTimersRef.current[idx] = setTimeout(() => {
+          setMovingStamps((s) => {
+            if (!(idx in s)) return s;
+            const next = { ...s };
+            delete next[idx];
+            return next;
+          });
+          delete moveTimersRef.current[idx];
+        }, 920);
+      }
+      setMovingStamps((s) => ({ ...s, ...updates }));
       return clamped;
     });
   }, []);
 
   const go = useCallback(
     (d: 1 | -1) => {
-      goTo(cur + d);
+      setCur((prev) => {
+        const clamped = Math.max(0, Math.min(TEN_THINGS_LEAF_COUNT, prev + d));
+        if (clamped === prev) return prev;
+        const movedLeaf = clamped > prev ? prev : clamped;
+        moveSeqRef.current = (moveSeqRef.current % 1000) + 1;
+        const stamp = moveSeqRef.current;
+        if (moveTimersRef.current[movedLeaf]) {
+          clearTimeout(moveTimersRef.current[movedLeaf]);
+        }
+        moveTimersRef.current[movedLeaf] = setTimeout(() => {
+          setMovingStamps((s) => {
+            if (!(movedLeaf in s)) return s;
+            const next = { ...s };
+            delete next[movedLeaf];
+            return next;
+          });
+          delete moveTimersRef.current[movedLeaf];
+        }, 920);
+        setMovingStamps((s) => ({ ...s, [movedLeaf]: stamp }));
+        return clamped;
+      });
     },
-    [cur, goTo]
+    []
   );
 
   useEffect(() => {
@@ -402,7 +437,7 @@ export default function TenThingsBook({
   };
 
   const leafZIndex = (idx: number) => {
-    if (movingIdx === idx) return TEN_THINGS_LEAF_COUNT + 2;
+    if (movingStamps[idx]) return 20 + movingStamps[idx];
     return idx < cur ? idx + 1 : TEN_THINGS_LEAF_COUNT - idx;
   };
 

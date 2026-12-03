@@ -180,7 +180,7 @@ export default function ScrapbookAlbum({
       turnTimerRef.current = setTimeout(() => {
         setTurnState(null);
         turnTimerRef.current = null;
-      }, 1020);
+      }, 800);
     },
     [currentPage]
   );

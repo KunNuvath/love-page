@@ -50,8 +50,8 @@ export default function LoveFlipbook({
 
   const [data, setData] = useState<FlipbookData>(() => initialData || createDefaultFlipbook());
   const [cur, setCur] = useState(0); // 0..7 (spread index)
-  const [movingLeaf, setMovingLeaf] = useState<number | null>(null);
-  const [castDir, setCastDir] = useState<"" | "f" | "b">("");
+  const [movingStamps, setMovingStamps] = useState<Record<number, number>>({});
+  const [castAnim, setCastAnim] = useState<{ dir: "f" | "b"; id: number } | null>(null);
   const [scale, setScale] = useState<number | null>(null);
   const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
 
@@ -69,7 +69,9 @@ export default function LoveFlipbook({
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const busyRef = useRef(false);
+  const moveTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const castTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moveSeqRef = useRef(0);
   const touchStartX = useRef<number | null>(null);
   const stageWrapRef = useRef<HTMLElement | null>(null);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -173,29 +175,39 @@ export default function LoveFlipbook({
     };
   }, [readOnly]);
 
-  const go = useCallback(
-    (d: 1 | -1) => {
-      if (busyRef.current) return;
-      const target = cur + d;
-      if (target < 0 || target > LEAF_COUNT - 1) return;
+  const go = useCallback((d: 1 | -1) => {
+    setCur((prev) => {
+      const target = prev + d;
+      if (target < 0 || target > LEAF_COUNT - 1) return prev;
 
-      const leafIdx = d > 0 ? cur : target;
-      busyRef.current = true;
-      setMovingLeaf(leafIdx);
-      setCastDir("");
-      requestAnimationFrame(() => {
-        setCastDir(d > 0 ? "f" : "b");
-      });
-      setCur(target);
+      const leafIdx = d > 0 ? prev : target;
+      moveSeqRef.current = (moveSeqRef.current % 120) + 1;
+      const stamp = moveSeqRef.current;
 
-      setTimeout(() => {
-        setMovingLeaf(null);
-        setCastDir("");
-        busyRef.current = false;
-      }, 1020);
-    },
-    [cur]
-  );
+      if (moveTimersRef.current[leafIdx]) {
+        clearTimeout(moveTimersRef.current[leafIdx]);
+      }
+      moveTimersRef.current[leafIdx] = setTimeout(() => {
+        setMovingStamps((s) => {
+          if (!(leafIdx in s)) return s;
+          const next = { ...s };
+          delete next[leafIdx];
+          return next;
+        });
+        delete moveTimersRef.current[leafIdx];
+      }, 950);
+
+      setMovingStamps((s) => ({ ...s, [leafIdx]: stamp }));
+
+      if (castTimerRef.current) clearTimeout(castTimerRef.current);
+      setCastAnim({ dir: d > 0 ? "f" : "b", id: Date.now() + stamp });
+      castTimerRef.current = setTimeout(() => {
+        setCastAnim(null);
+      }, 950);
+
+      return target;
+    });
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1126,53 +1138,51 @@ export default function LoveFlipbook({
                   </div>
                 </div>
 
-                {/* 8 Flipping Leaves (Pages 2..16) */}
-                <div>
-                  {Array.from({ length: LEAF_COUNT }, (_, i) => {
-                    const frontPageNum = 2 * i + 2; // 2, 4, 6, 8, 10, 12, 14, 16
-                    const backPageNum = 2 * i + 3; // 3, 5, 7, 9, 11, 13, 15, (17 unused)
-                    const isFlipped = i < cur;
-                    const isMoving = movingLeaf === i;
-                    const zIndex = isMoving ? 100 : i < cur ? 10 + i : 60 - i;
-                    const frontTheme = PAGE_THEMES[frontPageNum - 1] || "br";
-                    const backTheme =
-                      backPageNum <= 16 ? PAGE_THEMES[backPageNum - 1] || "br" : "br";
+                {/* 8 Flipping Leaves (Pages 2..16) — direct children of .book so 3D perspective applies */}
+                {Array.from({ length: LEAF_COUNT }, (_, i) => {
+                  const frontPageNum = 2 * i + 2; // 2, 4, 6, 8, 10, 12, 14, 16
+                  const backPageNum = 2 * i + 3; // 3, 5, 7, 9, 11, 13, 15, (17 unused)
+                  const isFlipped = i < cur;
+                  const moveStamp = movingStamps[i];
+                  const isMoving = Boolean(moveStamp);
+                  const zIndex = moveStamp ? 160 + moveStamp : i < cur ? 10 + i : 60 - i;
+                  const frontTheme = PAGE_THEMES[frontPageNum - 1] || "br";
+                  const backTheme =
+                    backPageNum <= 16 ? PAGE_THEMES[backPageNum - 1] || "br" : "br";
 
-                    return (
-                      <div
-                        key={i}
-                        style={{ zIndex }}
-                        className={`${styles.leaf} ${
-                          readOnly || interactionMode === "flip" ? styles.leafPeek : ""
-                        } ${isFlipped ? styles.leafFlipped : ""} ${
-                          isMoving ? styles.moving : ""
-                        }`}
-                      >
-                        <div className={`${styles.face} ${styles[frontTheme]}`}>
-                          {renderPageContent(frontPageNum)}
-                          <s className={styles.fx} />
-                        </div>
-                        <div
-                          className={`${styles.face} ${styles.back} ${styles[backTheme]}`}
-                        >
-                          {backPageNum <= 16 ? renderPageContent(backPageNum) : null}
-                          <s className={styles.fx} />
-                        </div>
+                  return (
+                    <div
+                      key={i}
+                      style={{ zIndex }}
+                      className={`${styles.leaf} ${
+                        readOnly || interactionMode === "flip" ? styles.leafPeek : ""
+                      } ${isFlipped ? styles.leafFlipped : ""} ${
+                        isMoving ? styles.moving : ""
+                      }`}
+                    >
+                      <div className={`${styles.face} ${styles[frontTheme]}`}>
+                        {renderPageContent(frontPageNum)}
+                        <s className={styles.fx} />
                       </div>
-                    );
-                  })}
-                </div>
+                      <div
+                        className={`${styles.face} ${styles.back} ${styles[backTheme]}`}
+                      >
+                        {backPageNum <= 16 ? renderPageContent(backPageNum) : null}
+                        <s className={styles.fx} />
+                      </div>
+                    </div>
+                  );
+                })}
 
                 <div className={styles.gut} />
-                <div
-                  className={`${styles.cast} ${
-                    castDir === "f"
-                      ? styles.castF
-                      : castDir === "b"
-                        ? styles.castB
-                        : ""
-                  }`}
-                />
+                {castAnim && (
+                  <div
+                    key={castAnim.id}
+                    className={`${styles.cast} ${
+                      castAnim.dir === "f" ? styles.castF : styles.castB
+                    }`}
+                  />
+                )}
               </div>
             </div>
           )}

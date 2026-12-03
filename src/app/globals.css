@@ -422,4 +422,184 @@
     3px 3px 0 rgba(130, 92, 62, 0.14);
 }
 
+/* ─────────────────────────────────────────────────────────────
+   DIRECTIONAL 3D SPIRAL PAGE TURN ("OUR LITTLE BOOK")
+───────────────────────────────────────────────────────────── */
+.spiral-book-stage {
+  perspective: 2200px;
+}
+
+@keyframes spiralSpreadNext {
+  from {
+    opacity: 0.45;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes spiralSpreadPrev {
+  from {
+    opacity: 0.45;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.spiral-spread-next {
+  animation: spiralSpreadNext 0.48s cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+
+.spiral-spread-prev {
+  animation: spiralSpreadPrev 0.48s cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+
+.spiral-turn-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.spiral-turn-face,
+.spiral-turn-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid #ded9c5;
+  background-color: #fbfaf4;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 27px,
+    rgba(38, 56, 107, 0.14) 27px,
+    rgba(38, 56, 107, 0.14) 28px
+  );
+  box-shadow: 0 18px 36px rgba(10, 35, 28, 0.32);
+}
+
+.spiral-turn-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(15, 35, 28, 0.18), transparent 16%);
+}
+
+.spiral-turn-back {
+  transform: rotateY(180deg);
+}
+
+.spiral-turn-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(270deg, rgba(15, 35, 28, 0.18), transparent 16%);
+}
+
+@keyframes spiralLeafMobileNext {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 0.96;
+  }
+  72% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(-108deg);
+    opacity: 0;
+  }
+}
+
+@keyframes spiralLeafMobilePrev {
+  0% {
+    transform: rotateY(-108deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotateY(0deg);
+    opacity: 0;
+  }
+}
+
+.spiral-turn-next {
+  animation: spiralLeafMobileNext 0.68s cubic-bezier(0.42, 0.05, 0.22, 1) forwards;
+}
+
+.spiral-turn-prev {
+  animation: spiralLeafMobilePrev 0.68s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
+}
+
+@media (min-width: 768px) {
+  .spiral-turn-leaf {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    right: auto;
+    width: 50%;
+    z-index: 35;
+  }
+
+  .spiral-turn-face {
+    border-radius: 0 0.5rem 0.5rem 0;
+  }
+
+  .spiral-turn-back {
+    border-radius: 0.5rem 0 0 0.5rem;
+  }
+
+  @keyframes spiralLeafDesktopNext {
+    0% {
+      transform: rotateY(0deg);
+      opacity: 0.96;
+    }
+    82% {
+      opacity: 0.94;
+    }
+    100% {
+      transform: rotateY(-180deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes spiralLeafDesktopPrev {
+    0% {
+      transform: rotateY(-180deg);
+      opacity: 0.96;
+    }
+    82% {
+      opacity: 0.94;
+    }
+    100% {
+      transform: rotateY(0deg);
+      opacity: 0;
+    }
+  }
+
+  .spiral-turn-next {
+    animation: spiralLeafDesktopNext 0.74s cubic-bezier(0.42, 0.05, 0.22, 1) forwards;
+  }
+
+  .spiral-turn-prev {
+    animation: spiralLeafDesktopPrev 0.74s cubic-bezier(0.42, 0.05, 0.22, 1) forwards;
+  }
+}
+
+
 

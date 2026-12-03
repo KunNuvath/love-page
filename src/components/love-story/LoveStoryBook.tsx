@@ -52,6 +52,7 @@ export default function LoveStoryBook({
 
   const [data, setData] = useState<LoveStoryData>(() => initialData || createDefaultLoveStory());
   const [pageIdx, setPageIdx] = useState(0); // 0..11
+  const [castAnim, setCastAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
   const [interactionMode, setInteractionMode] = useState<"edit" | "flip">("edit");
 
   const [isUnlocked, setIsUnlocked] = useState<boolean>(
@@ -69,6 +70,7 @@ export default function LoveStoryBook({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const castTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
   const batchFileInputRef = useRef<HTMLInputElement | null>(null);
   const activeSlotRef = useRef<number | null>(null);
@@ -141,7 +143,16 @@ export default function LoveStoryBook({
   }, [readOnly, user, showToast]);
 
   const go = useCallback((d: 1 | -1) => {
-    setPageIdx((prev) => Math.max(0, Math.min(LOVE_STORY_PAGE_COUNT - 1, prev + d)));
+    setPageIdx((prev) => {
+      const next = Math.max(0, Math.min(LOVE_STORY_PAGE_COUNT - 1, prev + d));
+      if (next === prev) return prev;
+      if (castTimerRef.current) clearTimeout(castTimerRef.current);
+      setCastAnim({ dir: d > 0 ? "next" : "prev", id: Date.now() + next });
+      castTimerRef.current = setTimeout(() => {
+        setCastAnim(null);
+      }, 800);
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -756,8 +767,18 @@ export default function LoveStoryBook({
               style={{ zIndex: LOVE_STORY_PAGE_COUNT - k }}
             >
               {content}
+              <div className={styles.leafBack} aria-hidden="true" />
             </section>
           ))}
+          {castAnim && (
+            <div key={castAnim.id} className={styles.castOverlay} aria-hidden="true">
+              <div
+                className={`${styles.castBar} ${
+                  castAnim.dir === "next" ? styles.castNext : styles.castPrev
+                }`}
+              />
+            </div>
+          )}
         </div>
 
         {/* Clean Bottom Navigation (no + add frame button) */}

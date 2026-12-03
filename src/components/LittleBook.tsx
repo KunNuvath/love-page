@@ -490,6 +490,9 @@ export function CentralSpiralBinding() {
 export default function LittleBook() {
   const { user, openAuthModal } = useAuth();
   const [currentSpread, setCurrentSpread] = useState(0); // 0: Hello, 1: Little Things, 2: Memories, 3: Love This
+  const [turnAnim, setTurnAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
+  const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartX = useRef<number | null>(null);
   const [photos, setPhotos] = useState<Record<number, string | null>>({});
   const [bookTitle, setBookTitle] = useState("Our Little Book");
   const [bookSubtitle, setBookSubtitle] = useState("curated by Vath");
@@ -524,6 +527,23 @@ export default function LittleBook() {
   const [editingTab, setEditingTab] = useState<number | null>(null);
 
   const SPREAD_NAMES = ["Hello", "Little Things", "Memories", "Love This"];
+
+  const goToSpread = (target: number) => {
+    setCurrentSpread((prev) => {
+      const clamped = Math.max(0, Math.min(3, target));
+      if (clamped === prev) return prev;
+      const dir = clamped > prev ? "next" : "prev";
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+      setTurnAnim({ dir, id: Date.now() + clamped });
+      turnTimerRef.current = setTimeout(() => {
+        setTurnAnim(null);
+      }, 760);
+      return clamped;
+    });
+  };
+
+  const spreadMotionClass =
+    turnAnim?.dir === "prev" ? "spiral-spread-prev" : "spiral-spread-next";
 
   // Show Toast
   const showToast = (msg: string) => {
@@ -1023,7 +1043,7 @@ export default function LittleBook() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === "Escape") {
                     setEditingTab(null);
-                    if (e.key === "Enter") setCurrentSpread(index);
+                    if (e.key === "Enter") goToSpread(index);
                   }
                 }}
                 onClick={(e) => e.stopPropagation()}
@@ -1036,7 +1056,7 @@ export default function LittleBook() {
                   if (currentSpread === index) {
                     setEditingTab(index);
                   } else {
-                    setCurrentSpread(index);
+                    goToSpread(index);
                   }
                 }}
                 onDoubleClick={(e) => {
@@ -1056,7 +1076,32 @@ export default function LittleBook() {
       {/* ─────────────────────────────────────────────────────────────
           3. THE BOOK SPREADS (Fits Mobile Phones & Desktop Seamlessly)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-5xl flex flex-col md:flex-row items-stretch justify-center gap-0 my-2 sm:my-4 mx-auto">
+      <div
+        className="spiral-book-stage relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-5xl flex flex-col md:flex-row items-stretch justify-center gap-0 my-2 sm:my-4 mx-auto"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return;
+          const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(dx) > 55) {
+            goToSpread(currentSpread + (dx < 0 ? 1 : -1));
+          }
+        }}
+      >
+        {turnAnim && (
+          <div
+            key={turnAnim.id}
+            aria-hidden="true"
+            className={`spiral-turn-leaf ${
+              turnAnim.dir === "next" ? "spiral-turn-next" : "spiral-turn-prev"
+            }`}
+          >
+            <div className="spiral-turn-face" />
+            <div className="spiral-turn-back" />
+          </div>
+        )}
         {/* ═══════════════════════════════════════════════════════════
             LEFT PAGE (Top Page on Mobile, Left Page on Desktop)
         ═══════════════════════════════════════════════════════════ */}
@@ -1069,7 +1114,7 @@ export default function LittleBook() {
 
           {/* SPREAD 1 (LEFT): Tilted 4x6 frame, 3 stacked washi strips, 5-line note, Title "Hello, You" */}
           {currentSpread === 0 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div className="flex flex-col items-center">
                 <div className="relative w-full max-w-[200px] xs:max-w-[230px] sm:max-w-[270px]">
                   <WashiTape
@@ -1121,7 +1166,7 @@ export default function LittleBook() {
 
           {/* SPREAD 2 (LEFT): 6-photo grid + 3-line note + Title "Little Things" */}
           {currentSpread === 1 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="mb-2.5 sm:mb-3">
                   <EditableText
@@ -1216,7 +1261,7 @@ export default function LittleBook() {
 
           {/* SPREAD 3 (LEFT): Three 2x3 photos in a row taped at top, Title "Memories", 5-line note */}
           {currentSpread === 2 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="mb-3 sm:mb-4">
                   <EditableText
@@ -1292,7 +1337,7 @@ export default function LittleBook() {
 
           {/* SPREAD 4 (LEFT): Title "Love This" across top, 4x6 frame, 4-strip tape stack, 4-line note */}
           {currentSpread === 3 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <EditableText
                   id="s4_l"
@@ -1361,7 +1406,7 @@ export default function LittleBook() {
 
           {/* SPREAD 1 (RIGHT): Two 3x4 frames side-by-side with tapes, 5-line note */}
           {currentSpread === 0 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 xs:gap-3 sm:gap-4 mb-2 sm:mb-3">
                   <div className="relative">
@@ -1418,7 +1463,7 @@ export default function LittleBook() {
 
           {/* SPREAD 2 (RIGHT): 4x4 photo with horizontal & fanned strips + note */}
           {currentSpread === 1 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="flex items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                   <div className="relative w-36 xs:w-40 sm:w-48 shrink-0">
@@ -1467,7 +1512,7 @@ export default function LittleBook() {
 
           {/* SPREAD 3 (RIGHT): Two angled 4x4 photos (side-by-side on mobile so neither is covered!) */}
           {currentSpread === 2 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <EditableText
@@ -1528,7 +1573,7 @@ export default function LittleBook() {
 
           {/* SPREAD 4 (RIGHT): Two angled 3x4 photos + fanned tape strips + note */}
           {currentSpread === 3 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-center my-2 px-1">
                   <div className="w-full">
@@ -1589,7 +1634,7 @@ export default function LittleBook() {
           <button
             type="button"
             disabled={currentSpread === 0}
-            onClick={() => setCurrentSpread((prev) => Math.max(0, prev - 1))}
+            onClick={() => goToSpread(currentSpread - 1)}
             className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -1603,7 +1648,7 @@ export default function LittleBook() {
           <button
             type="button"
             disabled={currentSpread === 3}
-            onClick={() => setCurrentSpread((prev) => Math.min(3, prev + 1))}
+            onClick={() => goToSpread(currentSpread + 1)}
             className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer"
           >
             <span>Next</span>

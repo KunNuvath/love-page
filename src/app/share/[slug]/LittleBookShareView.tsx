@@ -108,7 +108,27 @@ function ReadOnlyRuledNote({ text }: { text: string }) {
 
 export default function LittleBookShareView({ page, config }: Props) {
   const [currentSpread, setCurrentSpread] = useState<number>(0); // 0..3 matching creator spreads
+  const [turnAnim, setTurnAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
+  const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartX = useRef<number | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; caption?: string } | null>(null);
+
+  const goToSpread = useCallback((target: number) => {
+    setCurrentSpread((prev) => {
+      const clamped = Math.max(0, Math.min(3, target));
+      if (clamped === prev) return prev;
+      const dir = clamped > prev ? "next" : "prev";
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+      setTurnAnim({ dir, id: Date.now() + clamped });
+      turnTimerRef.current = setTimeout(() => {
+        setTurnAnim(null);
+      }, 760);
+      return clamped;
+    });
+  }, []);
+
+  const spreadMotionClass =
+    turnAnim?.dir === "prev" ? "spiral-spread-prev" : "spiral-spread-next";
   const [isGuestbookOpen, setIsGuestbookOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
@@ -342,7 +362,7 @@ export default function LittleBookShareView({ page, config }: Props) {
           <button
             key={index}
             type="button"
-            onClick={() => setCurrentSpread(index)}
+            onClick={() => goToSpread(index)}
             className={`relative px-3 xs:px-4 sm:px-6 py-1.5 sm:py-2 rounded-sm font-bagel text-[11px] xs:text-xs sm:text-sm transition-all transform ${rotate} shadow-md cursor-pointer ${
               currentSpread === index
                 ? `${activeColor} scale-105`
@@ -355,7 +375,32 @@ export default function LittleBookShareView({ page, config }: Props) {
       </div>
 
       {/* 3. Open Book Spreads (Identical 18-frame structure to Creator View) */}
-      <div className="relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-5xl flex flex-col md:flex-row items-stretch justify-center gap-0 my-2 sm:my-4 mx-auto">
+      <div
+        className="spiral-book-stage relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-5xl flex flex-col md:flex-row items-stretch justify-center gap-0 my-2 sm:my-4 mx-auto"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return;
+          const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(dx) > 55) {
+            goToSpread(currentSpread + (dx < 0 ? 1 : -1));
+          }
+        }}
+      >
+        {turnAnim && (
+          <div
+            key={turnAnim.id}
+            aria-hidden="true"
+            className={`spiral-turn-leaf ${
+              turnAnim.dir === "next" ? "spiral-turn-next" : "spiral-turn-prev"
+            }`}
+          >
+            <div className="spiral-turn-face" />
+            <div className="spiral-turn-back" />
+          </div>
+        )}
         {/* LEFT PAGE */}
         <div className="flex-1 book-page-paper rounded-t-lg md:rounded-l-lg md:rounded-tr-none p-3.5 xs:p-5 sm:p-8 md:p-10 border border-[#ded9c5] relative flex flex-col justify-between min-h-[360px] sm:min-h-[560px] overflow-hidden">
           <WashiTape
@@ -365,7 +410,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 1 (LEFT) */}
           {currentSpread === 0 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div className="flex flex-col items-center">
                 <div className="relative w-full max-w-[200px] xs:max-w-[230px] sm:max-w-[270px]">
                   <WashiTape
@@ -412,7 +457,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 2 (LEFT) */}
           {currentSpread === 1 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="mb-2.5 sm:mb-3">
                   <span className="inline-block font-bagel text-xl xs:text-2xl sm:text-3xl text-washi-navy px-3 py-0.5 bg-washi-sky/40 rounded-sm">
@@ -496,7 +541,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 3 (LEFT) */}
           {currentSpread === 2 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="mb-3 sm:mb-4">
                   <span className="inline-block font-bagel text-xl xs:text-2xl sm:text-3xl text-white px-3.5 py-0.5 bg-washi-cherry rounded-sm">
@@ -566,7 +611,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 4 (LEFT) */}
           {currentSpread === 3 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <span className="inline-block font-bagel text-2xl xs:text-3xl sm:text-4xl text-washi-navy px-3.5 py-1 bg-washi-sage/40 rounded-sm mb-3 sm:mb-4">
                   {getTitle("s4_l", "Love This")}
@@ -625,7 +670,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 1 (RIGHT) */}
           {currentSpread === 0 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 xs:gap-3 sm:gap-4 mb-2 sm:mb-3">
                   <div className="relative">
@@ -681,7 +726,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 2 (RIGHT) */}
           {currentSpread === 1 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="flex items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                   <div className="relative w-36 xs:w-40 sm:w-48 shrink-0">
@@ -729,7 +774,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 3 (RIGHT) */}
           {currentSpread === 2 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="inline-block font-bagel text-xl xs:text-2xl text-washi-navy px-3 py-0.5 bg-washi-mustard/40 rounded-sm">
@@ -785,7 +830,7 @@ export default function LittleBookShareView({ page, config }: Props) {
 
           {/* SPREAD 4 (RIGHT) */}
           {currentSpread === 3 && (
-            <div className="flex flex-col h-full justify-between animate-fade-up pt-3 sm:pt-0">
+            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-center my-2 px-1">
                   <div className="w-full">
@@ -839,7 +884,7 @@ export default function LittleBookShareView({ page, config }: Props) {
         <button
           type="button"
           disabled={currentSpread === 0}
-          onClick={() => setCurrentSpread((p) => Math.max(0, p - 1))}
+          onClick={() => goToSpread(currentSpread - 1)}
           className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold disabled:opacity-30 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -854,7 +899,7 @@ export default function LittleBookShareView({ page, config }: Props) {
         <button
           type="button"
           disabled={currentSpread === 3}
-          onClick={() => setCurrentSpread((p) => Math.min(3, p + 1))}
+          onClick={() => goToSpread(currentSpread + 1)}
           className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold disabled:opacity-30 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
         >
           <span className="hidden xs:inline">Next Spread</span>
