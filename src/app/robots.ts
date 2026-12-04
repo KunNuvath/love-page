@@ -5,7 +5,14 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/logo.png"],
+        allow: [
+          "/",
+          "/favicon.ico",
+          "/icon-192.png",
+          "/icon-512.png",
+          "/apple-touch-icon.png",
+          "/logo.png",
+        ],
         disallow: ["/api/"],
       },
     ],

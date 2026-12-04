@@ -64,11 +64,12 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.ico?v=2", type: "image/x-icon" },
-      { url: "/logo.png?v=2", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: ["/favicon.ico?v=2"],
-    apple: [{ url: "/logo.png?v=2", type: "image/png" }],
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",
@@ -95,13 +96,27 @@ export const metadata: Metadata = {
   },
 };
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "LovePage",
-  url: "https://www.lovepage.site",
-  logo: "https://www.lovepage.site/logo.png",
-};
+const structuredDataJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "LovePage",
+    alternateName: "lovepage.site",
+    url: "https://www.lovepage.site/",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "LovePage",
+    url: "https://www.lovepage.site/",
+    logo: {
+      "@type": "ImageObject",
+      url: "https://www.lovepage.site/icon-192.png",
+      width: 192,
+      height: 192,
+    },
+  },
+];
 
 export default function RootLayout({
   children,
@@ -116,7 +131,7 @@ export default function RootLayout({
       <body className="min-h-screen min-h-[100dvh] bg-[#faf6ef] font-sans antialiased selection:bg-[#e29578]/30 overflow-x-hidden">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataJsonLd) }}
         />
         <AuthProvider>
           <AudioVisibilityGuard />
