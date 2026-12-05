@@ -29,6 +29,7 @@ import {
   type LoveStoryData,
 } from "@/src/lib/love-story";
 import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
+import { playfairLs, caveatLs, specialEliteLs } from "./fonts";
 import styles from "./lovestory.module.css";
 
 const DRAFT_STORAGE_KEY = "lovepage_love_story_draft_v1";
@@ -73,6 +74,7 @@ export default function LoveStoryBook({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const swipedAtRef = useRef(0);
   const castTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
   const batchFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -637,7 +639,7 @@ export default function LoveStoryBook({
   ];
 
   return (
-    <div className={styles.shell}>
+    <div className={`${playfairLs.variable} ${caveatLs.variable} ${specialEliteLs.variable} ${styles.shell}`}>
       {/* Hidden File Inputs */}
       <input
         ref={singleFileInputRef}
@@ -761,6 +763,7 @@ export default function LoveStoryBook({
             cursor: readOnly || interactionMode === "flip" ? "pointer" : undefined,
           }}
           onClick={(e) => {
+            if (Date.now() - swipedAtRef.current < 450) return;
             if (!readOnly && interactionMode !== "flip") return;
             const r = e.currentTarget.getBoundingClientRect();
             const isRight = (e.clientX - r.left) / r.width > 0.35;
@@ -773,19 +776,29 @@ export default function LoveStoryBook({
             if (touchStartX.current === null) return;
             const d = e.changedTouches[0].clientX - touchStartX.current;
             touchStartX.current = null;
-            if (Math.abs(d) > 50) go(d < 0 ? 1 : -1);
+            if (Math.abs(d) > 50) {
+              swipedAtRef.current = Date.now();
+              go(d < 0 ? 1 : -1);
+            }
           }}
         >
-          {pages.map((content, k) => (
-            <section
-              key={k}
-              className={`${styles.leaf} ${k < pageIdx ? styles.leafTurned : ""}`}
-              style={{ zIndex: LOVE_STORY_PAGE_COUNT - k }}
-            >
-              {content}
-              <div className={styles.leafBack} aria-hidden="true" />
-            </section>
-          ))}
+          {pages.map((content, k) => {
+            const isVisible = k >= pageIdx - 1 && k <= pageIdx + 1;
+            const isTurned = k < pageIdx;
+            return (
+              <section
+                key={k}
+                className={`${styles.leaf} ${isTurned ? styles.leafTurned : ""}`}
+                style={{
+                  zIndex: LOVE_STORY_PAGE_COUNT - k,
+                  ...(!isVisible ? { visibility: "hidden", pointerEvents: "none" } : {}),
+                }}
+              >
+                {content}
+                <div className={styles.leafBack} aria-hidden="true" />
+              </section>
+            );
+          })}
           {castAnim && (
             <div key={castAnim.id} className={styles.castOverlay} aria-hidden="true">
               <div

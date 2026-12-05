@@ -28,6 +28,7 @@ import {
   type TenThingsData,
 } from "@/src/lib/ten-things";
 import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
+import { greatVibes, poppinsBold, quicksand } from "./fonts";
 import styles from "./tenthings.module.css";
 
 const DRAFT_STORAGE_KEY = "lovepage_ten_things_draft_v1";
@@ -76,6 +77,7 @@ export default function TenThingsBook({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const swipedAtRef = useRef(0);
   const moveTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const moveSeqRef = useRef(0);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -440,15 +442,29 @@ export default function TenThingsBook({
     );
   };
 
-  const leafStyle = (idx: number): React.CSSProperties => {
+  const handleFaceClick = useCallback(
+    (d: 1 | -1) => {
+      if (Date.now() - swipedAtRef.current < 450) return;
+      go(d);
+    },
+    [go]
+  );
+
+  const leafProps = (idx: number) => {
     const stamp = movingStamps[idx];
+    const isMoving = Boolean(stamp);
+    const isVisible = isMoving || (idx >= cur - 2 && idx <= cur + 1);
     const zIndex = stamp ? 20 + stamp : idx < cur ? idx + 1 : TEN_THINGS_LEAF_COUNT - idx;
-    const lz = stamp
-      ? `${3 + (stamp % 12) * 0.25}px`
-      : idx < cur
-        ? `${(idx + 1) * 0.25}px`
-        : `${(TEN_THINGS_LEAF_COUNT - idx) * 0.25}px`;
-    return { zIndex, "--lz": lz } as React.CSSProperties;
+    return {
+      className: `${styles.leaf} ${cur > idx ? styles.flipped : ""} ${
+        isMoving ? styles.leafMoving : ""
+      }`,
+      style: {
+        zIndex,
+        visibility: isVisible ? "visible" : "hidden",
+        pointerEvents: isVisible ? undefined : "none",
+      } as React.CSSProperties,
+    };
   };
 
   const bookTransform =
@@ -488,15 +504,20 @@ export default function TenThingsBook({
 
   return (
     <div
-      className={`${styles.root} ${readOnly ? styles.rootReadOnly : ""}`}
+      className={`${greatVibes.variable} ${poppinsBold.variable} ${quicksand.variable} ${styles.root} ${
+        readOnly ? styles.rootReadOnly : ""
+      }`}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
       onTouchEnd={(e) => {
         if (touchStartX.current === null) return;
         const dx = e.changedTouches[0].clientX - touchStartX.current;
-        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
         touchStartX.current = null;
+        if (Math.abs(dx) > 50) {
+          swipedAtRef.current = Date.now();
+          go(dx < 0 ? 1 : -1);
+        }
       }}
     >
       {/* Hidden File Inputs */}
@@ -523,7 +544,7 @@ export default function TenThingsBook({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Templates</span>
           </Link>
-          <span className={styles.pillBtn} style={{ cursor: "default" }}>
+          <span className={`${styles.pillBtn} hidden sm:inline-flex`} style={{ cursor: "default" }}>
             <Sparkles className="h-3.5 w-3.5 text-[#f6e9b8]" />
             <span>10 Things I Love About You</span>
             {!readOnly && (
@@ -672,13 +693,10 @@ export default function TenThingsBook({
             style={{ transform: bookTransform }}
           >
             {/* Leaf 0: Cover / #1 Your Smile */}
-            <div
-              className={`${styles.leaf} ${cur > 0 ? styles.flipped : ""}`}
-              style={leafStyle(0)}
-            >
+            <div {...leafProps(0)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.cover}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div
                   className={`${styles.coverBig} ${canEdit ? styles.editableText : ""}`}
@@ -806,7 +824,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.p1}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               >
                 <div className={styles.num}>#1</div>
                 {renderPh(2, `${styles.oval} ${styles.p1O1}`)}
@@ -836,13 +854,10 @@ export default function TenThingsBook({
             </div>
 
             {/* Leaf 1: #2 Your Heart / #3 Your Face */}
-            <div
-              className={`${styles.leaf} ${cur > 1 ? styles.flipped : ""}`}
-              style={leafStyle(1)}
-            >
+            <div {...leafProps(1)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.p2}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div className={styles.num}>#2</div>
                 <div className={styles.p2Band} />
@@ -870,7 +885,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.p3}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               >
                 <div className={styles.num}>#3</div>
                 {renderPh(9, `${styles.oval} ${styles.p3O1}`)}
@@ -893,13 +908,10 @@ export default function TenThingsBook({
             </div>
 
             {/* Leaf 2: #4 Your Efforts / #5 Your Voice */}
-            <div
-              className={`${styles.leaf} ${cur > 2 ? styles.flipped : ""}`}
-              style={leafStyle(2)}
-            >
+            <div {...leafProps(2)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.p4}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div className={styles.num}>#4</div>
                 <div
@@ -924,7 +936,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.p5}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               >
                 <div className={`${styles.num} ${styles.p5Num}`}>#5</div>
                 <p
@@ -954,13 +966,10 @@ export default function TenThingsBook({
             </div>
 
             {/* Leaf 3: #6 Your Assurance / #7 The Way You Listen */}
-            <div
-              className={`${styles.leaf} ${cur > 3 ? styles.flipped : ""}`}
-              style={leafStyle(3)}
-            >
+            <div {...leafProps(3)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.p6}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div className={`${styles.num} ${styles.p6Num}`}>#6</div>
                 <div
@@ -1019,7 +1028,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.p7}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               >
                 <div className={`${styles.num} ${styles.p7Num}`}>#7</div>
                 <div className={styles.cord} />
@@ -1045,13 +1054,10 @@ export default function TenThingsBook({
             </div>
 
             {/* Leaf 4: #8 YOUR CONSISTENCY / #9 Your Presence */}
-            <div
-              className={`${styles.leaf} ${cur > 4 ? styles.flipped : ""}`}
-              style={leafStyle(4)}
-            >
+            <div {...leafProps(4)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.p8}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div className={`${styles.num} ${styles.p8Num}`}>#8</div>
                 <h3
@@ -1101,7 +1107,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.p9}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               >
                 <div className={styles.num}>#9</div>
                 <div
@@ -1132,13 +1138,10 @@ export default function TenThingsBook({
             </div>
 
             {/* Leaf 5: #10 Simply You / Back Cover */}
-            <div
-              className={`${styles.leaf} ${cur > 5 ? styles.flipped : ""}`}
-              style={leafStyle(5)}
-            >
+            <div {...leafProps(5)}>
               <div
                 className={`${styles.face} ${styles.front} ${styles.p10}`}
-                onClick={() => go(1)}
+                onClick={() => handleFaceClick(1)}
               >
                 <div className={`${styles.num} ${styles.p10Num}`}>#10</div>
                 <h2
@@ -1157,7 +1160,7 @@ export default function TenThingsBook({
 
               <div
                 className={`${styles.face} ${styles.back} ${styles.endc}`}
-                onClick={() => go(-1)}
+                onClick={() => handleFaceClick(-1)}
               />
             </div>
           </div>

@@ -1,13 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&family=Caveat:wght@500;700&family=Special+Elite&display=swap');
-
 .shell {
   --wine: #4a0f17;
   --cream: #f2e7d0;
   --ink: #3b2a1d;
   --gold: #c9a24a;
-  --serif: 'Playfair Display', Georgia, serif;
-  --hw: 'Caveat', 'Segoe Script', cursive;
-  --tw: 'Special Elite', 'Courier New', monospace;
+  --serif: var(--font-ls-serif), 'Playfair Display', Georgia, serif;
+  --hw: var(--font-ls-hw), 'Caveat', 'Segoe Script', cursive;
+  --tw: var(--font-ls-tw), 'Special Elite', 'Courier New', monospace;
   min-height: 100dvh;
   width: 100%;
   background: radial-gradient(circle at 50% 30%, #3a0c13, #1a0508);
@@ -55,7 +53,7 @@
   transform: rotateY(0deg);
   visibility: visible;
   transition:
-    transform 0.72s cubic-bezier(0.22, 0.08, 0.25, 1),
+    transform 0.68s cubic-bezier(0.22, 0.08, 0.25, 1),
     visibility 0s linear 0s;
   border-radius: 2px 8px 8px 2px;
 }
@@ -65,21 +63,20 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    transform 0.72s cubic-bezier(0.4, 0, 0.2, 1),
-    visibility 0s linear 0.72s;
+    transform 0.68s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.68s;
 }
 
 .leafBack {
   position: absolute;
   inset: 0;
-  transform: rotateY(180deg) translateZ(0.5px);
+  transform: rotateY(180deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border-radius: 8px 2px 2px 8px;
   background:
     linear-gradient(270deg, rgba(26, 5, 8, 0.34), transparent 24%),
     linear-gradient(135deg, #e7d7b6, #cfb992);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 
@@ -140,7 +137,6 @@
 .pg {
   position: absolute;
   inset: 0;
-  transform: translateZ(0.5px);
   container-type: size;
   color: var(--cream);
   background-size: cover;

@@ -548,10 +548,6 @@
   box-shadow: 0 14px 30px rgba(10, 35, 28, 0.26);
 }
 
-.spiral-turn-face {
-  transform: translateZ(0.5px);
-}
-
 .spiral-turn-face::after {
   content: "";
   position: absolute;
@@ -561,7 +557,7 @@
 }
 
 .spiral-turn-back {
-  transform: rotateY(180deg) translateZ(0.5px);
+  transform: rotateY(180deg);
 }
 
 .spiral-turn-back::after {
@@ -574,28 +570,28 @@
 
 @keyframes spiralLeafMobileNext {
   0% {
-    transform: translateZ(2px) rotateY(0deg);
+    transform: rotateY(0deg);
   }
   100% {
-    transform: translateZ(2px) rotateY(-92deg);
+    transform: rotateY(-92deg);
   }
 }
 
 @keyframes spiralLeafMobilePrev {
   0% {
-    transform: translateZ(2px) rotateY(-92deg);
+    transform: rotateY(-92deg);
   }
   100% {
-    transform: translateZ(2px) rotateY(0deg);
+    transform: rotateY(0deg);
   }
 }
 
 .spiral-turn-next {
-  animation: spiralLeafMobileNext 0.62s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: spiralLeafMobileNext 0.58s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .spiral-turn-prev {
-  animation: spiralLeafMobilePrev 0.62s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
+  animation: spiralLeafMobilePrev 0.58s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
 }
 
 @media (min-width: 768px) {
@@ -618,27 +614,27 @@
 
   @keyframes spiralLeafDesktopNext {
     0% {
-      transform: translateZ(2px) rotateY(0deg);
+      transform: rotateY(0deg);
     }
     100% {
-      transform: translateZ(2px) rotateY(-180deg);
+      transform: rotateY(-180deg);
     }
   }
 
   @keyframes spiralLeafDesktopPrev {
     0% {
-      transform: translateZ(2px) rotateY(-180deg);
+      transform: rotateY(-180deg);
     }
     100% {
-      transform: translateZ(2px) rotateY(0deg);
+      transform: rotateY(0deg);
     }
   }
 
   .spiral-turn-next {
-    animation: spiralLeafDesktopNext 0.68s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: spiralLeafDesktopNext 0.64s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
 
   .spiral-turn-prev {
-    animation: spiralLeafDesktopPrev 0.68s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: spiralLeafDesktopPrev 0.64s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
 }

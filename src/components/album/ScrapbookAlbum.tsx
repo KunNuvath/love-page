@@ -86,6 +86,7 @@ export default function ScrapbookAlbum({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const swipedAtRef = useRef(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -180,19 +181,19 @@ export default function ScrapbookAlbum({
       turnTimerRef.current = setTimeout(() => {
         setTurnState(null);
         turnTimerRef.current = null;
-      }, 720);
+      }, 680);
     },
     [currentPage]
   );
 
   const goPrev = useCallback(() => {
-    const target = currentPage > 1 ? currentPage - 1 : ALBUM_PAGE_COUNT;
-    triggerTurn(target, "prev");
+    if (currentPage <= 1) return;
+    triggerTurn(currentPage - 1, "prev");
   }, [currentPage, triggerTurn]);
 
   const goNext = useCallback(() => {
-    const target = currentPage < ALBUM_PAGE_COUNT ? currentPage + 1 : 1;
-    triggerTurn(target, "next");
+    if (currentPage >= ALBUM_PAGE_COUNT) return;
+    triggerTurn(currentPage + 1, "next");
   }, [currentPage, triggerTurn]);
 
   const jumpToPage = useCallback(
@@ -543,12 +544,13 @@ export default function ScrapbookAlbum({
           </div>
         )}
 
-        {/* ─── 9-PAGE FLIP ALBUM STAGE ─── */}
+        {/* ─── 9-PAGE PRE-MOUNTED FLIP ALBUM STAGE ─── */}
         <main
-          className={`${styles.bookStage} w-full max-w-[440px] sm:max-w-[490px] my-auto ${
+          className={`${styles.bookStage} w-full max-w-[440px] sm:max-w-[490px] aspect-[3/4.1] min-h-[430px] xs:min-h-[480px] sm:min-h-[550px] my-auto ${
             !canEdit ? "cursor-pointer select-none" : ""
           }`}
           onClick={(e) => {
+            if (Date.now() - swipedAtRef.current < 450) return;
             if (canEdit) return;
             const r = e.currentTarget.getBoundingClientRect();
             const isRight = (e.clientX - r.left) / r.width > 0.35;
@@ -563,60 +565,49 @@ export default function ScrapbookAlbum({
             const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
             touchStartX.current = null;
             if (Math.abs(dx) > 50) {
+              swipedAtRef.current = Date.now();
               if (dx < 0) goNext();
               else goPrev();
             }
           }}
         >
-          {/* Base Page underneath (flat, crisp — zero blur) */}
-          {(() => {
-            const basePage = turnState?.dir === "prev" ? turnState.from : currentPage;
+          {Array.from({ length: ALBUM_PAGE_COUNT }, (_, idx) => {
+            const p = idx + 1;
+            const isTurned = p < currentPage;
+            const isVisible =
+              (turnState && (p === turnState.from || p === turnState.to)) ||
+              (p >= currentPage - 1 && p <= currentPage + 1);
             return (
-              <article
-                aria-label={`Album page ${currentPage} of ${ALBUM_PAGE_COUNT}`}
-                className={`${styles.pageCard} ${basePage === 8 ? styles.pagePink : ""} w-full aspect-[3/4.1] min-h-[430px] xs:min-h-[480px] sm:min-h-[550px] px-3.5 xs:px-5 sm:px-7 py-6 sm:py-8 flex flex-col justify-between`}
+              <section
+                key={p}
+                aria-label={`Album page ${p} of ${ALBUM_PAGE_COUNT}`}
+                aria-hidden={p !== currentPage}
+                className={`${styles.albumLeaf} ${isTurned ? styles.albumLeafTurned : ""}`}
+                style={{
+                  zIndex: ALBUM_PAGE_COUNT + 2 - p,
+                  ...(!isVisible ? { visibility: "hidden", pointerEvents: "none" } : {}),
+                }}
               >
-                <AlbumPageContent page={basePage} />
-              </article>
+                <article
+                  className={`${styles.pageCard} ${
+                    p === 8 ? styles.pagePink : ""
+                  } px-3.5 xs:px-5 sm:px-7 py-6 sm:py-8 flex flex-col justify-between`}
+                >
+                  <AlbumPageContent page={p} />
+                </article>
+                <div className={styles.leafFaceBack} aria-hidden="true" />
+              </section>
             );
-          })()}
+          })}
 
-          {/* Flipbook-style 3D Turning Page & Cast Shadow Sweep */}
           {turnState && (
-            <>
-              <div key={`cast-${turnState.id}`} className={styles.castOverlay} aria-hidden="true">
-                <div
-                  className={`${styles.castBar} ${
-                    turnState.dir === "next" ? styles.castNext : styles.castPrev
-                  }`}
-                />
-              </div>
-
-              {(() => {
-                const leafPage = turnState.dir === "next" ? turnState.from : turnState.to;
-                return (
-                  <div
-                    key={`leaf-${turnState.id}`}
-                    aria-hidden="true"
-                    className={`${styles.turningLeafWrap} ${
-                      turnState.dir === "next" ? styles.turnNext : styles.turnPrev
-                    }`}
-                  >
-                    <article
-                      className={`${styles.pageCard} ${styles.leafFaceFront} ${
-                        leafPage === 8 ? styles.pagePink : ""
-                      } w-full h-full px-3.5 xs:px-5 sm:px-7 py-6 sm:py-8 flex flex-col justify-between`}
-                    >
-                      <AlbumPageContent page={leafPage} />
-                      <div className={styles.turnSheen} />
-                    </article>
-                    <div className={styles.leafFaceBack}>
-                      <div className={styles.turnSheen} />
-                    </div>
-                  </div>
-                );
-              })()}
-            </>
+            <div key={`cast-${turnState.id}`} className={styles.castOverlay} aria-hidden="true">
+              <div
+                className={`${styles.castBar} ${
+                  turnState.dir === "next" ? styles.castNext : styles.castPrev
+                }`}
+              />
+            </div>
           )}
         </main>
 
@@ -626,8 +617,9 @@ export default function ScrapbookAlbum({
             <button
               type="button"
               onClick={goPrev}
+              disabled={currentPage === 1}
               aria-label="Previous page"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default"
             >
               <ChevronLeft className="h-4 w-4 text-[#8aa67c]" />
               <span>Prev</span>
@@ -643,8 +635,9 @@ export default function ScrapbookAlbum({
             <button
               type="button"
               onClick={goNext}
+              disabled={currentPage === ALBUM_PAGE_COUNT}
               aria-label="Next page"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default"
             >
               <span>Next</span>
               <ChevronRight className="h-4 w-4 text-[#e9c46a]" />

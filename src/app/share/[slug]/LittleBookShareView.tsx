@@ -409,8 +409,7 @@ export default function LittleBookShareView({ page, config }: Props) {
           />
 
           {/* SPREAD 1 (LEFT) */}
-          {currentSpread === 0 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 0 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div className="flex flex-col items-center">
                 <div className="relative w-full max-w-[200px] xs:max-w-[230px] sm:max-w-[270px]">
                   <WashiTape
@@ -452,12 +451,10 @@ export default function LittleBookShareView({ page, config }: Props) {
                   {getTitle("s1_l", "Hello, You")}
                 </span>
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 2 (LEFT) */}
-          {currentSpread === 1 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 1 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="mb-2.5 sm:mb-3">
                   <span className="inline-block font-bagel text-xl xs:text-2xl sm:text-3xl text-washi-navy px-3 py-0.5 bg-washi-sky/40 rounded-sm">
@@ -536,12 +533,10 @@ export default function LittleBookShareView({ page, config }: Props) {
                   )}
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 3 (LEFT) */}
-          {currentSpread === 2 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 2 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="mb-3 sm:mb-4">
                   <span className="inline-block font-bagel text-xl xs:text-2xl sm:text-3xl text-white px-3.5 py-0.5 bg-washi-cherry rounded-sm">
@@ -606,12 +601,10 @@ export default function LittleBookShareView({ page, config }: Props) {
                   )}
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 4 (LEFT) */}
-          {currentSpread === 3 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 3 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <span className="inline-block font-bagel text-2xl xs:text-3xl sm:text-4xl text-washi-navy px-3.5 py-1 bg-washi-sage/40 rounded-sm mb-3 sm:mb-4">
                   {getTitle("s4_l", "Love This")}
@@ -650,8 +643,7 @@ export default function LittleBookShareView({ page, config }: Props) {
                   )}
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           <div className="text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
             p. {currentSpread * 2 + 1}
@@ -669,8 +661,7 @@ export default function LittleBookShareView({ page, config }: Props) {
           />
 
           {/* SPREAD 1 (RIGHT) */}
-          {currentSpread === 0 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 0 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 xs:gap-3 sm:gap-4 mb-2 sm:mb-3">
                   <div className="relative">
@@ -721,12 +712,10 @@ export default function LittleBookShareView({ page, config }: Props) {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 2 (RIGHT) */}
-          {currentSpread === 1 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 1 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="flex items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                   <div className="relative w-36 xs:w-40 sm:w-48 shrink-0">
@@ -769,12 +758,10 @@ export default function LittleBookShareView({ page, config }: Props) {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 3 (RIGHT) */}
-          {currentSpread === 2 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 2 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="inline-block font-bagel text-xl xs:text-2xl text-washi-navy px-3 py-0.5 bg-washi-mustard/40 rounded-sm">
@@ -825,12 +812,10 @@ export default function LittleBookShareView({ page, config }: Props) {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 4 (RIGHT) */}
-          {currentSpread === 3 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 3 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-center my-2 px-1">
                   <div className="w-full">
@@ -874,8 +859,7 @@ export default function LittleBookShareView({ page, config }: Props) {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
         </div>
       </div>
 

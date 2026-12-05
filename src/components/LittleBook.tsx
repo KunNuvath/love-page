@@ -421,14 +421,10 @@ export function EditableText({
 
   useEffect(() => {
     const saved = localStorage.getItem(`little_book_title_${id}`);
-    if (saved !== null) {
-      if (spanRef.current && spanRef.current.innerText !== saved) {
-        spanRef.current.innerText = saved;
-      }
-    } else {
-      if (spanRef.current) spanRef.current.innerText = initialText;
+    if (saved !== null && spanRef.current && spanRef.current.innerText !== saved) {
+      spanRef.current.innerText = saved;
     }
-  }, [id, initialText]);
+  }, [id]);
 
   const handleBlur = (e: React.FocusEvent<HTMLSpanElement>) => {
     const val = e.target.innerText.trim();
@@ -449,7 +445,9 @@ export function EditableText({
         }
       }}
       className={`inline-block focus:outline-none focus:ring-2 focus:ring-washi-cherry/40 cursor-text rounded px-1 -mx-1 ${className}`}
-    />
+    >
+      {initialText}
+    </span>
   );
 }
 
@@ -1113,8 +1111,7 @@ export default function LittleBook() {
           />
 
           {/* SPREAD 1 (LEFT): Tilted 4x6 frame, 3 stacked washi strips, 5-line note, Title "Hello, You" */}
-          {currentSpread === 0 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 0 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div className="flex flex-col items-center">
                 <div className="relative w-full max-w-[200px] xs:max-w-[230px] sm:max-w-[270px]">
                   <WashiTape
@@ -1161,12 +1158,10 @@ export default function LittleBook() {
                   className="font-bagel text-xl xs:text-2xl sm:text-3xl text-washi-navy px-3 py-0.5 bg-washi-mustard/30 rounded-sm"
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 2 (LEFT): 6-photo grid + 3-line note + Title "Little Things" */}
-          {currentSpread === 1 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 1 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="mb-2.5 sm:mb-3">
                   <EditableText
@@ -1256,12 +1251,10 @@ export default function LittleBook() {
                   initialText="It's always the little conversations and coffee sips that mean the most."
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 3 (LEFT): Three 2x3 photos in a row taped at top, Title "Memories", 5-line note */}
-          {currentSpread === 2 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 2 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="mb-3 sm:mb-4">
                   <EditableText
@@ -1332,12 +1325,10 @@ export default function LittleBook() {
                   initialText="Looking back at these moments reminds me how full of happiness our journey has been."
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 4 (LEFT): Title "Love This" across top, 4x6 frame, 4-strip tape stack, 4-line note */}
-          {currentSpread === 3 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 3 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <EditableText
                   id="s4_l"
@@ -1380,8 +1371,7 @@ export default function LittleBook() {
                   initialText="I love everything about this day and every sweet second spent with you."
                 />
               </div>
-            </div>
-          )}
+          </div>
 
           {/* Page Number Bottom Left */}
           <div className="text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
@@ -1405,8 +1395,7 @@ export default function LittleBook() {
           />
 
           {/* SPREAD 1 (RIGHT): Two 3x4 frames side-by-side with tapes, 5-line note */}
-          {currentSpread === 0 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 0 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 xs:gap-3 sm:gap-4 mb-2 sm:mb-3">
                   <div className="relative">
@@ -1458,12 +1447,10 @@ export default function LittleBook() {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 2 (RIGHT): 4x4 photo with horizontal & fanned strips + note */}
-          {currentSpread === 1 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 1 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="flex items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                   <div className="relative w-36 xs:w-40 sm:w-48 shrink-0">
@@ -1507,12 +1494,10 @@ export default function LittleBook() {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 3 (RIGHT): Two angled 4x4 photos (side-by-side on mobile so neither is covered!) */}
-          {currentSpread === 2 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 2 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <EditableText
@@ -1568,12 +1553,10 @@ export default function LittleBook() {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* SPREAD 4 (RIGHT): Two angled 3x4 photos + fanned tape strips + note */}
-          {currentSpread === 3 && (
-            <div className={`flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0`}>
+          <div className={currentSpread === 3 ? `flex flex-col h-full justify-between ${spreadMotionClass} pt-3 sm:pt-0` : "hidden"}>
               <div>
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-center my-2 px-1">
                   <div className="w-full">
@@ -1620,8 +1603,7 @@ export default function LittleBook() {
               <div className="text-right text-[10px] sm:text-[11px] font-mono text-[#8a8677] mt-2 sm:mt-3">
                 p. {currentSpread * 2 + 2}
               </div>
-            </div>
-          )}
+          </div>
         </div>
       </div>
 

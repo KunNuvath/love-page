@@ -28,6 +28,15 @@ import {
   type AnniversaryData,
 } from "@/src/lib/anniversary";
 import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
+import {
+  bebasNeue,
+  cormorant,
+  lora,
+  pinyon,
+  playfairAn,
+  poppinsExtra,
+  specialEliteAn,
+} from "./fonts";
 import styles from "./anniversary.module.css";
 
 const DRAFT_STORAGE_KEY = "lovepage_anniversary_velvet_draft_v2";
@@ -79,6 +88,7 @@ export default function AnniversaryFlipbook({
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const swipedAtRef = useRef(0);
   const moveTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const moveSeqRef = useRef(0);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -465,15 +475,25 @@ export default function AnniversaryFlipbook({
     );
   };
 
-  const leafStyle = (i: number): React.CSSProperties => {
+  const leafProps = (i: number) => {
     const stamp = movingStamps[i];
+    const isMoving = Boolean(stamp);
+    const isVisible = isMoving || (i >= n - 2 && i <= n + 1);
     const zIndex = stamp ? 50 + stamp : i < n ? i + 1 : LEAF_COUNT - i;
-    const lz = stamp
-      ? `${3 + (stamp % 12) * 0.25}px`
-      : i < n
-        ? `${(i + 1) * 0.25}px`
-        : `${(LEAF_COUNT - i) * 0.25}px`;
-    return { zIndex, "--lz": lz } as React.CSSProperties;
+    return {
+      className: `${styles.leaf} ${i < n ? styles.leafF : ""} ${
+        isMoving ? styles.leafMoving : ""
+      }`,
+      style: {
+        zIndex,
+        visibility: isVisible ? "visible" : "hidden",
+        pointerEvents: isVisible ? undefined : "none",
+      } as React.CSSProperties,
+      onClick: () => {
+        if (Date.now() - swipedAtRef.current < 450) return;
+        goTo(i < n ? i : i + 1);
+      },
+    };
   };
 
   const labelText = n > 0 && n < LEAF_COUNT ? `page ${2 * n - 1}&${2 * n}` : "";
@@ -490,7 +510,9 @@ export default function AnniversaryFlipbook({
       : "";
 
   return (
-    <div className={styles.shell}>
+    <div
+      className={`${bebasNeue.variable} ${cormorant.variable} ${lora.variable} ${pinyon.variable} ${playfairAn.variable} ${poppinsExtra.variable} ${specialEliteAn.variable} ${styles.shell}`}
+    >
       {/* Exact Stone/Plaster Backdrop (.b2) */}
       <div className={styles.stoneBg} aria-hidden="true" />
 
@@ -516,14 +538,14 @@ export default function AnniversaryFlipbook({
         <div className="flex items-center gap-2">
           <Link
             href={readOnly ? "/" : "/templates"}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/35 hover:bg-black/50 text-[#f7f1df] border border-white/30 text-xs sm:text-sm font-semibold transition-all active:scale-95 backdrop-blur-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/70 text-[#f7f1df] border border-white/30 text-xs sm:text-sm font-semibold transition-all active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#eee6b6]" />
             <span>{readOnly ? "LovePage" : "Templates"}</span>
           </Link>
 
           {!readOnly && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/30 border border-white/25 text-[11px] font-bold text-[#eee6b6] backdrop-blur-sm">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 border border-white/25 text-[11px] font-bold text-[#eee6b6]">
               <Layers className="h-3.5 w-3.5" />
               <span>Vol. 07 • 1 Year With You ($7.99)</span>
             </span>
@@ -538,7 +560,7 @@ export default function AnniversaryFlipbook({
                 userToggledModeRef.current = true;
                 setInteractionMode((prev) => (prev === "edit" ? "flip" : "edit"));
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/35 hover:bg-black/50 text-[#f7f1df] border border-white/30 text-xs font-semibold transition-all cursor-pointer active:scale-95 backdrop-blur-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/70 text-[#f7f1df] border border-white/30 text-xs font-semibold transition-all cursor-pointer active:scale-95"
             >
               {interactionMode === "edit" ? (
                 <>
@@ -563,7 +585,7 @@ export default function AnniversaryFlipbook({
                 }
                 batchFileInputRef.current?.click();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/35 hover:bg-black/50 text-[#f7f1df] border border-white/30 text-xs font-semibold transition-all cursor-pointer active:scale-95 disabled:opacity-50 backdrop-blur-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/70 text-[#f7f1df] border border-white/30 text-xs font-semibold transition-all cursor-pointer active:scale-95 disabled:opacity-50"
             >
               {isBatchUploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#eee6b6]" />
@@ -614,7 +636,10 @@ export default function AnniversaryFlipbook({
             if (touchStartX.current === null) return;
             const d = e.changedTouches[0].clientX - touchStartX.current;
             touchStartX.current = null;
-            if (Math.abs(d) > 50) go(d < 0 ? 1 : -1);
+            if (Math.abs(d) > 50) {
+              swipedAtRef.current = Date.now();
+              go(d < 0 ? 1 : -1);
+            }
           }}
         >
           <div
@@ -623,11 +648,7 @@ export default function AnniversaryFlipbook({
             }`}
           >
             {/* 0: Cover | S1 Left: About us */}
-            <div
-              className={`${styles.leaf} ${0 < n ? styles.leafF : ""}`}
-              style={leafStyle(0)}
-              onClick={() => goTo(0 < n ? 0 : 1)}
-            >
+            <div {...leafProps(0)}>
               <div className={`${styles.face} ${styles.cover}`}>
                 <div
                   {...edProps("c-title")}
@@ -690,7 +711,7 @@ export default function AnniversaryFlipbook({
                     {...edProps("s1-head")}
                     className={`${styles.editable} ${canEdit ? styles.editableActive : ""}`}
                     style={{
-                      font: "3.6cqw/1 'Bebas Neue',sans-serif",
+                      font: "3.6cqw/1 var(--font-an-bebas),'Bebas Neue',sans-serif",
                       marginBottom: "1.2cqw",
                     }}
                   >
@@ -753,11 +774,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 1: S1 Right | S2 Left (1/2/10 The start of forever) */}
-            <div
-              className={`${styles.leaf} ${1 < n ? styles.leafF : ""}`}
-              style={leafStyle(1)}
-              onClick={() => goTo(1 < n ? 1 : 2)}
-            >
+            <div {...leafProps(1)}>
               <div className={`${styles.face} ${styles.white}`}>
                 {renderPh(1, {
                   left: 0,
@@ -794,7 +811,7 @@ export default function AnniversaryFlipbook({
                   style={{
                     left: "5%",
                     top: "2%",
-                    font: "800 25cqw/.8 Poppins,sans-serif",
+                    font: "800 25cqw/.8 var(--font-an-poppins),Poppins,sans-serif",
                     color: "#eee7d6",
                   }}
                 >
@@ -862,11 +879,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 2: S2 Right (2x3 Grid + Our "first") | S3 Left (Full B&W + cream squares) */}
-            <div
-              className={`${styles.leaf} ${2 < n ? styles.leafF : ""}`}
-              style={leafStyle(2)}
-              onClick={() => goTo(2 < n ? 2 : 3)}
-            >
+            <div {...leafProps(2)}>
               <div
                 className={`${styles.face} ${styles.white}`}
                 style={{ display: "grid", gridTemplate: "repeat(3,1fr)/1fr 1fr" }}
@@ -1018,11 +1031,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 3: S3 Right (Letter for you) | S4 Left (Velvet +) */}
-            <div
-              className={`${styles.leaf} ${3 < n ? styles.leafF : ""}`}
-              style={leafStyle(3)}
-              onClick={() => goTo(3 < n ? 3 : 4)}
-            >
+            <div {...leafProps(3)}>
               <div
                 className={`${styles.face} ${styles.cream}`}
                 style={{ padding: "3.6cqw 3cqw" }}
@@ -1123,11 +1132,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 4: S4 Right (= lace heart) | S5 Left (kind words + avatars) */}
-            <div
-              className={`${styles.leaf} ${4 < n ? styles.leafF : ""}`}
-              style={leafStyle(4)}
-              onClick={() => goTo(4 < n ? 4 : 5)}
-            >
+            <div {...leafProps(4)}>
               <div className={`${styles.face} ${styles.velvet}`}>
                 <div
                   className={styles.a}
@@ -1222,11 +1227,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 5: S5 Right (B&W + cream circles) | S6 Left (Ring binder + 3 polaroids) */}
-            <div
-              className={`${styles.leaf} ${5 < n ? styles.leafF : ""}`}
-              style={leafStyle(5)}
-              onClick={() => goTo(5 < n ? 5 : 6)}
-            >
+            <div {...leafProps(5)}>
               <div className={styles.face} style={{ background: "#16140f" }}>
                 {renderPh(18, { inset: 0, "--a": "#8f8f8f", "--b": "#1a1a1a" }, { bw: true })}
                 <i className={styles.a} style={{ left: "3%", top: "-1%", width: "20cqw", height: "7cqw", borderRadius: "0 0 10cqw 10cqw", background: "#f6f0dc", pointerEvents: "none" }} />
@@ -1278,11 +1279,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 6: S6 Right (Apple of my eye) | S7 Left (30/10 day monroe 8-photo collage) */}
-            <div
-              className={`${styles.leaf} ${6 < n ? styles.leafF : ""}`}
-              style={leafStyle(6)}
-              onClick={() => goTo(6 < n ? 6 : 7)}
-            >
+            <div {...leafProps(6)}>
               <div className={`${styles.face} ${styles.wood}`}>
                 {renderPh(23, {
                   left: "20%",
@@ -1339,11 +1336,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 7: S7 Right (2x2 B&W) | S8 Left (Olive Constellation) */}
-            <div
-              className={`${styles.leaf} ${7 < n ? styles.leafF : ""}`}
-              style={leafStyle(7)}
-              onClick={() => goTo(7 < n ? 7 : 8)}
-            >
+            <div {...leafProps(7)}>
               <div
                 className={styles.face}
                 style={{
@@ -1410,11 +1403,7 @@ export default function AnniversaryFlipbook({
             </div>
 
             {/* 8: S8 Right (Striped Fabric + 2 B&W) | Back Cover */}
-            <div
-              className={`${styles.leaf} ${8 < n ? styles.leafF : ""}`}
-              style={leafStyle(8)}
-              onClick={() => goTo(8 < n ? 8 : 9)}
-            >
+            <div {...leafProps(8)}>
               <div className={`${styles.face} ${styles.stripe}`}>
                 <div
                   className={styles.pol}

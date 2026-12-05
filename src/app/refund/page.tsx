@@ -39,7 +39,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-3 text-sm text-[#4a3f38] leading-relaxed">
             <h2 className="text-lg font-bold text-[#2d221e]">1. 14-Day Full Refund Right</h2>
             <p>
-              At <strong>LovePage</strong> (<a href="https://lovepage.site" className="text-[#cf493e] underline">https://lovepage.site</a>), we want you to be delighted with your digital keepsake or scrapbook album. If you purchase any Premium template (such as Vol. 03 &ldquo;Our Little Adventure&rdquo; or Vol. 04 &ldquo;Scrapbook Album&rdquo;), you have the right to cancel your order and request a <strong>full refund within 14 days</strong> of the transaction date, without giving any reason.
+              At <strong>LovePage</strong> (<a href="https://www.lovepage.site" className="text-[#cf493e] underline">https://www.lovepage.site</a>), we want you to be delighted with your digital keepsake or 3D flipbook. If you purchase any Premium template unlock on LovePage ($4.99 to $9.99 USD), you have the right to cancel your order and request a <strong>full refund within 14 days</strong> of the transaction date, without giving any reason and without any exceptions.
             </p>
           </section>
 

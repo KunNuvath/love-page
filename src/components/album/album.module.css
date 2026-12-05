@@ -39,22 +39,48 @@
   font-family: var(--font-album-hand), var(--font-handwriting), "Caveat", cursive;
 }
 
-/* ── Book viewport & 3D Flipbook Page Turn (exact Love Flipbook 1s physics) ── */
+/* ── Book viewport & Pre-Mounted 3D Leaf Stack (zero mount jank on mobile/desktop) ── */
 .bookStage {
   position: relative;
-  perspective: 2800px;
+  perspective: 2400px;
+  border-radius: 18px;
+  box-shadow:
+    0 20px 46px rgba(74, 63, 56, 0.22),
+    0 3px 10px rgba(74, 63, 56, 0.12);
+  touch-action: pan-y;
+}
+
+.albumLeaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  visibility: visible;
+  transition:
+    transform 0.66s cubic-bezier(0.22, 0.08, 0.25, 1),
+    visibility 0s linear 0s;
+  border-radius: 18px;
+}
+
+.albumLeafTurned {
+  transform: rotateY(-92deg);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.66s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.66s;
 }
 
 .pageCard {
-  position: relative;
+  position: absolute;
+  inset: 0;
   background-color: #faf6ef;
   color: #4a3f38;
   border-radius: 18px;
-  box-shadow:
-    0 20px 50px rgba(74, 63, 56, 0.22),
-    0 3px 10px rgba(74, 63, 56, 0.12),
-    inset 14px 0 22px -14px rgba(74, 63, 56, 0.22);
-  transform-origin: left center;
+  box-shadow: inset 14px 0 22px -14px rgba(74, 63, 56, 0.22);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   overflow: hidden;
 }
 
@@ -64,16 +90,6 @@
   background-size: 16px 16px;
 }
 
-.turningLeafWrap {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-}
-
-.leafFaceFront,
 .leafFaceBack {
   position: absolute;
   inset: 0;
@@ -81,69 +97,16 @@
   -webkit-backface-visibility: hidden;
   border-radius: 18px;
   overflow: hidden;
-}
-
-.leafFaceFront {
-  transform: translateZ(0.5px);
-}
-
-.leafFaceBack {
-  transform: rotateY(180deg) translateZ(0.5px);
+  transform: rotateY(180deg);
   background: linear-gradient(270deg, rgba(74, 63, 56, 0.16), transparent 22%), #f3ecdf;
   box-shadow: inset -12px 0 24px -12px rgba(74, 63, 56, 0.28);
-}
-
-@keyframes albumTurnNext {
-  0% {
-    transform: translateZ(2px) rotateY(0deg);
-  }
-  100% {
-    transform: translateZ(2px) rotateY(-92deg);
-  }
-}
-
-@keyframes albumTurnPrev {
-  0% {
-    transform: translateZ(2px) rotateY(-92deg);
-  }
-  100% {
-    transform: translateZ(2px) rotateY(0deg);
-  }
-}
-
-.turnNext {
-  animation: albumTurnNext 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.turnPrev {
-  animation: albumTurnPrev 0.7s cubic-bezier(0.22, 0.08, 0.25, 1) forwards;
-}
-
-.turnSheen {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
   pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.36),
-    rgba(255, 255, 255, 0.14) 45%,
-    rgba(0, 0, 0, 0.2)
-  );
-  animation: sheenPulse 0.7s ease-in-out forwards;
-}
-
-@keyframes sheenPulse {
-  45% {
-    opacity: 1;
-  }
 }
 
 .castOverlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 30;
   pointer-events: none;
   border-radius: 18px;
   overflow: hidden;
@@ -155,15 +118,15 @@
   bottom: 0;
   width: 55%;
   opacity: 0;
-  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.28), transparent);
 }
 
 .castNext {
-  animation: castSweepNext 0.7s ease-in-out forwards;
+  animation: castSweepNext 0.66s ease-in-out forwards;
 }
 
 .castPrev {
-  animation: castSweepPrev 0.7s ease-in-out forwards;
+  animation: castSweepPrev 0.66s ease-in-out forwards;
 }
 
 @keyframes castSweepNext {
@@ -249,16 +212,7 @@
   transform: rotate(-34deg);
 }
 
-/* ── White-Outlined Emoji Stickers with Float Animation ──── */
-@keyframes floatSticker {
-  0%, 100% {
-    transform: translateY(0px) rotate(var(--st-rot, 0deg));
-  }
-  50% {
-    transform: translateY(-5px) rotate(calc(var(--st-rot, 0deg) + 4deg));
-  }
-}
-
+/* ── White-Outlined Emoji Stickers (zero filter passes, native glyph shadow) ── */
 .emojiSticker {
   position: absolute;
   z-index: 22;
@@ -266,15 +220,15 @@
   user-select: none;
   font-size: 1.5rem;
   line-height: 1;
-  filter:
-    drop-shadow(2px 0 0 #ffffff)
-    drop-shadow(-2px 0 0 #ffffff)
-    drop-shadow(0 2px 0 #ffffff)
-    drop-shadow(0 -2px 0 #ffffff)
-    drop-shadow(1.5px 1.5px 0 #ffffff)
-    drop-shadow(-1.5px -1.5px 0 #ffffff)
-    drop-shadow(0 4px 6px rgba(74, 63, 56, 0.24));
-  animation: floatSticker 3.6s ease-in-out infinite;
+  transform: rotate(var(--st-rot, 0deg));
+  text-shadow:
+    2px 0 0 #ffffff,
+    -2px 0 0 #ffffff,
+    0 2px 0 #ffffff,
+    0 -2px 0 #ffffff,
+    1.5px 1.5px 0 #ffffff,
+    -1.5px -1.5px 0 #ffffff,
+    0 3px 6px rgba(74, 63, 56, 0.24);
 }
 
 /* ── Photo Slots ──────────────────────────────────────────── */
@@ -338,7 +292,6 @@
   background-clip: text;
   color: transparent;
   -webkit-text-stroke: 2px #4a3f38;
-  filter: drop-shadow(0 4px 8px rgba(74, 63, 56, 0.2));
 }
 
 /* ── Editable Text ────────────────────────────────────────── */

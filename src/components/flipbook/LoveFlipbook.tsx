@@ -28,6 +28,7 @@ import {
   type FlipbookData,
 } from "@/src/lib/flipbook";
 import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
+import { homemadeApple, josefinSans, rockSalt } from "./fonts";
 import styles from "./flipbook.module.css";
 
 const DRAFT_STORAGE_KEY = "lovepage_love_flipbook_draft_v1";
@@ -76,6 +77,7 @@ export default function LoveFlipbook({
   const castTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moveSeqRef = useRef(0);
   const touchStartX = useRef<number | null>(null);
+  const swipedAtRef = useRef(0);
   const stageWrapRef = useRef<HTMLElement | null>(null);
   const singleFileInputRef = useRef<HTMLInputElement | null>(null);
   const batchFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -877,7 +879,6 @@ export default function LoveFlipbook({
                 clipPath: "url(#flipbook-hc)",
                 background:
                   "radial-gradient(circle, #c4b9a2 2.4px, transparent 3px) 0 0 / 13px 13px, #f6f1e6",
-                filter: "drop-shadow(0 8px 10px rgba(0,0,0,.4))",
               }}
             />
             <div
@@ -896,7 +897,6 @@ export default function LoveFlipbook({
               textAlign: "center",
               whiteSpace: "pre-line",
               lineHeight: 1.35,
-              fontFamily: '"Mynerve", cursive',
             })}
             <div
               className={styles.ab}
@@ -904,7 +904,7 @@ export default function LoveFlipbook({
                 left: 120,
                 top: 496,
                 fontSize: 98,
-                filter: "drop-shadow(0 6px 5px rgba(0,0,0,.35))",
+                textShadow: "0 6px 8px rgba(0,0,0,.35)",
                 pointerEvents: "none",
               }}
             >
@@ -947,26 +947,20 @@ export default function LoveFlipbook({
 
   return (
     <div
-      className={styles.root}
+      className={`${homemadeApple.variable} ${josefinSans.variable} ${rockSalt.variable} ${styles.root}`}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
       onTouchEnd={(e) => {
         if (touchStartX.current === null) return;
         const dx = e.changedTouches[0].clientX - touchStartX.current;
-        if (Math.abs(dx) > 40) {
+        touchStartX.current = null;
+        if (Math.abs(dx) > 45) {
+          swipedAtRef.current = Date.now();
           go(dx < 0 ? 1 : -1);
         }
-        touchStartX.current = null;
       }}
     >
-      {/* Google Fonts required by the Love Flipbook */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link
-        href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Josefin+Sans:wght@300;400&family=Mynerve&family=Rock+Salt&display=swap"
-        rel="stylesheet"
-      />
-
       {/* Hidden SVG heart clip-path */}
       <svg width="0" height="0" style={{ position: "absolute" }}>
         <defs>
@@ -1126,6 +1120,7 @@ export default function LoveFlipbook({
               <div
                 className={styles.book}
                 onClick={(e) => {
+                  if (Date.now() - swipedAtRef.current < 450) return;
                   const r = e.currentTarget.getBoundingClientRect();
                   const isRight = (e.clientX - r.left) / r.width > 0.5;
                   go(isRight ? 1 : -1);
@@ -1144,21 +1139,17 @@ export default function LoveFlipbook({
                   </div>
                 </div>
 
-                {/* 8 Flipping Leaves (Pages 2..16) — direct children of .book so 3D perspective applies */}
+                {/* 8 Flipping Leaves (Pages 2..16) — direct children of .book; occluded leaves culled */}
                 {Array.from({ length: LEAF_COUNT }, (_, i) => {
                   const frontPageNum = 2 * i + 2; // 2, 4, 6, 8, 10, 12, 14, 16
                   const backPageNum = 2 * i + 3; // 3, 5, 7, 9, 11, 13, 15, (17 unused)
                   const isFlipped = i < cur;
                   const moveStamp = movingStamps[i];
                   const isMoving = Boolean(moveStamp);
+                  const isVisible = isMoving || (i >= cur - 2 && i <= cur + 1);
                   const hasAnyMoving = Object.keys(movingStamps).length > 0;
                   const isTopLeaf = i === cur || i === cur - 1;
                   const zIndex = moveStamp ? 160 + moveStamp : i < cur ? 10 + i : 60 - i;
-                  const lz = moveStamp
-                    ? `${4 + (moveStamp % 12) * 0.25}px`
-                    : i < cur
-                      ? `${(i + 1) * 0.25}px`
-                      : `${(LEAF_COUNT - i) * 0.25}px`;
                   const frontTheme = PAGE_THEMES[frontPageNum - 1] || "br";
                   const backTheme =
                     backPageNum <= 16 ? PAGE_THEMES[backPageNum - 1] || "br" : "br";
@@ -1166,7 +1157,11 @@ export default function LoveFlipbook({
                   return (
                     <div
                       key={i}
-                      style={{ zIndex, "--lz": lz } as React.CSSProperties}
+                      style={{
+                        zIndex,
+                        visibility: isVisible ? "visible" : "hidden",
+                        pointerEvents: isVisible ? undefined : "none",
+                      }}
                       className={`${styles.leaf} ${
                         (readOnly || interactionMode === "flip") && isTopLeaf && !hasAnyMoving
                           ? styles.leafPeek

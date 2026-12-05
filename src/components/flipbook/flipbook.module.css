@@ -1,8 +1,8 @@
 .root {
   --ink: #351a0f;
   --cream: #faf4e6;
-  --script: "Homemade Apple", "Mynerve", cursive;
-  --body: "Josefin Sans", system-ui, sans-serif;
+  --script: var(--font-fb-script), "Homemade Apple", cursive;
+  --body: var(--font-fb-body), "Josefin Sans", system-ui, sans-serif;
   --grain: radial-gradient(rgba(53, 26, 15, 0.045) 1px, transparent 1px);
   --lace: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><g fill='%234a281b'><circle cx='22' cy='22' r='4'/><circle cx='22' cy='10' r='3.4'/><circle cx='22' cy='34' r='3.4'/><circle cx='10' cy='22' r='3.4'/><circle cx='34' cy='22' r='3.4'/><circle cx='13.5' cy='13.5' r='2.2'/><circle cx='30.5' cy='13.5' r='2.2'/><circle cx='13.5' cy='30.5' r='2.2'/><circle cx='30.5' cy='30.5' r='2.2'/><circle cx='0' cy='0' r='3'/><circle cx='44' cy='0' r='3'/><circle cx='0' cy='44' r='3'/><circle cx='44' cy='44' r='3'/></g></svg>");
 
@@ -40,7 +40,7 @@
 }
 
 .ttl {
-  font-family: "Rock Salt", cursive;
+  font-family: var(--font-fb-title), "Rock Salt", cursive;
   font-weight: 400;
   font-size: clamp(16px, 3vw, 28px);
   margin-bottom: 6px;
@@ -138,20 +138,24 @@
   height: 680px;
   transform-origin: 0 50%;
   transform-style: preserve-3d;
-  transform: translateZ(var(--lz, 0px)) rotateY(0deg);
-  transition: transform 0.88s cubic-bezier(0.42, 0.05, 0.22, 1);
+  transform: rotateY(0deg);
+  transition: transform 0.8s cubic-bezier(0.38, 0.04, 0.2, 1);
+}
+
+.moving {
+  will-change: transform;
 }
 
 .leafFlipped {
-  transform: translateZ(var(--lz, 0px)) rotateY(-180deg);
+  transform: rotateY(-180deg);
 }
 
 @media (hover: hover) {
   .leafPeek:not(.leafFlipped):not(.moving):hover {
-    transform: translateZ(var(--lz, 0px)) rotateY(-4deg);
+    transform: rotateY(-4deg);
   }
   .leafPeek.leafFlipped:not(.moving):hover {
-    transform: translateZ(var(--lz, 0px)) rotateY(-176deg);
+    transform: rotateY(-176deg);
   }
 }
 
@@ -159,14 +163,13 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  transform: translateZ(0.4px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: #623a29;
 }
 
 .back {
-  transform: rotateY(180deg) translateZ(0.4px);
+  transform: rotateY(180deg);
 }
 
 .face::after {
@@ -488,7 +491,6 @@
 
 .lw {
   position: absolute;
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6));
   pointer-events: none;
 }
 
@@ -534,7 +536,6 @@
   top: 140px;
   width: 300px;
   height: 276px;
-  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.5));
 }
 
 .hd,

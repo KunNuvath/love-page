@@ -50,7 +50,7 @@ export default function TermsOfServicePage() {
           <section className="space-y-3 text-sm text-[#4a3f38] leading-relaxed">
             <h2 className="text-lg font-bold text-[#2d221e]">2. Products, Pricing &amp; Payment Processing</h2>
             <p>
-              LovePage offers free digital keepsake templates (Vol. 01 Polaroid Scrapbook and Vol. 02 Little Book of Us) as well as optional one-time paid Premium templates (Vol. 03 &ldquo;Our Little Adventure&rdquo; and Vol. 04 &ldquo;Scrapbook Album&rdquo;), each priced at a one-time payment of <strong>$4.99 USD</strong> (plus applicable local taxes).
+              LovePage offers free digital keepsake templates (Vol. 01 Polaroid Scrapbook and Vol. 02 Our Little Book) as well as optional one-time paid Premium interactive web templates — Vol. 03 &ldquo;Our Little Adventure&rdquo; (<strong>$4.99 USD</strong>), Vol. 04 &ldquo;Scrapbook Album&rdquo; (<strong>$4.99 USD</strong>), Vol. 05 &ldquo;Love Flipbook&rdquo; (<strong>$9.99 USD</strong>), Vol. 06 &ldquo;Love Story&rdquo; (<strong>$5.99 USD</strong>), Vol. 07 &ldquo;1 Year With You&rdquo; (<strong>$7.99 USD</strong>), and Vol. 08 &ldquo;10 Things I Love About You&rdquo; (<strong>$6.00 USD</strong>) — plus applicable local taxes. All unlocks are one-time software purchases with instant online access and zero recurring subscriptions.
             </p>
             <p>
               Our order process is conducted by our online reseller <strong>Paddle.com</strong>. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.

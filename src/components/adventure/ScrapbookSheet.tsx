@@ -45,11 +45,11 @@ export default function ScrapbookSheet({
         </defs>
       </svg>
 
-      {/* Static outer shadow behind the sheet (avoids costly per-frame filter: drop-shadow on the whole 2800px sheet) */}
+      {/* Static outer shadow behind the sheet (zero-blur plane for locked 60fps scrolling) */}
       <div className="relative overflow-x-clip">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-3 top-6 bottom-6 rounded-sm bg-[#080e1c]/45 blur-xl -z-10"
+          className="pointer-events-none absolute inset-x-2 top-3 bottom-1 rounded-sm bg-[#080e1c]/35 translate-y-2 -z-10"
         />
         <article
           ref={sheetRef}

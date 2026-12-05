@@ -95,18 +95,21 @@ function FloatingHearts({ heartColor }: { heartColor?: string }) {
   >([]);
 
   useEffect(() => {
-    const list = Array.from({ length: 12 }, (_, i) => ({
+    const list = Array.from({ length: 6 }, (_, i) => ({
       id: i,
-      left: Math.random() * 100,
-      duration: 10 + Math.random() * 12,
-      delay: Math.random() * 8,
-      size: 14 + Math.random() * 16,
+      left: 8 + i * 16 + Math.random() * 6,
+      duration: 14 + Math.random() * 10,
+      delay: Math.random() * 6,
+      size: 14 + Math.random() * 12,
     }));
     setHearts(list);
   }, []);
 
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div
+      className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+      style={{ contain: "strict" }}
+    >
       {hearts.map((h) => (
         <Heart
           key={h.id}
@@ -1045,7 +1048,7 @@ function LovePageContent() {
         {/* Left: Back to Home Link */}
         <Link
           href="/"
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/95 text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:bg-white hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium backdrop-blur-sm group active:scale-95 shrink-0"
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium group active:scale-95 shrink-0"
           title="Back to Landing Page"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:-translate-x-0.5 text-[#cf493e] shrink-0" />
@@ -1058,7 +1061,7 @@ function LovePageContent() {
           {/* Quick Vibe Switcher Button */}
           <button
             onClick={cycleVibe}
-            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/95 text-[#3d332a] shadow-md border border-[#e4d6c4] hover:bg-white hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium backdrop-blur-sm active:scale-95 group shrink-0"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#3d332a] shadow-md border border-[#e4d6c4] hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium active:scale-95 group shrink-0"
             title={`Current Vibe: ${activeVibe.name} (${activeVibe.tagline}) — Click to switch vibe`}
           >
             <span className="text-sm transition-transform group-hover:scale-125">{activeVibe.emoji}</span>
@@ -1070,7 +1073,7 @@ function LovePageContent() {
           <button
             onClick={handleSaveAndShare}
             disabled={isSaving}
-            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/95 text-[#3d332a] shadow-md border border-[#e4d6c4] hover:bg-white hover:border-[#cf493e]/40 hover:shadow-lg transition-all text-xs sm:text-sm font-medium backdrop-blur-sm active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#3d332a] shadow-md border border-[#e4d6c4] hover:border-[#cf493e]/40 hover:shadow-lg transition-all text-xs sm:text-sm font-medium active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
             title="Save to cloud and copy shareable link"
           >
             {isSaving ? (
