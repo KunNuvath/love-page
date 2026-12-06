@@ -24,7 +24,6 @@ export const cormorant = Cormorant_Garamond({
 });
 
 export const lora = Lora({
-  weight: "400",
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-an-lora",
@@ -39,7 +38,6 @@ export const pinyon = Pinyon_Script({
 });
 
 export const playfairAn = Playfair_Display({
-  weight: ["500", "700"],
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-an-playfair",

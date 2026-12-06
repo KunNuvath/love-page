@@ -15,7 +15,6 @@ export const poppinsBold = Poppins({
 });
 
 export const quicksand = Quicksand({
-  weight: ["400", "500", "700"],
   subsets: ["latin"],
   variable: "--font-tt-sans",
   display: "swap",
