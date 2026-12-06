@@ -8,11 +8,16 @@ import {
   createOtpVerificationToken,
   verifyDomainHasMxRecords,
 } from "@/src/lib/otp-token";
+import { checkRateLimit, escapeHtml, getClientIp } from "@/src/lib/security";
+import { sendOtpSchema } from "@/src/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 function buildVerificationEmailHtml(name: string, code: string, email: string): string {
-  const greeting = name ? `Hi ${name},` : "Hi there,";
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeCode = escapeHtml(code);
+  const greeting = safeName ? `Hi ${safeName},` : "Hi there,";
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px 20px; color: #2d221e;">
       <div style="background: #faf6ee; border: 1px solid #e4d6c4; border-radius: 20px; padding: 32px 24px; text-align: center; box-shadow: 0 8px 24px rgba(45, 34, 30, 0.06);">
@@ -21,11 +26,11 @@ function buildVerificationEmailHtml(name: string, code: string, email: string): 
         </div>
         <h1 style="margin: 0 0 10px 0; font-size: 24px; color: #2d221e;">Verify Your Email Address</h1>
         <p style="margin: 0 0 24px 0; font-size: 14px; color: #6e5d52; line-height: 1.6;">
-          ${greeting} enter the 6-digit verification code below to confirm that <strong>${email}</strong> is your real email address and complete your LovePage account setup:
+          ${greeting} enter the 6-digit verification code below to confirm that <strong>${safeEmail}</strong> is your real email address and complete your LovePage account setup:
         </p>
         <div style="background: #ffffff; border: 2px dashed #cf493e; border-radius: 14px; padding: 18px 24px; margin: 0 auto 24px auto; max-width: 280px;">
           <div style="font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #cf493e; text-align: center;">
-            ${code}
+            ${safeCode}
           </div>
         </div>
         <p style="margin: 0 0 8px 0; font-size: 12px; color: #8c786a;">
@@ -41,8 +46,27 @@ function buildVerificationEmailHtml(name: string, code: string, email: string): 
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { email, name = "", isResend = false, forGoogleOAuth = false } = body;
+    const ip = getClientIp(request);
+    const ipRl = checkRateLimit(`send-otp:ip:${ip}`, {
+      limit: 6,
+      windowMs: 10 * 60_000,
+    });
+    if (!ipRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification code requests. Please wait a few minutes." },
+        { status: 429, headers: { "Retry-After": String(ipRl.retryAfterSeconds) } }
+      );
+    }
+
+    const rawBody = await request.json().catch(() => null);
+    const parsed = sendOtpSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid email address." },
+        { status: 400 }
+      );
+    }
+    const { email, name, isResend, forGoogleOAuth } = parsed.data;
 
     // 1. Validate email format, block disposable/fake domains, catch typos
     const validation = validateEmailFormat(email);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/src/lib/supabase";
+import { checkRateLimit, getClientIp } from "@/src/lib/security";
+import { guestbookPostSchema } from "@/src/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -12,25 +14,35 @@ export interface GuestbookEntry {
   created_at: string;
 }
 
-// In-memory fallback cache for instant real-time notes
 const guestbookCache: Record<string, GuestbookEntry[]> = {};
 
 export async function POST(request: Request) {
   try {
-    const { slug, author_name, message, emoji = "💌" } = await request.json();
-
-    if (!slug || !message) {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`guestbook:${ip}`, { limit: 10, windowMs: 60_000 });
+    if (!rl.allowed) {
       return NextResponse.json(
-        { error: "Slug and message are required" },
+        { error: "You're posting notes too quickly. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
+    const rawBody = await request.json().catch(() => null);
+    const parsed = guestbookPostSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid guestbook note." },
         { status: 400 }
       );
     }
 
+    const { slug, author_name, message, emoji } = parsed.data;
+
     const newEntry: GuestbookEntry = {
       id: `gb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       page_slug: slug,
-      author_name: (author_name || "Secret Admirer").trim(),
-      message: message.trim(),
+      author_name: author_name || "Secret Admirer",
+      message,
       emoji: emoji || "💌",
       created_at: new Date().toISOString(),
     };
@@ -39,16 +51,20 @@ export async function POST(request: Request) {
       guestbookCache[slug] = [];
     }
     guestbookCache[slug].unshift(newEntry);
+    if (guestbookCache[slug].length > 100) {
+      guestbookCache[slug] = guestbookCache[slug].slice(0, 100);
+    }
 
-    // Broadcast non-blocking through Supabase Realtime channel
     try {
       const channel = supabase.channel(`love-page:${slug}`);
-      channel.send({
-        type: "broadcast",
-        event: "new_guestbook_entry",
-        payload: newEntry,
-      }).catch(() => {});
-    } catch (err) {
+      channel
+        .send({
+          type: "broadcast",
+          event: "new_guestbook_entry",
+          payload: newEntry,
+        })
+        .catch(() => {});
+    } catch {
       // Broadcast fallback
     }
 
@@ -56,10 +72,10 @@ export async function POST(request: Request) {
       success: true,
       entry: newEntry,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("API /api/guestbook POST error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to add guestbook note" },
+      { error: "Failed to add guestbook note" },
       { status: 500 }
     );
   }
@@ -68,10 +84,13 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const slug = searchParams.get("slug");
+    const slug = searchParams.get("slug")?.trim() || "";
 
-    if (!slug) {
-      return NextResponse.json({ error: "Slug parameter is required" }, { status: 400 });
+    if (!slug || !/^[a-zA-Z0-9_-]{1,80}$/.test(slug)) {
+      return NextResponse.json(
+        { error: "Valid slug parameter is required" },
+        { status: 400 }
+      );
     }
 
     const entries = guestbookCache[slug] || [
@@ -86,9 +105,9 @@ export async function GET(request: Request) {
     ];
 
     return NextResponse.json({ success: true, slug, entries });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json(
-      { error: error?.message || "Failed to fetch guestbook notes" },
+      { error: "Failed to fetch guestbook notes" },
       { status: 500 }
     );
   }

@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { getUserFromRequest } from "@/src/lib/server-auth";
 import { recordUserUpload } from "@/src/lib/db-tracking";
+import {
+  checkRateLimit,
+  detectAllowedMediaSignature,
+  getClientIp,
+} from "@/src/lib/security";
+import { base64UploadSchema } from "@/src/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +20,16 @@ function sanitizePathSegment(val: string | null | undefined, fallback: string): 
 }
 
 export async function POST(request: Request) {
+  // Rate limit uploads per IP (60 files per minute supports 38-photo batch uploads smoothly while blocking abuse)
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`upload:${ip}`, { limit: 60, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many uploads right now. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   const adminClient = getAdminClient();
   const user = await getUserFromRequest(request).catch(() => null);
 
@@ -27,7 +43,7 @@ export async function POST(request: Request) {
         (formData.get("templateType") as string | null) || null,
         "general"
       );
-      const slotName = (formData.get("slotName") as string | null) || null;
+      const slotName = (formData.get("slotName") as string | null)?.slice(0, 80) || null;
 
       if (!file) {
         return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -40,26 +56,27 @@ export async function POST(request: Request) {
       }
 
       const buffer = Buffer.from(await file.arrayBuffer());
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
+      const verified = detectAllowedMediaSignature(buffer);
+      if (!verified) {
+        return NextResponse.json(
+          {
+            error:
+              "Unsupported or unsafe file format. Only standard photos (JPG, PNG, WebP, GIF, AVIF, HEIC) and audio (MP3, M4A, WAV, OGG) are allowed.",
+          },
+          { status: 415 }
+        );
+      }
+
+      const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
       const storagePath = user
         ? `users/${user.id}/${templateType}/${baseFilename}`
         : `guest/${templateType}/${baseFilename}`;
-
-      let mimeType = file.type;
-      if (!mimeType) {
-        if (["mp3", "wav", "m4a", "ogg", "aac"].includes(ext)) {
-          mimeType = ext === "mp3" ? "audio/mpeg" : `audio/${ext}`;
-        } else {
-          mimeType = "image/jpeg";
-        }
-      }
 
       try {
         const { error: uploadError } = await adminClient.storage
           .from(BUCKET)
           .upload(storagePath, buffer, {
-            contentType: mimeType,
+            contentType: verified.mimeType,
             cacheControl: "31536000",
             upsert: true,
           });
@@ -74,7 +91,7 @@ export async function POST(request: Request) {
               slot_name: slotName,
               file_url: data.publicUrl,
               storage_path: storagePath,
-              mime_type: mimeType,
+              mime_type: verified.mimeType,
               file_size: buffer.length,
             });
             return NextResponse.json({
@@ -90,8 +107,7 @@ export async function POST(request: Request) {
         console.warn("Supabase storage upload failed, falling back to base64:", err);
       }
 
-      // Base64 fallback if bucket is not provisioned
-      const base64 = `data:${mimeType || "image/jpeg"};base64,${buffer.toString("base64")}`;
+      const base64 = `data:${verified.mimeType};base64,${buffer.toString("base64")}`;
       return NextResponse.json({
         success: true,
         url: base64,
@@ -100,74 +116,92 @@ export async function POST(request: Request) {
       });
     }
 
-    // JSON body with base64
-    const body = await request.json();
-    const {
-      base64,
-      filename = "photo.jpg",
-      templateType: rawTemplateType,
-      slotName = null,
-    } = body;
+    // JSON body with base64 (validated by Zod + real binary magic bytes)
+    const rawBody = await request.json().catch(() => null);
+    const parsed = base64UploadSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid upload payload." },
+        { status: 400 }
+      );
+    }
+
+    const { base64, templateType: rawTemplateType, slotName } = parsed.data;
     const templateType = sanitizePathSegment(rawTemplateType, "general");
 
-    if (!base64) {
-      return NextResponse.json({ error: "No base64 data provided" }, { status: 400 });
+    const match = base64.match(/^data:image\/[a-zA-Z0-9-.+]+;base64,(.+)$/);
+    if (!match) {
+      return NextResponse.json(
+        { error: "Only base64-encoded image uploads are accepted." },
+        { status: 400 }
+      );
     }
 
-    if (base64.startsWith("data:image")) {
-      const match = base64.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
-      if (match) {
-        const mimeType = match[1];
-        const base64Data = match[2];
-        const buffer = Buffer.from(base64Data, "base64");
-        const ext = mimeType.split("/")[1] || "jpg";
-        const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
-        const storagePath = user
-          ? `users/${user.id}/${templateType}/${baseFilename}`
-          : `guest/${templateType}/${baseFilename}`;
+    const buffer = Buffer.from(match[1], "base64");
+    if (buffer.length > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "File is too large (max 15 MB)." },
+        { status: 413 }
+      );
+    }
 
-        try {
-          const { error: uploadError } = await adminClient.storage
-            .from(BUCKET)
-            .upload(storagePath, buffer, {
-              contentType: mimeType,
-              cacheControl: "31536000",
-              upsert: true,
-            });
+    const verified = detectAllowedMediaSignature(buffer);
+    if (!verified || verified.kind !== "image") {
+      return NextResponse.json(
+        { error: "Unsupported or unsafe image format." },
+        { status: 415 }
+      );
+    }
 
-          if (!uploadError) {
-            const { data } = adminClient.storage.from(BUCKET).getPublicUrl(storagePath);
-            if (data?.publicUrl) {
-              await recordUserUpload({
-                user_id: user?.id || null,
-                user_email: user?.email || null,
-                template_type: templateType,
-                slot_name: slotName,
-                file_url: data.publicUrl,
-                storage_path: storagePath,
-                mime_type: mimeType,
-                file_size: buffer.length,
-              });
-              return NextResponse.json({
-                success: true,
-                url: data.publicUrl,
-                filename: storagePath,
-              });
-            }
-          } else {
-            console.warn("Storage upload error (base64 path):", uploadError);
-          }
-        } catch (err) {
-          console.warn("Storage upload failed, keeping base64 payload:", err);
+    const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
+    const storagePath = user
+      ? `users/${user.id}/${templateType}/${baseFilename}`
+      : `guest/${templateType}/${baseFilename}`;
+
+    try {
+      const { error: uploadError } = await adminClient.storage
+        .from(BUCKET)
+        .upload(storagePath, buffer, {
+          contentType: verified.mimeType,
+          cacheControl: "31536000",
+          upsert: true,
+        });
+
+      if (!uploadError) {
+        const { data } = adminClient.storage.from(BUCKET).getPublicUrl(storagePath);
+        if (data?.publicUrl) {
+          await recordUserUpload({
+            user_id: user?.id || null,
+            user_email: user?.email || null,
+            template_type: templateType,
+            slot_name: slotName,
+            file_url: data.publicUrl,
+            storage_path: storagePath,
+            mime_type: verified.mimeType,
+            file_size: buffer.length,
+          });
+          return NextResponse.json({
+            success: true,
+            url: data.publicUrl,
+            filename: storagePath,
+          });
         }
+      } else {
+        console.warn("Storage upload error (base64 path):", uploadError);
       }
+    } catch (err) {
+      console.warn("Storage upload failed, keeping base64 payload:", err);
     }
 
-    return NextResponse.json({ success: true, url: base64, filename });
+    return NextResponse.json({
+      success: true,
+      url: `data:${verified.mimeType};base64,${buffer.toString("base64")}`,
+      filename: baseFilename,
+    });
   } catch (error: unknown) {
     console.error("API /api/upload error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload processing failed" },
+      { error: "Upload processing failed" },
       { status: 500 }
     );
   }

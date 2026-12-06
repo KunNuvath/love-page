@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "./supabase";
-import { apiGetReactions, apiSendReaction, apiGetGuestbookEntries, apiAddGuestbookEntry, GuestbookEntry, ReactionCounts } from "./api";
+import {
+  apiGetReactions,
+  apiSendReaction,
+  apiGetGuestbookEntries,
+  apiAddGuestbookEntry,
+  GuestbookEntry,
+  ReactionCounts,
+} from "./api";
 
 export interface FloatingParticle {
   id: string;
@@ -13,20 +22,48 @@ export interface FloatingParticle {
   senderName?: string;
 }
 
+const DEFAULT_REACTION_COUNTS: ReactionCounts = {
+  heart: 0,
+  sparkle: 0,
+  kiss: 0,
+  fire: 0,
+  cupcake: 0,
+  star: 0,
+};
+
 export function useRealtimeLovePage(slug: string) {
+  const queryClient = useQueryClient();
   const [viewerCount, setViewerCount] = useState<number>(1);
-  const [reactions, setReactions] = useState<ReactionCounts>({
-    heart: 0,
-    sparkle: 0,
-    kiss: 0,
-    fire: 0,
-    cupcake: 0,
-    star: 0,
-  });
   const [particles, setParticles] = useState<FloatingParticle[]>([]);
-  const [guestbook, setGuestbook] = useState<GuestbookEntry[]>([]);
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+
+  const reactionsKey = ["reactions", slug] as const;
+  const guestbookKey = ["guestbook", slug] as const;
+
+  // 1. Cached Reactions Query
+  const { data: reactions = DEFAULT_REACTION_COUNTS } = useQuery({
+    queryKey: reactionsKey,
+    queryFn: ({ signal }) =>
+      apiGetReactions(slug, signal).catch(() => ({
+        heart: 12,
+        sparkle: 8,
+        kiss: 5,
+        fire: 4,
+        cupcake: 3,
+        star: 7,
+      })),
+    enabled: Boolean(slug),
+    staleTime: 60 * 1000,
+  });
+
+  // 2. Cached Guestbook Query
+  const { data: guestbook = [] } = useQuery({
+    queryKey: guestbookKey,
+    queryFn: ({ signal }) => apiGetGuestbookEntries(slug, signal).catch(() => []),
+    enabled: Boolean(slug),
+    staleTime: 60 * 1000,
+  });
 
   // Helper to spawn a floating particle
   const spawnParticle = useCallback((emoji: string, senderName?: string) => {
@@ -42,59 +79,38 @@ export function useRealtimeLovePage(slug: string) {
 
     setParticles((prev) => [...prev.slice(-25), newParticle]);
 
-    // Auto remove particle after animation ends
     setTimeout(() => {
       setParticles((prev) => prev.filter((p) => p.id !== id));
     }, 3200);
   }, []);
 
-  // Fetch initial reactions & guestbook
+  // Set up Supabase Realtime Channel & BroadcastChannel synced directly into TanStack Query cache
   useEffect(() => {
     if (!slug) return;
 
-    let isMounted = true;
+    const rKey = ["reactions", slug] as const;
+    const gKey = ["guestbook", slug] as const;
 
-    async function loadInitialData() {
-      try {
-        const [rx, gb] = await Promise.all([
-          apiGetReactions(slug).catch(() => ({ heart: 12, sparkle: 8, kiss: 5, fire: 4, cupcake: 3, star: 7 })),
-          apiGetGuestbookEntries(slug).catch(() => []),
-        ]);
-        if (isMounted) {
-          if (rx) setReactions(rx);
-          if (gb) setGuestbook(gb);
-        }
-      } catch (err) {
-        console.warn("Error loading initial realtime data:", err);
-      }
-    }
-
-    loadInitialData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [slug]);
-
-  // Set up Supabase Realtime Channel & BroadcastChannel fallback
-  useEffect(() => {
-    if (!slug) return;
-
-    // Cross-tab browser broadcast channel
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
       try {
         const bc = new BroadcastChannel(`love_page_channel_${slug}`);
         broadcastChannelRef.current = bc;
         bc.onmessage = (event) => {
           const { type, payload } = event.data || {};
-          if (type === "reaction") {
-            setReactions((prev) => ({
-              ...prev,
-              [payload.emoji]: (prev[payload.emoji] || 0) + 1,
-            }));
+          if (type === "reaction" && payload?.emoji) {
+            queryClient.setQueryData<ReactionCounts>(rKey, (prev) => {
+              const base = prev ?? DEFAULT_REACTION_COUNTS;
+              return {
+                ...base,
+                [payload.emoji]: (base[payload.emoji] || 0) + 1,
+              };
+            });
             spawnParticle(payload.emojiSymbol || "💖", payload.senderName);
-          } else if (type === "guestbook") {
-            setGuestbook((prev) => [payload, ...prev.filter((e) => e.id !== payload.id)]);
+          } else if (type === "guestbook" && payload?.id) {
+            queryClient.setQueryData<GuestbookEntry[]>(gKey, (prev = []) => [
+              payload,
+              ...prev.filter((e) => e.id !== payload.id),
+            ]);
           }
         };
       } catch (err) {
@@ -102,7 +118,6 @@ export function useRealtimeLovePage(slug: string) {
       }
     }
 
-    // Connect to Supabase Realtime
     const channelName = `love-page:${slug}`;
     const channel = supabase.channel(channelName, {
       config: {
@@ -121,15 +136,21 @@ export function useRealtimeLovePage(slug: string) {
           cupcake: "🧁",
           star: "⭐",
         };
-        setReactions((prev) => ({
-          ...prev,
-          [emoji]: (prev[emoji] || 0) + 1,
-        }));
+        queryClient.setQueryData<ReactionCounts>(rKey, (prev) => {
+          const base = prev ?? DEFAULT_REACTION_COUNTS;
+          return {
+            ...base,
+            [emoji]: (base[emoji] || 0) + 1,
+          };
+        });
         spawnParticle(emojiMap[emoji] || payload?.emojiSymbol || "💖", payload?.senderName);
       })
       .on("broadcast", { event: "new_guestbook_entry" }, ({ payload }) => {
         if (payload) {
-          setGuestbook((prev) => [payload, ...prev.filter((e) => e.id !== payload.id)]);
+          queryClient.setQueryData<GuestbookEntry[]>(gKey, (prev = []) => [
+            payload,
+            ...prev.filter((e) => e.id !== payload.id),
+          ]);
         }
       })
       .on("presence", { event: "sync" }, () => {
@@ -156,19 +177,35 @@ export function useRealtimeLovePage(slug: string) {
         broadcastChannelRef.current.close();
       }
     };
-  }, [slug, spawnParticle]);
+  }, [slug, spawnParticle, queryClient]);
 
-  // Send a reaction
+  // 3. Optimistic Reaction Mutation
+  const reactionMutation = useMutation({
+    mutationFn: ({ emojiKey, senderName }: { emojiKey: string; senderName: string }) =>
+      apiSendReaction(slug, emojiKey, senderName),
+    onMutate: async ({ emojiKey }) => {
+      await queryClient.cancelQueries({ queryKey: reactionsKey });
+      const previous = queryClient.getQueryData<ReactionCounts>(reactionsKey);
+      queryClient.setQueryData<ReactionCounts>(reactionsKey, (prev) => {
+        const base = prev ?? DEFAULT_REACTION_COUNTS;
+        return {
+          ...base,
+          [emojiKey]: (base[emojiKey] || 0) + 1,
+        };
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(reactionsKey, context.previous);
+      }
+    },
+  });
+
   const triggerReaction = useCallback(
     async (emojiKey: string, emojiSymbol: string, senderName = "You") => {
-      // 1. Optimistic UI updates
-      setReactions((prev) => ({
-        ...prev,
-        [emojiKey]: (prev[emojiKey] || 0) + 1,
-      }));
       spawnParticle(emojiSymbol, senderName);
 
-      // 2. Local cross-tab broadcast
       if (broadcastChannelRef.current) {
         broadcastChannelRef.current.postMessage({
           type: "reaction",
@@ -176,21 +213,29 @@ export function useRealtimeLovePage(slug: string) {
         });
       }
 
-      // 3. API & Supabase broadcast
-      try {
-        await apiSendReaction(slug, emojiKey, senderName);
-      } catch (err) {
-        console.warn("Failed to persist reaction:", err);
-      }
+      reactionMutation.mutate({ emojiKey, senderName });
     },
-    [slug, spawnParticle]
+    [spawnParticle, reactionMutation]
   );
 
-  // Add a guestbook comment
-  const postGuestbookNote = useCallback(
-    async (author: string, message: string, emoji = "💌") => {
+  // 4. Optimistic Guestbook Mutation
+  const guestbookMutation = useMutation({
+    mutationFn: ({
+      author,
+      message,
+      emoji,
+    }: {
+      author: string;
+      message: string;
+      emoji: string;
+      optimisticId: string;
+    }) => apiAddGuestbookEntry(slug, author, message, emoji),
+    onMutate: async ({ author, message, emoji, optimisticId }) => {
+      await queryClient.cancelQueries({ queryKey: guestbookKey });
+      const previous = queryClient.getQueryData<GuestbookEntry[]>(guestbookKey);
+
       const optimisticEntry: GuestbookEntry = {
-        id: `local_${Date.now()}`,
+        id: optimisticId,
         page_slug: slug,
         author_name: author || "Someone Sweet",
         message,
@@ -198,10 +243,11 @@ export function useRealtimeLovePage(slug: string) {
         created_at: new Date().toISOString(),
       };
 
-      setGuestbook((prev) => [optimisticEntry, ...prev]);
-      spawnParticle(emoji, author);
+      queryClient.setQueryData<GuestbookEntry[]>(guestbookKey, (prev = []) => [
+        optimisticEntry,
+        ...prev,
+      ]);
 
-      // Broadcast cross-tab
       if (broadcastChannelRef.current) {
         broadcastChannelRef.current.postMessage({
           type: "guestbook",
@@ -209,16 +255,36 @@ export function useRealtimeLovePage(slug: string) {
         });
       }
 
-      try {
-        const saved = await apiAddGuestbookEntry(slug, author, message, emoji);
-        if (saved?.id) {
-          setGuestbook((prev) => [saved, ...prev.filter((e) => e.id !== optimisticEntry.id)]);
-        }
-      } catch (err) {
-        console.warn("Failed to save guestbook note to API:", err);
-      }
+      return { previous, optimisticId };
     },
-    [slug, spawnParticle]
+    onSuccess: (saved, _vars, context) => {
+      if (saved?.id) {
+        queryClient.setQueryData<GuestbookEntry[]>(guestbookKey, (prev = []) => [
+          saved,
+          ...prev.filter((e) => e.id !== context?.optimisticId && e.id !== saved.id),
+        ]);
+      }
+      toast.success("Love note posted!");
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(guestbookKey, context.previous);
+      }
+      toast.error("Could not post note right now. Please try again.");
+    },
+  });
+
+  const postGuestbookNote = useCallback(
+    async (author: string, message: string, emoji = "💌") => {
+      const optimisticId = `local_${Date.now()}`;
+      spawnParticle(emoji, author);
+      await guestbookMutation
+        .mutateAsync({ author, message, emoji, optimisticId })
+        .catch((err) => {
+          console.warn("Failed to save guestbook note to API:", err);
+        });
+    },
+    [spawnParticle, guestbookMutation]
   );
 
   return {

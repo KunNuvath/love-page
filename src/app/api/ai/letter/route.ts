@@ -1,25 +1,28 @@
 import { NextResponse } from "next/server";
-
-interface GenerateParams {
-  recipientName?: string;
-  senderName?: string;
-  tone?: string;
-  occasion?: string;
-  memories?: string;
-  type?: "letter" | "caption" | "poem" | "vows";
-}
+import { checkRateLimit, getClientIp } from "@/src/lib/security";
+import { aiLetterSchema } from "@/src/lib/validation";
 
 export async function POST(request: Request) {
   try {
-    const body: GenerateParams = await request.json();
-    const {
-      recipientName = "My Love",
-      senderName = "Yours Always",
-      tone = "romantic",
-      occasion = "Just Because",
-      memories = "",
-      type = "letter",
-    } = body;
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`ai-letter:${ip}`, { limit: 20, windowMs: 60_000 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many letter requests. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
+    const rawBody = await request.json().catch(() => null);
+    const parsed = aiLetterSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid request." },
+        { status: 400 }
+      );
+    }
+
+    const { recipientName, senderName, tone, memories, type } = parsed.data;
 
     const memorySnippet = memories ? `Remembering: ${memories}. ` : "";
 

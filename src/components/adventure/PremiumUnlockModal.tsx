@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Crown,
   CheckCircle2,
@@ -13,6 +15,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext";
 import { supabase } from "@/src/lib/supabase";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
+import { markTemplateUnlockedCache } from "@/src/hooks/useTemplateAccess";
 import styles from "./adventure.module.css";
 
 declare global {
@@ -25,6 +28,15 @@ declare global {
   }
 }
 
+interface PaddleCheckoutConfig {
+  clientToken: string;
+  environment: "sandbox" | "production";
+  priceId: string;
+  customerEmail?: string;
+  customData?: Record<string, string>;
+  successUrl?: string;
+}
+
 interface PremiumUnlockModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -33,6 +45,55 @@ interface PremiumUnlockModalProps {
   templateId?: string;
   templateTitle?: string;
   bullets?: string[];
+}
+
+function ensurePaddleJs(): Promise<void> {
+  if (typeof window !== "undefined" && window.Paddle) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://cdn.paddle.com/paddle/v2/paddle.js"]'
+    );
+    if (existing) {
+      if (window.Paddle) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("Failed to load Paddle.js")),
+        { once: true }
+      );
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load Paddle.js"));
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchPaddleCheckoutConfig(
+  templateId: string,
+  accessToken: string
+): Promise<PaddleCheckoutConfig> {
+  const res = await fetch("/api/payments/paddle/checkout", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ templateId }),
+  });
+  const cfg = await res.json().catch(() => ({}));
+  if (!res.ok || !cfg.clientToken || !cfg.priceId) {
+    throw new Error(cfg.error || "Could not start Paddle checkout right now.");
+  }
+  return cfg as PaddleCheckoutConfig;
 }
 
 export default function PremiumUnlockModal({
@@ -48,40 +109,123 @@ export default function PremiumUnlockModal({
     "Unlimited photo uploads & permanent share links",
   ],
 }: PremiumUnlockModalProps) {
+  const queryClient = useQueryClient();
   const { user, session, openAuthModal } = useAuth();
   const [showCodeBox, setShowCodeBox] = useState(false);
   const [passCode, setPassCode] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Preload Paddle.js script in background as soon as modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    ensurePaddleJs().catch(() => {});
+  }, [isOpen]);
+
+  // Prefetch & cache Paddle checkout config via TanStack Query so clicking "Pay" opens in ~0ms
+  const { data: prefetchedConfig } = useQuery({
+    queryKey: ["paddle-checkout", templateId, user?.id ?? "guest"],
+    queryFn: async () => {
+      let token = session?.access_token;
+      if (!token) {
+        const { data } = await supabase.auth.getSession();
+        token = data.session?.access_token;
+      }
+      if (!token) throw new Error("Not signed in");
+      const cfg = await fetchPaddleCheckoutConfig(templateId, token);
+      await ensurePaddleJs().catch(() => {});
+      if (typeof window !== "undefined" && window.Paddle && window.__lovepagePaddleToken !== cfg.clientToken) {
+        if (cfg.environment === "sandbox") {
+          window.Paddle.Environment.set("sandbox");
+        }
+        window.Paddle.Initialize({
+          token: cfg.clientToken,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          eventCallback: (event: any) => {
+            window.__lovepagePaddleEventHandler?.(event);
+          },
+        });
+        window.__lovepagePaddleToken = cfg.clientToken;
+      }
+      return cfg;
+    },
+    enabled: isOpen && Boolean(user?.id),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  // Verify completed Paddle transaction via TanStack useMutation
+  const verifyPaymentMutation = useMutation({
+    mutationFn: async ({
+      transactionId,
+      token,
+    }: {
+      transactionId?: string;
+      token: string;
+    }) => {
+      if (transactionId) {
+        await fetch("/api/payments/paddle/verify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            transactionId,
+            templateId,
+          }),
+        });
+      }
+      markTemplateUnlockedCache(queryClient, templateId, user?.id);
+      await supabase.auth.refreshSession().catch(() => {});
+    },
+    onSuccess: () => {
+      toast.success(`"${templateTitle}" unlocked! Enjoy lifetime access.`);
+      onUnlocked();
+    },
+  });
+
+  // Redeem VIP / Gift code via TanStack useMutation
+  const redeemCodeMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+      const res = await fetch("/api/premium/unlock", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          templateId,
+          method: "code",
+          code,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "That unlock code isn't valid.");
+      }
+      return data;
+    },
+    onSuccess: async () => {
+      markTemplateUnlockedCache(queryClient, templateId, user?.id);
+      await supabase.auth.refreshSession().catch(() => {});
+      toast.success(`"${templateTitle}" unlocked with your VIP code!`);
+      onUnlocked();
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not verify code."
+      );
+    },
+  });
 
   if (!isOpen) return null;
 
-  const ensurePaddleJs = (): Promise<void> => {
-    if (typeof window !== "undefined" && window.Paddle) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>(
-        'script[src="https://cdn.paddle.com/paddle/v2/paddle.js"]'
-      );
-      if (existing) {
-        existing.addEventListener("load", () => resolve(), { once: true });
-        existing.addEventListener("error", () => reject(new Error("Failed to load Paddle.js")), {
-          once: true,
-        });
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load Paddle.js"));
-      document.head.appendChild(script);
-    });
-  };
-
   const startPaddleCheckout = async (accessToken?: string) => {
-    setIsProcessing(true);
+    setIsOpeningCheckout(true);
     setErrorMsg(null);
     try {
       let token = accessToken || session?.access_token;
@@ -91,30 +235,28 @@ export default function PremiumUnlockModal({
       }
       if (!token) {
         setErrorMsg("Please sign in first so we know which account to unlock.");
-        setIsProcessing(false);
+        setIsOpeningCheckout(false);
         return;
       }
 
-      const res = await fetch("/api/payments/paddle/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ templateId }),
-      });
+      const cfg: PaddleCheckoutConfig | undefined =
+        prefetchedConfig ??
+        (await queryClient.fetchQuery<PaddleCheckoutConfig>({
+          queryKey: ["paddle-checkout", templateId, user?.id ?? "authed"],
+          queryFn: () => fetchPaddleCheckoutConfig(templateId, token!),
+          staleTime: 5 * 60 * 1000,
+        }));
 
-      const cfg = await res.json();
-      if (!res.ok || !cfg.clientToken || !cfg.priceId) {
-        setErrorMsg(cfg.error || "Could not start Paddle checkout right now.");
-        setIsProcessing(false);
+      if (!cfg?.clientToken || !cfg?.priceId) {
+        setErrorMsg("Could not start Paddle checkout right now.");
+        setIsOpeningCheckout(false);
         return;
       }
 
       await ensurePaddleJs();
       if (!window.Paddle) {
         setErrorMsg("Paddle checkout failed to initialize.");
-        setIsProcessing(false);
+        setIsOpeningCheckout(false);
         return;
       }
 
@@ -129,7 +271,10 @@ export default function PremiumUnlockModal({
           try {
             window.Paddle?.Checkout?.close?.();
           } catch {}
-          if (String(code).includes("transaction_checkout_not_enabled") || String(detail).includes("transaction_checkout_not_enabled")) {
+          if (
+            String(code).includes("transaction_checkout_not_enabled") ||
+            String(detail).includes("transaction_checkout_not_enabled")
+          ) {
             setErrorMsg(
               "Live Paddle Checkout is awaiting domain approval in your Paddle Dashboard (Checkout → Website approval → lovepage.site). You can use a VIP / Gift Code below in the meantime!"
             );
@@ -142,31 +287,7 @@ export default function PremiumUnlockModal({
 
         if (event?.name === "checkout.completed") {
           const txnId = event?.data?.transaction_id;
-          try {
-            if (txnId) {
-              await fetch("/api/payments/paddle/verify", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                  transactionId: txnId,
-                  templateId,
-                }),
-              });
-            }
-            try {
-              localStorage.setItem(`lovepage_unlocked_${templateId}`, "true");
-              if (user?.id) {
-                localStorage.setItem(`lovepage_unlocked_${templateId}_${user.id}`, "true");
-              }
-            } catch {}
-            await supabase.auth.refreshSession().catch(() => {});
-            onUnlocked();
-          } catch (err) {
-            console.error("Failed to finalize Paddle unlock:", err);
-          }
+          verifyPaymentMutation.mutate({ transactionId: txnId, token: token! });
         }
       };
 
@@ -184,7 +305,7 @@ export default function PremiumUnlockModal({
         window.__lovepagePaddleToken = cfg.clientToken;
       }
 
-      setIsProcessing(false);
+      setIsOpeningCheckout(false);
 
       window.Paddle.Checkout.open({
         settings: {
@@ -196,9 +317,13 @@ export default function PremiumUnlockModal({
         customer: cfg.customerEmail ? { email: cfg.customerEmail } : undefined,
         customData: cfg.customData,
       });
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Could not connect to Paddle. Please try again.");
-      setIsProcessing(false);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Could not connect to Paddle. Please try again."
+      );
+      setIsOpeningCheckout(false);
     }
   };
 
@@ -207,7 +332,8 @@ export default function PremiumUnlockModal({
     if (!user) {
       openAuthModal({
         title: "Sign In Before Checkout",
-        subtitle: "Sign in so your unlocked template is permanently linked to your account.",
+        subtitle:
+          "Sign in so your unlocked template is permanently linked to your account.",
         onSuccess: () => startPaddleCheckout(),
       });
       return;
@@ -215,53 +341,20 @@ export default function PremiumUnlockModal({
     startPaddleCheckout();
   };
 
-  const handleRedeemCode = async (e: React.FormEvent) => {
+  const handleRedeemCode = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     if (!passCode.trim()) {
       setErrorMsg("Please enter your gift or VIP code.");
       return;
     }
-
-    setIsProcessing(true);
-    try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
-      }
-
-      const res = await fetch("/api/premium/unlock", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          templateId,
-          method: "code",
-          code: passCode,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "That unlock code isn't valid.");
-        setIsProcessing(false);
-        return;
-      }
-
-      try {
-        localStorage.setItem(`lovepage_unlocked_${templateId}`, "true");
-        if (user?.id) {
-          localStorage.setItem(`lovepage_unlocked_${templateId}_${user.id}`, "true");
-        }
-      } catch {}
-
-      await supabase.auth.refreshSession().catch(() => {});
-      setIsProcessing(false);
-      onUnlocked();
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Could not verify code.");
-      setIsProcessing(false);
-    }
+    redeemCodeMutation.mutate(passCode);
   };
+
+  const isProcessing =
+    isOpeningCheckout ||
+    redeemCodeMutation.isPending ||
+    verifyPaymentMutation.isPending;
 
   return (
     <div
@@ -327,10 +420,14 @@ export default function PremiumUnlockModal({
           onClick={handlePayClick}
           className="w-full py-3.5 px-4 rounded-xl bg-[#e5533d] hover:bg-[#cc442f] text-[#fbf6ea] font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60"
         >
-          {isProcessing && !showCodeBox ? (
+          {isOpeningCheckout || verifyPaymentMutation.isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Opening Secure Checkout...</span>
+              <span>
+                {verifyPaymentMutation.isPending
+                  ? "Activating Template..."
+                  : "Opening Secure Checkout..."}
+              </span>
             </>
           ) : (
             <>
@@ -377,7 +474,7 @@ export default function PremiumUnlockModal({
                   disabled={isProcessing}
                   className="px-4 py-2 rounded-lg bg-[#f7d56a] hover:bg-[#efc74c] text-[#1d2742] font-bold text-xs border-2 border-[#1d2742] shadow-[2px_2px_0_#1d2742] cursor-pointer disabled:opacity-60"
                 >
-                  {isProcessing ? "..." : "Apply"}
+                  {redeemCodeMutation.isPending ? "..." : "Apply"}
                 </button>
               </div>
             </form>

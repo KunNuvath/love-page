@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Mail,
   Send,
@@ -26,10 +28,45 @@ export default function ContactFeedbackSection() {
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState<"feedback" | "bug" | "feature" | "general">("feedback");
   const [message, setMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasCopiedEmail, setHasCopiedEmail] = useState(false);
+
+  const contactMutation = useMutation({
+    mutationFn: async (payload: {
+      userId: string;
+      name: string;
+      email: string;
+      category: string;
+      message: string;
+    }) => {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Unable to send at this moment. Please try again."
+        );
+      }
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Message sent! We'll get back to you soon.");
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to submit. You can also email us directly!";
+      setErrorMessage(msg);
+      toast.error(msg);
+    },
+  });
+
+  const isSubmitting = contactMutation.isPending;
+  const isSubmitted = contactMutation.isSuccess;
 
   const SUPPORT_EMAIL = "support@lovepage.site";
 
@@ -88,42 +125,18 @@ export default function ContactFeedbackSection() {
       return;
     }
 
-    setIsSubmitting(true);
-
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user.id,
-          name: name.trim(),
-          email: email.trim(),
-          category,
-          message: message.trim(),
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(
-          data.error || "Unable to send at this moment. Please try again."
-        );
-      }
-
-      setIsSubmitted(true);
-    } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Failed to submit. You can also email us directly!"
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+    contactMutation.mutate({
+      userId: user.id,
+      name: name.trim(),
+      email: email.trim(),
+      category,
+      message: message.trim(),
+    });
   };
 
   const handleResetForm = () => {
     setMessage("");
-    setIsSubmitted(false);
+    contactMutation.reset();
     setErrorMessage(null);
   };
 

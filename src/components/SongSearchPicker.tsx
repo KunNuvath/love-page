@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Search,
   X,
@@ -16,20 +23,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { uploadAudio } from "@/src/lib/supabase";
+import { apiSearchMusicTracks, type SearchedSongTrack } from "@/src/lib/api";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 /* ── Types ─────────────────────────────────────────────────────── */
-export interface DeezerTrack {
-  id: string;
-  title: string;
-  artist: string;
-  artistThumb: string;
-  album: string;
-  albumArt: string;       // 250×250
-  albumArtSmall: string;  // 56×56
-  duration: number;       // seconds
-  previewUrl: string;     // audio preview URL
-}
+export type DeezerTrack = SearchedSongTrack;
 
 interface SongSearchPickerProps {
   isOpen: boolean;
@@ -39,6 +37,16 @@ interface SongSearchPickerProps {
   /** Currently active song src, to show "selected" indicator */
   currentSongSrc?: string;
 }
+
+const QUICK_MOOD_PILLS = [
+  { label: "Acoustic Love", query: "acoustic love song" },
+  { label: "Ed Sheeran", query: "Ed Sheeran" },
+  { label: "Lana Del Rey", query: "Lana Del Rey" },
+  { label: "Taylor Swift", query: "Taylor Swift Lover" },
+  { label: "Romantic Piano", query: "romantic piano" },
+];
+
+const DEFAULT_STARTER_QUERY = "romantic love song";
 
 /* ── Helpers ───────────────────────────────────────────────────── */
 function formatDuration(seconds: number) {
@@ -56,17 +64,14 @@ export default function SongSearchPicker({
   onSelect,
   currentSongSrc,
 }: SongSearchPickerProps) {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>("search");
 
-  // Search tab state
+  // Search tab state (debounced for smooth typing + instant cache hits)
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<DeezerTrack[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  // Upload tab state
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  // Uploaded track state
   const [uploadedTrack, setUploadedTrack] = useState<{
     src: string;
     title: string;
@@ -82,10 +87,62 @@ export default function SongSearchPicker({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useStopAudioOnLeave(audioRef, () => setPreviewingSrc(null));
+
+  // Debounce typed query smoothly; if already cached in TanStack Query, apply immediately (0ms!)
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setDebouncedQuery("");
+      return;
+    }
+    const normalized = trimmed.toLowerCase();
+    const cached = queryClient.getQueryData<DeezerTrack[]>([
+      "music-search",
+      normalized,
+    ]);
+    if (cached) {
+      setDebouncedQuery(trimmed);
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedQuery(trimmed), 300);
+    return () => clearTimeout(timer);
+  }, [query, queryClient]);
+
+  // Active search term falls back to curated romantic songs when input is empty
+  const effectiveQuery = (debouncedQuery || DEFAULT_STARTER_QUERY).toLowerCase();
+
+  const {
+    data: results = [],
+    isFetching,
+    isLoading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ["music-search", effectiveQuery],
+    queryFn: ({ signal }) => apiSearchMusicTracks(effectiveQuery, signal),
+    enabled: isOpen && activeTab === "search",
+    staleTime: 15 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+
+  // Prefetch quick mood pills in idle time once modal opens so clicking any pill is 0ms instant
+  useEffect(() => {
+    if (!isOpen || activeTab !== "search") return;
+    const id = window.setTimeout(() => {
+      for (const pill of QUICK_MOOD_PILLS.slice(0, 2)) {
+        const key = pill.query.toLowerCase();
+        queryClient.prefetchQuery({
+          queryKey: ["music-search", key],
+          queryFn: ({ signal }) => apiSearchMusicTracks(key, signal),
+          staleTime: 15 * 60 * 1000,
+        });
+      }
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [isOpen, activeTab, queryClient]);
 
   // Auto-focus input when modal opens
   useEffect(() => {
@@ -95,7 +152,6 @@ export default function SongSearchPicker({
       }
       setSelectedSrc(currentSongSrc || null);
     } else {
-      // Stop preview when modal closes
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = "";
@@ -103,45 +159,6 @@ export default function SongSearchPicker({
       setPreviewingSrc(null);
     }
   }, [isOpen, activeTab, currentSongSrc]);
-
-  // Search with debounce
-  const doSearch = useCallback(async (q: string) => {
-    if (!q.trim()) {
-      setResults([]);
-      return;
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetch(
-        `/api/music/search?q=${encodeURIComponent(q.trim())}`
-      );
-      const json = await res.json();
-
-      if (!json.success) {
-        setError(json.error || "Search failed");
-        setResults([]);
-      } else {
-        setResults(json.tracks ?? []);
-        if ((json.tracks ?? []).length === 0) {
-          setError("No results found. Try a different search term.");
-        }
-      }
-    } catch {
-      setError("Network error — check your connection");
-      setResults([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const handleInputChange = (value: string) => {
-    setQuery(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => doSearch(value), 400);
-  };
 
   // Preview audio toggle
   const togglePreview = (src: string) => {
@@ -175,34 +192,35 @@ export default function SongSearchPicker({
 
     setTimeout(() => {
       onClose();
-    }, 250);
+    }, 220);
   };
 
-  // Handle local file upload
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    setUploadError(null);
-
-    try {
+  // MP3 file upload powered by TanStack useMutation
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
       const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
       const publicUrl = await uploadAudio(file);
-
-      const newTrack = {
-        src: publicUrl,
-        title: cleanTitle,
-      };
-
+      return { src: publicUrl, title: cleanTitle };
+    },
+    onSuccess: (newTrack) => {
       setUploadedTrack(newTrack);
+      toast.success(`Uploaded "${newTrack.title}"`);
       handleSelect(newTrack);
-    } catch (err) {
-      console.error("Audio upload error:", err);
-      setUploadError("Failed to upload audio file. Please try again.");
-    } finally {
-      setIsUploading(false);
-    }
+    },
+    onError: () => {
+      toast.error("Failed to upload audio file. Please try again.");
+    },
+  });
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    uploadMutation.mutate(file);
+  };
+
+  const handleMoodPillClick = (pillQuery: string) => {
+    setQuery(pillQuery);
+    setDebouncedQuery(pillQuery);
   };
 
   // Handle custom URL submit
@@ -218,6 +236,13 @@ export default function SongSearchPicker({
   };
 
   if (!isOpen) return null;
+
+  const noResultsMessage =
+    !isFetching && debouncedQuery && results.length === 0
+      ? "No results found. Try a different artist or song title."
+      : null;
+  const errorBanner =
+    queryError instanceof Error ? queryError.message : noResultsMessage;
 
   return (
     <>
@@ -289,9 +314,9 @@ export default function SongSearchPicker({
 
           {/* Body Content by Tab */}
           <div className="flex-1 overflow-y-auto overscroll-contain">
-            {/* ── TAB 1: SEARCH (DEEZER) ────────────────────────── */}
+            {/* ── TAB 1: SEARCH ─────────────────────────────────── */}
             {activeTab === "search" && (
-              <div className="p-3.5 sm:p-4 space-y-4">
+              <div className="p-3.5 sm:p-4 space-y-3.5">
                 {/* Search Bar */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a99a8a]" />
@@ -299,48 +324,107 @@ export default function SongSearchPicker({
                     ref={inputRef}
                     type="text"
                     value={query}
-                    onChange={(e) => handleInputChange(e.target.value)}
+                    onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search any song, artist, or album..."
                     className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#d8ccb9] bg-white text-base sm:text-sm text-[#3d332a] placeholder:text-[#b8ab9a] focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40 font-handwriting"
                   />
-                  {isLoading && (
+                  {isFetching ? (
                     <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#cf493e] animate-spin" />
-                  )}
+                  ) : query ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        setDebouncedQuery("");
+                        inputRef.current?.focus();
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#f0e7d8] text-[#8a7b6c] cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                 </div>
 
-                {/* Empty State */}
-                {!query && results.length === 0 && !isLoading && (
+                {/* Quick 1-Tap Mood Pills (Prefetched & Cached via TanStack Query) */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {QUICK_MOOD_PILLS.map((pill) => {
+                    const active =
+                      query.trim().toLowerCase() === pill.query.toLowerCase();
+                    return (
+                      <button
+                        key={pill.label}
+                        type="button"
+                        onMouseEnter={() => {
+                          const key = pill.query.toLowerCase();
+                          queryClient.prefetchQuery({
+                            queryKey: ["music-search", key],
+                            queryFn: ({ signal }) =>
+                              apiSearchMusicTracks(key, signal),
+                            staleTime: 15 * 60 * 1000,
+                          });
+                        }}
+                        onClick={() => handleMoodPillClick(pill.query)}
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#cf493e] text-white border-[#cf493e]"
+                            : "bg-white/80 hover:bg-white text-[#6e5e50] border-[#dfd2be]"
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!debouncedQuery && results.length > 0 && (
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#8a7b6c]">
+                      Popular Romantic Picks
+                    </span>
+                    <span className="text-[10px] text-[#a99a8a]">
+                      Tap artwork to preview
+                    </span>
+                  </div>
+                )}
+
+                {/* Initial Loading Skeleton */}
+                {isLoading && results.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-10 px-6 text-center">
-                    <Disc3 className="h-14 w-14 text-[#d8ccb9] animate-[spin_8s_linear_infinite] mb-3" />
-                    <p className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#7e6d5e] mb-1">
-                      Search Millions of Songs
-                    </p>
-                    <p className="font-handwriting text-sm text-[#a99a8a]">
-                      Type any track name, artist, or romantic melody
+                    <Disc3 className="h-12 w-12 text-[#cf493e]/60 animate-spin mb-3" />
+                    <p className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#7e6d5e]">
+                      Loading Romantic Melodies…
                     </p>
                   </div>
                 )}
 
-                {/* Error */}
-                {error && !isLoading && (
+                {/* Error / Empty Banner */}
+                {errorBanner && !isFetching && (
                   <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm text-[#cf493e] bg-[#cf493e]/10">
                     <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span className="font-handwriting">{error}</span>
+                    <span className="font-handwriting">{errorBanner}</span>
                   </div>
                 )}
 
                 {/* Track Results */}
                 {results.length > 0 && (
-                  <ul className="divide-y divide-[#e8decb] rounded-xl border border-[#e8decb] overflow-hidden bg-white/70">
+                  <ul
+                    className={`divide-y divide-[#e8decb] rounded-xl border border-[#e8decb] overflow-hidden bg-white/70 transition-opacity duration-150 ${
+                      isFetching ? "opacity-80" : "opacity-100"
+                    }`}
+                  >
                     {results.map((track) => {
-                      const isCurrent = (selectedSrc || currentSongSrc) === track.previewUrl;
+                      const isCurrent =
+                        (selectedSrc || currentSongSrc) === track.previewUrl;
                       const isPreviewing = previewingSrc === track.previewUrl;
 
                       return (
                         <li
                           key={track.id}
                           className={`group relative flex items-center gap-3 px-3.5 py-3 transition-all hover:bg-[#f0e9dc] cursor-pointer ${
-                            isCurrent ? "bg-[#cf493e]/5 border-l-2 border-[#cf493e]" : ""
+                            isCurrent
+                              ? "bg-[#cf493e]/5 border-l-2 border-[#cf493e]"
+                              : ""
                           }`}
                           onClick={() =>
                             handleSelect({
@@ -369,7 +453,9 @@ export default function SongSearchPicker({
                                   ? "bg-black/50"
                                   : "bg-black/0 group-hover:bg-black/35"
                               }`}
-                              title={isPreviewing ? "Stop preview" : "Preview 30s"}
+                              title={
+                                isPreviewing ? "Stop preview" : "Preview 30s"
+                              }
                             >
                               {isPreviewing ? (
                                 <Pause className="h-5 w-5 text-white" />
@@ -388,7 +474,8 @@ export default function SongSearchPicker({
                               {track.artist}
                             </p>
                             <p className="text-[10px] text-[#b8ab9a] truncate">
-                              {track.album} · {formatDuration(track.duration)} · 30s preview
+                              {track.album} · {formatDuration(track.duration)} ·
+                              30s preview
                             </p>
                           </div>
 
@@ -437,17 +524,20 @@ export default function SongSearchPicker({
                   />
                 </div>
 
-                {isUploading && (
+                {uploadMutation.isPending && (
                   <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-300 flex items-center justify-center gap-2 text-xs font-bold text-amber-900">
                     <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
                     <span>Uploading audio to cloud…</span>
                   </div>
                 )}
 
-                {uploadError && (
+                {uploadMutation.isError && (
                   <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>{uploadError}</span>
+                    <span>
+                      Failed to upload audio file. Please check your connection
+                      and try again.
+                    </span>
                   </div>
                 )}
 
@@ -456,7 +546,7 @@ export default function SongSearchPicker({
                   <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/70 flex items-center justify-between">
                     <div className="min-w-0 flex-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
-                        ✅ Uploaded Successfully
+                        Uploaded Successfully
                       </span>
                       <p className="font-typewriter text-xs font-bold text-[#3d332a] truncate">
                         {uploadedTrack.title}
@@ -467,7 +557,9 @@ export default function SongSearchPicker({
                       type="button"
                       onClick={() => togglePreview(uploadedTrack.src)}
                       className="p-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 ml-2 shadow-xs"
-                      title={previewingSrc === uploadedTrack.src ? "Pause" : "Play"}
+                      title={
+                        previewingSrc === uploadedTrack.src ? "Pause" : "Play"
+                      }
                     >
                       {previewingSrc === uploadedTrack.src ? (
                         <Pause className="h-4 w-4" />
@@ -484,7 +576,9 @@ export default function SongSearchPicker({
                     <span>Full Song Tip</span>
                   </div>
                   <p className="text-[11px] leading-relaxed">
-                    Uploading your own MP3 or M4A plays the <strong>entire full-length song</strong> from start to finish on repeat!
+                    Uploading your own MP3 or M4A plays the{" "}
+                    <strong>entire full-length song</strong> from start to
+                    finish on repeat!
                   </p>
                 </div>
 
@@ -528,7 +622,8 @@ export default function SongSearchPicker({
           {/* Clean Footer */}
           <div className="px-5 py-3 border-t border-[#dfd4c5] bg-[#f4eee1] flex items-center justify-between gap-2">
             <span className="text-[11px] text-[#7e6d5e]">
-              Use <strong>Upload MP3</strong> for a complete full-length song on repeat
+              Use <strong>Upload MP3</strong> for a complete full-length song on
+              repeat
             </span>
           </div>
         </div>

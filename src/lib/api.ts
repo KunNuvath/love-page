@@ -41,6 +41,38 @@ export interface MusicTrack {
   duration?: string;
 }
 
+export interface SearchedSongTrack {
+  id: string;
+  title: string;
+  artist: string;
+  artistThumb: string;
+  album: string;
+  albumArt: string;
+  albumArtSmall: string;
+  duration: number;
+  previewUrl: string;
+}
+
+/**
+ * Search songs via /api/music/search with AbortSignal cancellation support
+ */
+export async function apiSearchMusicTracks(
+  query: string,
+  signal?: AbortSignal
+): Promise<SearchedSongTrack[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const res = await fetch(`/api/music/search?q=${encodeURIComponent(q)}`, {
+    signal,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success) {
+    if (res.status === 404) return [];
+    throw new Error(json.error || "Search failed");
+  }
+  return json.tracks ?? [];
+}
+
 /**
  * Save or create a new love page via API
  */
@@ -131,9 +163,10 @@ export async function apiSendReaction(slug: string, emoji: string, senderName?: 
 /**
  * Fetch reaction counts for a page
  */
-export async function apiGetReactions(slug: string): Promise<ReactionCounts> {
+export async function apiGetReactions(slug: string, signal?: AbortSignal): Promise<ReactionCounts> {
   const res = await fetch(`/api/reactions?slug=${encodeURIComponent(slug)}`, {
     cache: "no-store",
+    signal,
   });
   if (!res.ok) return { heart: 0, sparkle: 0, kiss: 0, fire: 0, cupcake: 0, star: 0 };
   const data = await res.json();
@@ -157,9 +190,10 @@ export async function apiAddGuestbookEntry(slug: string, author_name: string, me
 /**
  * Get guestbook messages for a page
  */
-export async function apiGetGuestbookEntries(slug: string): Promise<GuestbookEntry[]> {
+export async function apiGetGuestbookEntries(slug: string, signal?: AbortSignal): Promise<GuestbookEntry[]> {
   const res = await fetch(`/api/guestbook?slug=${encodeURIComponent(slug)}`, {
     cache: "no-store",
+    signal,
   });
   if (!res.ok) return [];
   const data = await res.json();

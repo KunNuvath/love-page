@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Courier_Prime, Plus_Jakarta_Sans, Bagel_Fat_One, Gaegu } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Toaster } from "sonner";
+import QueryProvider from "@/src/providers/QueryProvider";
 import { AuthProvider } from "@/src/context/AuthContext";
 import AuthModal from "@/src/components/AuthModal";
 import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
@@ -133,11 +135,24 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataJsonLd) }}
         />
-        <AuthProvider>
-          <AudioVisibilityGuard />
-          {children}
-          <AuthModal />
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <AudioVisibilityGuard />
+            {children}
+            <AuthModal />
+            <Toaster
+              position="bottom-center"
+              richColors
+              closeButton
+              toastOptions={{
+                style: {
+                  borderRadius: "14px",
+                  fontFamily: "var(--font-sans), system-ui, sans-serif",
+                },
+              }}
+            />
+          </AuthProvider>
+        </QueryProvider>
         <Analytics />
         <SpeedInsights />
       </body>

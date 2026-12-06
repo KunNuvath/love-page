@@ -17,8 +17,7 @@ import {
   Newspaper,
 } from "lucide-react";
 import BrandLogo from "@/src/components/BrandLogo";
-import { useAuth } from "@/src/context/AuthContext";
-import { hasTemplateAccess } from "@/src/lib/premium";
+import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
 import { ALBUM_TEMPLATE_ID } from "@/src/lib/album";
 import { FLIPBOOK_TEMPLATE_ID } from "@/src/lib/flipbook";
@@ -29,15 +28,16 @@ import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
 
 export default function TemplatesPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const unlockedMap = useUnlockedTemplatesMap();
   const [activeCategory, setActiveCategory] = useState<"all" | "free" | "premium">("all");
-  const [isUnlocked, setIsUnlocked] = useState(false);
-  const [isAlbumUnlocked, setIsAlbumUnlocked] = useState(false);
-  const [isFlipbookUnlocked, setIsFlipbookUnlocked] = useState(false);
-  const [isLoveStoryUnlocked, setIsLoveStoryUnlocked] = useState(false);
-  const [isAnniversaryUnlocked, setIsAnniversaryUnlocked] = useState(false);
-  const [isTenThingsUnlocked, setIsTenThingsUnlocked] = useState(false);
   const [modalTemplate, setModalTemplate] = useState<string | null>(null);
+
+  const isUnlocked = Boolean(unlockedMap[ADVENTURE_TEMPLATE_ID]);
+  const isAlbumUnlocked = Boolean(unlockedMap[ALBUM_TEMPLATE_ID]);
+  const isFlipbookUnlocked = Boolean(unlockedMap[FLIPBOOK_TEMPLATE_ID]);
+  const isLoveStoryUnlocked = Boolean(unlockedMap[LOVE_STORY_TEMPLATE_ID]);
+  const isAnniversaryUnlocked = Boolean(unlockedMap[ANNIVERSARY_TEMPLATE_ID]);
+  const isTenThingsUnlocked = Boolean(unlockedMap[TEN_THINGS_TEMPLATE_ID]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -46,13 +46,7 @@ export default function TemplatesPage() {
         setActiveCategory(tier);
       }
     }
-    setIsUnlocked(hasTemplateAccess(user, ADVENTURE_TEMPLATE_ID));
-    setIsAlbumUnlocked(hasTemplateAccess(user, ALBUM_TEMPLATE_ID));
-    setIsFlipbookUnlocked(hasTemplateAccess(user, FLIPBOOK_TEMPLATE_ID));
-    setIsLoveStoryUnlocked(hasTemplateAccess(user, LOVE_STORY_TEMPLATE_ID));
-    setIsAnniversaryUnlocked(hasTemplateAccess(user, ANNIVERSARY_TEMPLATE_ID));
-    setIsTenThingsUnlocked(hasTemplateAccess(user, TEN_THINGS_TEMPLATE_ID));
-  }, [user]);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans py-10 px-4 sm:px-6 flex flex-col items-center">
@@ -1038,22 +1032,16 @@ export default function TemplatesPage() {
           const target = modalTemplate;
           setModalTemplate(null);
           if (target === FLIPBOOK_TEMPLATE_ID) {
-            setIsFlipbookUnlocked(true);
             router.push("/flipbook");
           } else if (target === ANNIVERSARY_TEMPLATE_ID) {
-            setIsAnniversaryUnlocked(true);
             router.push("/anniversary");
           } else if (target === TEN_THINGS_TEMPLATE_ID) {
-            setIsTenThingsUnlocked(true);
             router.push("/ten-things");
           } else if (target === LOVE_STORY_TEMPLATE_ID) {
-            setIsLoveStoryUnlocked(true);
             router.push("/love-story");
           } else if (target === ALBUM_TEMPLATE_ID) {
-            setIsAlbumUnlocked(true);
             router.push("/album");
           } else {
-            setIsUnlocked(true);
             router.push("/adventure");
           }
         }}

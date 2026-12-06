@@ -132,18 +132,47 @@ export async function updateLovePage(
 // Storage helpers — routed via /api/upload using Admin Client to bypass RLS
 // ──────────────────────────────────────────────────────────────────────────────
 
-/** Downscale & convert photos to WebP (JPEG fallback) in browser before upload to cut storage & bandwidth ~90% */
-async function compressImageFile(file: File, maxDim = 1440, quality = 0.8): Promise<File> {
+/**
+ * Optimize photos off the main thread via browser-image-compression:
+ * 1. Strips private EXIF metadata (GPS location, camera serial, timestamps) so shared links never leak location data
+ * 2. Fixes mobile EXIF orientation automatically
+ * 3. Shrinks large phone photos to crisp WebP/JPEG (~250-450 KB) for smooth 60fps flipbook rendering
+ */
+async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Promise<File> {
   if (
     typeof window === "undefined" ||
     !file.type.startsWith("image/") ||
-    file.type === "image/svg+xml" ||
-    file.type === "image/gif" ||
-    file.size < 160 * 1024
+    file.type === "image/gif"
   ) {
     return file;
   }
 
+  if (file.type === "image/svg+xml") {
+    throw new Error("SVG files are not allowed for security reasons. Please upload a JPG, PNG, or WebP photo.");
+  }
+
+  try {
+    const { default: imageCompression } = await import("browser-image-compression");
+    const compressed = await imageCompression(file, {
+      maxSizeMB: 0.45,
+      maxWidthOrHeight: maxDim,
+      useWebWorker: true,
+      preserveExif: false, // Always strip GPS coordinates & private camera metadata
+      initialQuality: quality,
+      fileType: "image/webp",
+    });
+
+    if (compressed && compressed.size > 0) {
+      const ext = compressed.type === "image/webp" ? "webp" : "jpg";
+      return new File([compressed], file.name.replace(/\.[^/.]+$/, `.${ext}`), {
+        type: compressed.type || "image/webp",
+      });
+    }
+  } catch (err) {
+    console.warn("browser-image-compression fallback to canvas:", err);
+  }
+
+  // Lightweight canvas fallback (also strips EXIF metadata)
   return new Promise((resolve) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -170,34 +199,21 @@ async function compressImageFile(file: File, maxDim = 1440, quality = 0.8): Prom
       }
       ctx.drawImage(img, 0, 0, width, height);
 
-      const encode = (mime: "image/webp" | "image/jpeg", ext: string) =>
-        new Promise<File | null>((res) => {
-          canvas.toBlob(
-            (blob) => {
-              if (blob && blob.type === mime && blob.size < file.size) {
-                res(
-                  new File([blob], file.name.replace(/\.[^/.]+$/, `.${ext}`), {
-                    type: mime,
-                  })
-                );
-              } else {
-                res(null);
-              }
-            },
-            mime,
-            quality
-          );
-        });
-
-      encode("image/webp", "webp").then((webpFile) => {
-        if (webpFile) {
-          resolve(webpFile);
-          return;
-        }
-        encode("image/jpeg", "jpg").then((jpgFile) => {
-          resolve(jpgFile || file);
-        });
-      });
+      canvas.toBlob(
+        (blob) => {
+          if (blob && blob.size > 0) {
+            resolve(
+              new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), {
+                type: "image/jpeg",
+              })
+            );
+          } else {
+            resolve(file);
+          }
+        },
+        "image/jpeg",
+        quality
+      );
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

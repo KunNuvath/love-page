@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { User, Session, AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/src/lib/supabase";
 
@@ -36,6 +37,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const GOOGLE_OTP_PENDING_KEY = "lovepage_google_otp_pending";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -256,6 +258,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
       setUser(null);
       setSession(null);
+      queryClient.removeQueries({ queryKey: ["paddle-checkout"] });
+      queryClient.invalidateQueries({ queryKey: ["template-access"] });
     } catch (err) {
       console.error("Error signing out:", err);
     }

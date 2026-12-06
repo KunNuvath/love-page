@@ -1,7 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, Sparkles, Wand2, Copy, Check, Heart, RefreshCw } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  X,
+  Sparkles,
+  Wand2,
+  Copy,
+  Check,
+  Heart,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 import { apiGenerateAiLetter } from "@/src/lib/api";
 
 interface Props {
@@ -19,35 +29,55 @@ export default function AiLetterModal({
   defaultRecipient = "",
   defaultSender = "",
 }: Props) {
+  const queryClient = useQueryClient();
   const [recipient, setRecipient] = useState(defaultRecipient);
   const [sender, setSender] = useState(defaultSender);
   const [tone, setTone] = useState<"romantic" | "playful" | "poetic" | "nostalgic">("romantic");
   const [type, setType] = useState<"letter" | "caption" | "poem" | "vows">("letter");
   const [memories, setMemories] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [generatedText, setGeneratedText] = useState("");
   const [generatedTitle, setGeneratedTitle] = useState("");
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen) return null;
+  const cacheKey = [
+    "ai-letter-draft",
+    type,
+    tone,
+    (recipient || "My Love").trim().toLowerCase(),
+    (sender || "Yours").trim().toLowerCase(),
+    memories.trim().toLowerCase(),
+  ] as const;
 
-  const handleGenerate = async () => {
-    setIsLoading(true);
-    try {
-      const result = await apiGenerateAiLetter({
+  // Instantly restore cached draft when switching between tones/formats
+  useEffect(() => {
+    const cached = queryClient.getQueryData<{ text: string; title?: string }>(cacheKey);
+    if (cached) {
+      setGeneratedText(cached.text);
+      setGeneratedTitle(cached.title || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, tone]);
+
+  const generateMutation = useMutation({
+    mutationFn: () =>
+      apiGenerateAiLetter({
         recipientName: recipient || "My Love",
         senderName: sender || "Yours",
         tone,
         type,
         memories,
-      });
+      }),
+    onSuccess: (result) => {
       setGeneratedText(result.text);
-      if (result.title) setGeneratedTitle(result.title);
-    } catch (err) {
-      console.error("AI Generation error:", err);
-    } finally {
-      setIsLoading(false);
-    }
+      setGeneratedTitle(result.title || "");
+      queryClient.setQueryData(cacheKey, result);
+    },
+  });
+
+  if (!isOpen) return null;
+
+  const handleGenerate = () => {
+    generateMutation.mutate();
   };
 
   const handleCopy = () => {
@@ -67,7 +97,7 @@ export default function AiLetterModal({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 sm:top-5 sm:right-5 p-2 rounded-full hover:bg-black/10 transition-colors"
+          className="absolute top-4 right-4 sm:top-5 sm:right-5 p-2 rounded-full hover:bg-black/10 transition-colors cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
@@ -82,7 +112,7 @@ export default function AiLetterModal({
               AI Romantic Writer
             </h2>
             <p className="text-xs text-[#7e6d5e]">
-              Generate poetic letters, vows, captions & sweet notes in seconds
+              Generate poetic letters, vows, captions &amp; sweet notes in seconds
             </p>
           </div>
         </div>
@@ -103,8 +133,8 @@ export default function AiLetterModal({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setType(t.id as any)}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border ${
+                  onClick={() => setType(t.id as typeof type)}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                     type === t.id
                       ? "bg-[#cf493e] text-white border-[#cf493e] shadow-xs"
                       : "bg-white/80 text-[#5a483e] border-[#e2d5c5] hover:bg-white"
@@ -130,8 +160,8 @@ export default function AiLetterModal({
                 <button
                   key={tn.id}
                   type="button"
-                  onClick={() => setTone(tn.id as any)}
-                  className={`py-2 px-2 rounded-xl text-xs font-semibold transition-all border ${
+                  onClick={() => setTone(tn.id as typeof tone)}
+                  className={`py-2 px-2 rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
                     tone === tn.id
                       ? "bg-[#2f6b58] text-white border-[#2f6b58] shadow-xs"
                       : "bg-white/80 text-[#5a483e] border-[#e2d5c5] hover:bg-white"
@@ -190,10 +220,10 @@ export default function AiLetterModal({
         <button
           type="button"
           onClick={handleGenerate}
-          disabled={isLoading}
-          className="w-full py-3 rounded-2xl bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-60 mb-6"
+          disabled={generateMutation.isPending}
+          className="w-full py-3 rounded-2xl bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-60 mb-4 cursor-pointer"
         >
-          {isLoading ? (
+          {generateMutation.isPending ? (
             <>
               <RefreshCw className="h-4 w-4 animate-spin" />
               <span>Weaving Words of Love...</span>
@@ -201,10 +231,23 @@ export default function AiLetterModal({
           ) : (
             <>
               <Wand2 className="h-4 w-4" />
-              <span>Generate Beautiful {type === "letter" ? "Letter" : type}</span>
+              <span>
+                {generatedText ? "Generate Fresh Variation" : `Generate Beautiful ${type === "letter" ? "Letter" : type}`}
+              </span>
             </>
           )}
         </button>
+
+        {generateMutation.isError && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>
+              {generateMutation.error instanceof Error
+                ? generateMutation.error.message
+                : "Could not generate right now. Please try again."}
+            </span>
+          </div>
+        )}
 
         {/* Result Area */}
         {generatedText && (
@@ -222,15 +265,19 @@ export default function AiLetterModal({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-semibold flex items-center gap-1 transition-all"
+                className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 <span>{copied ? "Copied!" : "Copy Text"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleInsertClick}
-                className="px-4 py-1.5 rounded-xl bg-[#2f6b58] hover:bg-[#235344] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95"
+                className="px-4 py-1.5 rounded-xl bg-[#2f6b58] hover:bg-[#235344] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
               >
                 <Heart className="h-3.5 w-3.5 fill-white" />
                 <span>Insert into Page</span>
