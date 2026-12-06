@@ -538,13 +538,11 @@
   border-radius: 0.5rem;
   border: 1px solid #ded9c5;
   background-color: #fbfaf4;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 27px,
-    rgba(38, 56, 107, 0.14) 27px,
-    rgba(38, 56, 107, 0.14) 28px
-  );
+  background-image: repeating-linear-gradient(to bottom,
+      transparent,
+      transparent 27px,
+      rgba(38, 56, 107, 0.14) 27px,
+      rgba(38, 56, 107, 0.14) 28px);
   box-shadow: 0 14px 30px rgba(10, 35, 28, 0.26);
 }
 
@@ -572,6 +570,7 @@
   0% {
     transform: rotateY(0deg);
   }
+
   100% {
     transform: rotateY(-92deg);
   }
@@ -581,6 +580,7 @@
   0% {
     transform: rotateY(-92deg);
   }
+
   100% {
     transform: rotateY(0deg);
   }
@@ -616,6 +616,7 @@
     0% {
       transform: rotateY(0deg);
     }
+
     100% {
       transform: rotateY(-180deg);
     }
@@ -625,6 +626,7 @@
     0% {
       transform: rotateY(-180deg);
     }
+
     100% {
       transform: rotateY(0deg);
     }
