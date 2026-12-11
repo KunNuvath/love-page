@@ -34,6 +34,16 @@ import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 const storageKey = (id: string) => `lovepage_photobooth_${id}`;
 
+const LEGACY_PLACEHOLDER_IDS = [
+  "photo-1534528741775-53994a69daeb",
+  "photo-1502823403499-6ccfcf4fb453",
+  "photo-1529626455594-4ff0802cfb7e",
+];
+
+function isLegacyPlaceholder(url: string | undefined): boolean {
+  return Boolean(url && LEGACY_PLACEHOLDER_IDS.some((id) => url.includes(id)));
+}
+
 function loadState(id: PhotoBoothTemplateId): PhotoBoothState | null {
   try {
     const raw = localStorage.getItem(storageKey(id));
@@ -101,7 +111,11 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     if (saved) {
       const defaults = getDefaultPhotoBoothState(template);
       setState({
-        photos: defaults.photos.map((p, i) => saved.photos[i] || p),
+        photos: defaults.photos.map((p, i) => {
+          const savedPhoto = saved.photos[i];
+          if (!savedPhoto || isLegacyPlaceholder(savedPhoto)) return p;
+          return savedPhoto;
+        }),
         texts: { ...defaults.texts, ...saved.texts },
         song: saved.song ?? null,
       });
