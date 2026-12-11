@@ -64,10 +64,10 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     height: 500,
     photoCount: 4,
     defaultPhotos: [
-      u("photo-1534528741775-53994a69daeb"),
-      u("photo-1502823403499-6ccfcf4fb453"),
-      u("photo-1534528741775-53994a69daeb"),
-      u("photo-1502823403499-6ccfcf4fb453"),
+      u("photo-1518199266791-5375a83190b7", 600),
+      u("photo-1522673607200-164d1b6ce486", 600),
+      u("photo-1511920170033-f8396924c348", 600),
+      u("photo-1516483638261-f4dbaf036963", 600),
     ],
     textFields: [
       { key: "caption", label: "Caption", defaultValue: "happy\nbirthday\nto me!" },
@@ -84,10 +84,10 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     height: 540,
     photoCount: 4,
     defaultPhotos: [
-      u("photo-1515886657613-9f3515b0c78f"),
-      u("photo-1544716278-ca5e3f4abd8c"),
-      u("photo-1509631179647-0177331693ae"),
-      u("photo-1528825871115-3581a5387919"),
+      u("photo-1515886657613-9f3515b0c78f", 600),
+      u("photo-1544716278-ca5e3f4abd8c", 600),
+      u("photo-1509631179647-0177331693ae", 600),
+      u("photo-1528825871115-3581a5387919", 600),
     ],
     textFields: [],
     cardBg: "#3f3630",
@@ -101,9 +101,16 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     width: 400,
     height: 500,
     photoCount: 8,
-    defaultPhotos: Array.from({ length: 8 }, () =>
-      u("photo-1529626455594-4ff0802cfb7e", 300)
-    ),
+    defaultPhotos: [
+      u("photo-1522673607200-164d1b6ce486", 600),
+      u("photo-1518199266791-5375a83190b7", 600),
+      u("photo-1511895426328-dc8714191300", 600),
+      u("photo-1469854523086-cc02fe5d8800", 600),
+      u("photo-1507525428034-b723cf961d3e", 600),
+      u("photo-1516483638261-f4dbaf036963", 600),
+      u("photo-1475503572774-15a45e5d60b9", 600),
+      u("photo-1542037104857-ffbb0b9155fb", 600),
+    ],
     textFields: [
       { key: "date", label: "Date", defaultValue: "27\n-\n09" },
       { key: "caption", label: "Caption", defaultValue: "happy birthday\nto me!" },

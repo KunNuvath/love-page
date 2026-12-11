@@ -163,12 +163,12 @@ function PhotoSlot({
       }}
     />
   );
-  if (!editable) return <div className={s.slot}>{img}</div>;
+  if (!editable && !onPhotoClick) return <div className={s.slot}>{img}</div>;
   return (
     <button
       type="button"
-      className={`${s.slot} ${s.slotEditable}`}
-      aria-label={`Replace photo ${index + 1}`}
+      className={`${s.slot} ${editable ? s.slotEditable : s.slotZoomable}`}
+      aria-label={editable ? `Replace photo ${index + 1}` : `View full photo ${index + 1}`}
       onClick={() => onPhotoClick?.(index)}
     >
       {img}

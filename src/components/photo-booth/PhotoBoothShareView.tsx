@@ -1,9 +1,19 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Download, Loader2, Music, Pause, Play, Sparkles } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Music,
+  Pause,
+  Play,
+  Sparkles,
+  X,
+} from "lucide-react";
 import PhotoStripTemplate, { ScaledFrame } from "./PhotoStripTemplate";
 import { getPhotoBoothTemplate, type StoredPhotoBooth } from "@/src/lib/photo-booth";
 import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
@@ -11,12 +21,31 @@ import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }) {
   const template = getPhotoBoothTemplate(data.templateId)!;
+  const photos = data.photos.slice(0, template.photoCount);
   const rootRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useStopAudioOnLeave(audioRef, () => setIsPlaying(false));
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIndex(null);
+      } else if (e.key === "ArrowRight") {
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % photos.length));
+      } else if (e.key === "ArrowLeft") {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + photos.length) % photos.length
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIndex, photos.length]);
 
   const toggleMusic = () => {
     const audio = audioRef.current;
@@ -83,12 +112,13 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
         )}
       </div>
 
-      {/* Centered Full-Fit Photostrip (Zero Scroll) */}
+      {/* Centered Full-Fit Photostrip (Zero Scroll — Tap any photo to view full picture) */}
       <div className="flex-1 min-h-0 w-full max-w-2xl py-1 flex items-center justify-center">
         <ScaledFrame width={template.width} height={template.height} maxScale={1.15} fitHeight>
           <PhotoStripTemplate
             template={template}
             state={{ photos: data.photos, texts: data.texts, song: data.song }}
+            onPhotoClick={(idx) => setLightboxIndex(idx)}
           />
         </ScaledFrame>
       </div>
@@ -117,6 +147,69 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
           <span>Make Yours</span>
         </Link>
       </div>
+
+      {/* Full-Screen Photo Lightbox */}
+      {lightboxIndex !== null && photos[lightboxIndex] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Photo ${lightboxIndex + 1} of ${photos.length}`}
+          className="fixed inset-0 z-50 bg-black/92 flex flex-col items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          onClick={() => setLightboxIndex(null)}
+        >
+          <div className="w-full max-w-3xl flex items-center justify-between">
+            <span className="text-xs font-semibold text-white/75 px-3 py-1 rounded-full bg-white/10">
+              {lightboxIndex + 1} / {photos.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Close photo"
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div
+            className="flex-1 min-h-0 w-full flex items-center justify-center relative my-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
+                }
+                aria-label="Previous photo"
+                className="absolute left-1 sm:left-4 z-10 p-2.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photos[lightboxIndex]}
+              alt={`Photo ${lightboxIndex + 1}`}
+              className="max-w-[92vw] max-h-[78dvh] object-contain rounded-2xl shadow-2xl select-none"
+            />
+
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
+                aria-label="Next photo"
+                className="absolute right-1 sm:right-4 z-10 p-2.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          <p className="text-[11px] text-white/55">Tap outside to close</p>
+        </div>
+      )}
 
       {data.song?.src && (
         <audio

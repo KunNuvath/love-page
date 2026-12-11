@@ -44,6 +44,15 @@
   cursor: pointer;
 }
 
+.slotZoomable {
+  cursor: zoom-in;
+}
+
+.slotZoomable:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 .slotEditable::after {
   content: "Replace photo";
   position: absolute;
