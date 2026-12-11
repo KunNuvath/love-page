@@ -1,0 +1,584 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Loader2,
+  Music,
+  Pause,
+  Play,
+  RotateCcw,
+  Share2,
+  Trash2,
+  X,
+} from "lucide-react";
+import PhotoStripTemplate, { ScaledFrame } from "./PhotoStripTemplate";
+import SongSearchPicker from "@/src/components/SongSearchPicker";
+import {
+  getDefaultPhotoBoothState,
+  getPhotoBoothTemplate,
+  type PhotoBoothSong,
+  type PhotoBoothState,
+  type PhotoBoothTemplateId,
+} from "@/src/lib/photo-booth";
+import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
+import { getAuthHeaders } from "@/src/lib/supabase";
+import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+
+const storageKey = (id: string) => `lovepage_photobooth_${id}`;
+
+function loadState(id: PhotoBoothTemplateId): PhotoBoothState | null {
+  try {
+    const raw = localStorage.getItem(storageKey(id));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PhotoBoothState>;
+    if (!Array.isArray(parsed.photos) || typeof parsed.texts !== "object" || !parsed.texts) {
+      return null;
+    }
+    return {
+      photos: parsed.photos.filter((p) => typeof p === "string"),
+      texts: parsed.texts as Record<string, string>,
+      song: parsed.song && typeof parsed.song.src === "string" ? parsed.song : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function uploadDataUrlIfNeeded(
+  src: string,
+  templateId: string,
+  index: number,
+  authHeaders: Record<string, string>
+): Promise<string> {
+  if (!src.startsWith("data:image/")) return src;
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders },
+    body: JSON.stringify({
+      base64: src,
+      filename: `${templateId}-${index + 1}.jpg`,
+      templateType: "photo-booth",
+      slotName: `slot-${index + 1}`,
+    }),
+  });
+  if (!res.ok) return src;
+  const data = await res.json().catch(() => ({}));
+  return typeof data.url === "string" ? data.url : src;
+}
+
+export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoothTemplateId }) {
+  const template = getPhotoBoothTemplate(templateId)!;
+  const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  // Clean Share Sheet state (separate from Download PNG so user is never confused)
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isSongPickerOpen, setIsSongPickerOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const targetIndexRef = useRef<number>(0);
+  const hydratedRef = useRef(false);
+
+  useStopAudioOnLeave(audioRef, () => setIsPreviewPlaying(false));
+
+  // Restore saved draft for this template after mount
+  useEffect(() => {
+    const saved = loadState(templateId);
+    if (saved) {
+      const defaults = getDefaultPhotoBoothState(template);
+      setState({
+        photos: defaults.photos.map((p, i) => saved.photos[i] || p),
+        texts: { ...defaults.texts, ...saved.texts },
+        song: saved.song ?? null,
+      });
+    }
+    hydratedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateId]);
+
+  // Persist draft locally
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      localStorage.setItem(storageKey(templateId), JSON.stringify(state));
+    } catch {
+      toast.warning("Storage is full — your latest changes are kept for this session only.");
+    }
+  }, [state, templateId]);
+
+  // Stop audio preview when opening the Song Search Picker so two tracks never overlap
+  useEffect(() => {
+    if (isSongPickerOpen && audioRef.current) {
+      audioRef.current.pause();
+      setIsPreviewPlaying(false);
+    }
+  }, [isSongPickerOpen]);
+
+  const handlePhotoClick = useCallback((index: number) => {
+    targetIndexRef.current = index;
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+      fileInputRef.current.click();
+    }
+  }, []);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      toast.error("Please choose a JPG, PNG, WebP or HEIC photo.");
+      return;
+    }
+
+    const index = targetIndexRef.current;
+    setUploadingIndex(index);
+    try {
+      const { default: imageCompression } = await import("browser-image-compression");
+      const compressed = await imageCompression(file, {
+        maxSizeMB: 0.2,
+        maxWidthOrHeight: 900,
+        useWebWorker: true,
+        preserveExif: false,
+        fileType: "image/jpeg",
+        initialQuality: 0.85,
+      });
+      const dataUrl = await imageCompression.getDataUrlFromFile(compressed);
+      setState((prev) => {
+        const photos = [...prev.photos];
+        photos[index] = dataUrl;
+        return { ...prev, photos };
+      });
+      setShareUrl(null);
+      toast.success(`Photo ${index + 1} updated`);
+    } catch {
+      toast.error("Could not read that photo. Please try another one.");
+    } finally {
+      setUploadingIndex(null);
+    }
+  };
+
+  const handleTextChange = useCallback((key: string, value: string) => {
+    setState((prev) =>
+      prev.texts[key] === value
+        ? prev
+        : { ...prev, texts: { ...prev.texts, [key]: value } }
+    );
+    setShareUrl(null);
+  }, []);
+
+  const handleSongSelect = (track: PhotoBoothSong) => {
+    setState((prev) => ({ ...prev, song: track }));
+    setShareUrl(null);
+    toast.success(`Added "${track.title}"`);
+  };
+
+  const handleRemoveSong = () => {
+    if (audioRef.current) audioRef.current.pause();
+    setIsPreviewPlaying(false);
+    setState((prev) => ({ ...prev, song: null }));
+    setShareUrl(null);
+  };
+
+  const toggleSongPreview = () => {
+    const audio = audioRef.current;
+    if (!audio || !state.song?.src) return;
+    if (isPreviewPlaying) {
+      audio.pause();
+      setIsPreviewPlaying(false);
+    } else {
+      audio
+        .play()
+        .then(() => setIsPreviewPlaying(true))
+        .catch(() => setIsPreviewPlaying(false));
+    }
+  };
+
+  const handleReset = () => {
+    if (audioRef.current) audioRef.current.pause();
+    setIsPreviewPlaying(false);
+    setShareUrl(null);
+    setState(getDefaultPhotoBoothState(template));
+    try {
+      localStorage.removeItem(storageKey(templateId));
+    } catch {}
+    toast.success("Template reset");
+  };
+
+  // Option 1: Instant 3x PNG Download (always photo-only, even if a song is attached)
+  const handleDownloadPng = async () => {
+    setIsDownloading(true);
+    try {
+      await downloadPhotoStripPng(template, state, rootRef.current);
+      if (state.song) {
+        toast.success("Photo saved as PNG! Use Share Link to include your song.");
+      } else {
+        toast.success("Saved crisp PNG photo!");
+      }
+    } catch {
+      toast.error("Could not export PNG. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Option 2: Create Permanent Share Link (with optional Song)
+  const shareMutation = useMutation({
+    mutationFn: async () => {
+      const authHeaders = await getAuthHeaders();
+      const uploadedPhotos = await Promise.all(
+        state.photos
+          .slice(0, template.photoCount)
+          .map((src, i) => uploadDataUrlIfNeeded(src, template.id, i, authHeaders))
+      );
+
+      const res = await fetch("/api/photo-booth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          templateId: template.id,
+          photos: uploadedPhotos,
+          texts: state.texts,
+          song: state.song ?? null,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.publicUrl) {
+        throw new Error(data.error || "Could not create share link.");
+      }
+
+      const fullUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}${data.publicUrl}`
+          : data.publicUrl;
+      return fullUrl as string;
+    },
+    onSuccess: (url) => {
+      setShareUrl(url);
+      toast.success("Share link ready!");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Could not create share link.");
+    },
+  });
+
+  const handleCopyShareUrl = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      toast.success("Link copied!");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error("Could not copy link.");
+    }
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="h-[100dvh] w-full overflow-hidden overscroll-none touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col items-center justify-between gap-2"
+    >
+      <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFile} />
+
+      {/* Compact Top Bar */}
+      <div className="w-full max-w-2xl flex items-center justify-between gap-2 shrink-0">
+        <Link
+          href="/photo-booth"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95 shrink-0"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>All strips</span>
+        </Link>
+
+        <div className="min-w-0 text-center px-1">
+          <h1 className="text-xs sm:text-sm font-bold text-white truncate">
+            {template.name}
+          </h1>
+          <p className="text-[10px] text-[#9898a3] truncate">
+            {uploadingIndex !== null
+              ? `Optimizing photo ${uploadingIndex + 1}…`
+              : template.textFields.length > 0
+                ? "Tap photo or text to edit"
+                : "Tap any photo to replace"}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleReset}
+          aria-label="Reset template"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95 cursor-pointer shrink-0"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span className="hidden xs:inline">Reset</span>
+        </button>
+      </div>
+
+      {/* Song Pill on Top */}
+      <div className="w-full max-w-sm flex justify-center shrink-0">
+        {state.song ? (
+          <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-full bg-white/[0.08] border border-white/12">
+            <button
+              type="button"
+              onClick={toggleSongPreview}
+              aria-label={isPreviewPlaying ? "Pause song" : "Play song"}
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-[#cf493e] text-white shrink-0 cursor-pointer"
+            >
+              {isPreviewPlaying ? (
+                <Pause className="h-3 w-3 fill-white" />
+              ) : (
+                <Play className="h-3 w-3 fill-white translate-x-[0.5px]" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsSongPickerOpen(true)}
+              className="flex-1 min-w-0 text-left text-[11px] font-semibold text-white truncate cursor-pointer hover:text-[#f7d56a] transition-colors"
+              title="Change song"
+            >
+              {state.song.title}
+            </button>
+            <button
+              type="button"
+              onClick={handleRemoveSong}
+              aria-label="Remove song"
+              className="p-1 rounded-full hover:bg-white/10 text-[#9898a3] hover:text-rose-400 shrink-0 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsSongPickerOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/12 text-[11px] font-semibold text-[#e6e6ee] transition-colors cursor-pointer"
+          >
+            <Music className="h-3.5 w-3.5 text-[#cf493e]" />
+            <span>Add Song for Share Link</span>
+          </button>
+        )}
+      </div>
+
+      {/* Zero-Scroll Full-Fit Stage (Always fits 100% on any phone or desktop) */}
+      <div className="flex-1 min-h-0 w-full max-w-2xl py-1 flex items-center justify-center">
+        <ScaledFrame width={template.width} height={template.height} maxScale={1.12} fitHeight>
+          <PhotoStripTemplate
+            template={template}
+            state={state}
+            editable
+            onPhotoClick={handlePhotoClick}
+            onTextChange={handleTextChange}
+          />
+        </ScaledFrame>
+      </div>
+
+      {/* 2 Clear Export Options on Bottom */}
+      <div className="w-full max-w-sm flex items-center justify-center gap-2.5 shrink-0 pt-0.5">
+        <button
+          type="button"
+          onClick={handleDownloadPng}
+          disabled={isDownloading}
+          className="flex-1 py-2.5 px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+        >
+          {isDownloading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          <span>{isDownloading ? "Saving…" : "Download PNG"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsShareOpen(true)}
+          className="flex-1 py-2.5 px-4 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer"
+        >
+          <Share2 className="h-4 w-4" />
+          <span>{state.song ? "Share + Song" : "Share Link"}</span>
+        </button>
+      </div>
+
+      {/* Clean Share Sheet (Optional Song + Link Generation) */}
+      {isShareOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share Photo Strip"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
+          onClick={() => setIsShareOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1d1d22] border-t sm:border border-white/12 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-white shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-extrabold text-white">Share Photo Strip</h2>
+                <p className="text-xs text-[#9898a3]">
+                  Send a live link — optionally add a song to play with it
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsShareOpen(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-full hover:bg-white/10 text-[#9898a3] hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Optional Song Picker Row */}
+            <div className="rounded-2xl bg-white/[0.05] border border-white/10 p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#b5b5c0] flex items-center gap-1.5">
+                  <Music className="h-3.5 w-3.5 text-[#cf493e]" />
+                  Background Song (Optional)
+                </span>
+                {state.song && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveSong}
+                    className="text-[11px] text-[#9898a3] hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              {state.song ? (
+                <div className="flex items-center justify-between gap-2.5">
+                  <button
+                    type="button"
+                    onClick={toggleSongPreview}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#cf493e] text-white shrink-0 cursor-pointer"
+                    aria-label={isPreviewPlaying ? "Pause song" : "Play song"}
+                  >
+                    {isPreviewPlaying ? (
+                      <Pause className="h-4 w-4 fill-white" />
+                    ) : (
+                      <Play className="h-4 w-4 fill-white translate-x-0.5" />
+                    )}
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{state.song.title}</p>
+                    <p className="text-[11px] text-[#9898a3]">Plays when they open your link</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsSongPickerOpen(true)}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+                  >
+                    Change
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsSongPickerOpen(true)}
+                  className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-dashed border-white/20 text-xs font-semibold text-[#e2e2ea] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Music className="h-3.5 w-3.5 text-[#cf493e]" />
+                  <span>Add a Song or Upload MP3</span>
+                </button>
+              )}
+            </div>
+
+            {/* Share Link Result OR Create Button */}
+            {shareUrl ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/10">
+                  <input
+                    type="text"
+                    readOnly
+                    value={shareUrl}
+                    className="flex-1 bg-transparent text-xs font-mono text-[#e2e2ea] px-2 focus:outline-none truncate"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyShareUrl}
+                    className="px-3 py-1.5 rounded-lg bg-white text-[#141416] text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <a
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open Shared Strip</span>
+                </a>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={shareMutation.isPending}
+                onClick={() => shareMutation.mutate()}
+                className="w-full py-3 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer disabled:opacity-60"
+              >
+                {shareMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Creating Share Link…</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-4 w-4" />
+                    <span>Create Share Link</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Audio Studio Song Picker */}
+      <SongSearchPicker
+        isOpen={isSongPickerOpen}
+        onClose={() => setIsSongPickerOpen(false)}
+        onSelect={handleSongSelect}
+        currentSongSrc={state.song?.src}
+      />
+
+      {state.song?.src && (
+        <audio
+          ref={audioRef}
+          src={state.song.src}
+          onEnded={() => setIsPreviewPlaying(false)}
+          onPause={() => setIsPreviewPlaying(false)}
+        />
+      )}
+    </div>
+  );
+}

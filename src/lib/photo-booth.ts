@@ -1,0 +1,197 @@
+export type PhotoBoothTemplateId =
+  | "denim-lace"
+  | "burgundy-leather"
+  | "espresso-dots"
+  | "maroon-birthday";
+
+export interface PhotoBoothTextField {
+  key: string;
+  label: string;
+  defaultValue: string;
+}
+
+export interface PhotoBoothTemplate {
+  id: PhotoBoothTemplateId;
+  vol: string;
+  name: string;
+  tagline: string;
+  ratio: string;
+  width: number;
+  height: number;
+  photoCount: number;
+  defaultPhotos: string[];
+  textFields: PhotoBoothTextField[];
+  /** Card background used in the gallery */
+  cardBg: string;
+}
+
+const u = (id: string, w = 400) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
+
+export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
+  {
+    id: "denim-lace",
+    vol: "01",
+    name: "Denim Lace",
+    tagline: "Mustard-gold tilted strip on woven denim with crochet stars & eyelet lace.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1529156069898-49953e39b3ac"),
+      u("photo-1517841905240-472988babdf9"),
+      u("photo-1524504388940-b1c1722653e1"),
+      u("photo-1511632765486-a01980e01a18"),
+    ],
+    textFields: [
+      {
+        key: "caption",
+        label: "Caption",
+        defaultValue:
+          "Cheers to the friends\nwho turn mundane\nweekends into legendary\nmemories.",
+      },
+    ],
+    cardBg: "#1c3866",
+  },
+  {
+    id: "burgundy-leather",
+    vol: "02",
+    name: "Burgundy Leather",
+    tagline: "Black & white strip on pebbled wine leather with a floral lace ribbon.",
+    ratio: "4:5",
+    width: 400,
+    height: 500,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1534528741775-53994a69daeb"),
+      u("photo-1502823403499-6ccfcf4fb453"),
+      u("photo-1534528741775-53994a69daeb"),
+      u("photo-1502823403499-6ccfcf4fb453"),
+    ],
+    textFields: [
+      { key: "caption", label: "Caption", defaultValue: "happy\nbirthday\nto me!" },
+    ],
+    cardBg: "#4a0e13",
+  },
+  {
+    id: "espresso-dots",
+    vol: "03",
+    name: "Espresso Dots",
+    tagline: "Buttercream frame on espresso brown with scattered polka dots.",
+    ratio: "2:3",
+    width: 360,
+    height: 540,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1515886657613-9f3515b0c78f"),
+      u("photo-1544716278-ca5e3f4abd8c"),
+      u("photo-1509631179647-0177331693ae"),
+      u("photo-1528825871115-3581a5387919"),
+    ],
+    textFields: [],
+    cardBg: "#3f3630",
+  },
+  {
+    id: "maroon-birthday",
+    vol: "04",
+    name: "Maroon 2×4 Birthday",
+    tagline: "Double-column 8-photo strip with date stamp, script footer & cake doodle.",
+    ratio: "4:5",
+    width: 400,
+    height: 500,
+    photoCount: 8,
+    defaultPhotos: Array.from({ length: 8 }, () =>
+      u("photo-1529626455594-4ff0802cfb7e", 300)
+    ),
+    textFields: [
+      { key: "date", label: "Date", defaultValue: "27\n-\n09" },
+      { key: "caption", label: "Caption", defaultValue: "happy birthday\nto me!" },
+    ],
+    cardBg: "#4a1013",
+  },
+];
+
+export function getPhotoBoothTemplate(id: string): PhotoBoothTemplate | undefined {
+  return PHOTO_BOOTH_TEMPLATES.find((t) => t.id === id);
+}
+
+export interface PhotoBoothSong {
+  src: string;
+  title: string;
+  albumArt?: string;
+}
+
+export interface PhotoBoothState {
+  photos: string[];
+  texts: Record<string, string>;
+  song?: PhotoBoothSong | null;
+}
+
+export interface StoredPhotoBooth {
+  templateId: PhotoBoothTemplateId;
+  photos: string[];
+  texts: Record<string, string>;
+  song: PhotoBoothSong | null;
+}
+
+export function getDefaultPhotoBoothState(t: PhotoBoothTemplate): PhotoBoothState {
+  return {
+    photos: [...t.defaultPhotos],
+    texts: Object.fromEntries(t.textFields.map((f) => [f.key, f.defaultValue])),
+    song: null,
+  };
+}
+
+function isSafeUrl(url: string): boolean {
+  const s = url.trim();
+  return (
+    s.startsWith("https://") ||
+    s.startsWith("http://") ||
+    s.startsWith("data:image/") ||
+    s.startsWith("/")
+  );
+}
+
+export function sanitizePhotoBoothPayload(raw: unknown): StoredPhotoBooth | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const templateId = typeof obj.templateId === "string" ? obj.templateId : "";
+  const tpl = getPhotoBoothTemplate(templateId);
+  if (!tpl) return null;
+
+  const rawPhotos = Array.isArray(obj.photos) ? obj.photos : [];
+  const photos = tpl.defaultPhotos.map((fallback, i) => {
+    const candidate = rawPhotos[i];
+    if (typeof candidate === "string" && candidate.length > 0 && candidate.length < 3_000_000 && isSafeUrl(candidate)) {
+      return candidate;
+    }
+    return fallback;
+  });
+
+  const rawTexts = obj.texts && typeof obj.texts === "object" ? (obj.texts as Record<string, unknown>) : {};
+  const texts: Record<string, string> = {};
+  for (const field of tpl.textFields) {
+    const v = rawTexts[field.key];
+    texts[field.key] = typeof v === "string" ? v.slice(0, 220) : field.defaultValue;
+  }
+
+  let song: PhotoBoothSong | null = null;
+  if (obj.song && typeof obj.song === "object") {
+    const sObj = obj.song as Record<string, unknown>;
+    const src = typeof sObj.src === "string" ? sObj.src.trim() : "";
+    const title = typeof sObj.title === "string" ? sObj.title.trim().slice(0, 120) : "";
+    const albumArt =
+      typeof sObj.albumArt === "string" && isSafeUrl(sObj.albumArt) ? sObj.albumArt.trim() : undefined;
+    if (src && (src.startsWith("https://") || src.startsWith("http://") || src.startsWith("/"))) {
+      song = { src, title: title || "Selected Song", albumArt };
+    }
+  }
+
+  return {
+    templateId: tpl.id,
+    photos,
+    texts,
+    song,
+  };
+}

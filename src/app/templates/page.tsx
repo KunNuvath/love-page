@@ -15,6 +15,7 @@ import {
   Lock,
   Compass,
   Newspaper,
+  Camera,
 } from "lucide-react";
 import BrandLogo from "@/src/components/BrandLogo";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
@@ -118,6 +119,13 @@ export default function TemplatesPage() {
             <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a]" />
             <span>Premium Category (6)</span>
           </button>
+          <Link
+            href="/photo-booth"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
+          >
+            <Camera className="h-3.5 w-3.5 text-[#cf493e]" />
+            <span>Photo Booth (4)</span>
+          </Link>
         </div>
       </div>
 

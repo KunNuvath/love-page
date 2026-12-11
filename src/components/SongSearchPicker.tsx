@@ -15,12 +15,10 @@ import {
   Pause,
   Check,
   Music,
-  Disc3,
   Loader2,
   AlertCircle,
   Upload,
   Link as LinkIcon,
-  Sparkles,
 } from "lucide-react";
 import { uploadAudio } from "@/src/lib/supabase";
 import { apiSearchMusicTracks, type SearchedSongTrack } from "@/src/lib/api";
@@ -43,12 +41,11 @@ const QUICK_MOOD_PILLS = [
   { label: "Ed Sheeran", query: "Ed Sheeran" },
   { label: "Lana Del Rey", query: "Lana Del Rey" },
   { label: "Taylor Swift", query: "Taylor Swift Lover" },
-  { label: "Romantic Piano", query: "romantic piano" },
+  { label: "Piano", query: "romantic piano" },
 ];
 
 const DEFAULT_STARTER_QUERY = "romantic love song";
 
-/* ── Helpers ───────────────────────────────────────────────────── */
 function formatDuration(seconds: number) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -57,7 +54,6 @@ function formatDuration(seconds: number) {
 
 type TabType = "search" | "upload";
 
-/* ── Component ─────────────────────────────────────────────────── */
 export default function SongSearchPicker({
   isOpen,
   onClose,
@@ -66,22 +62,14 @@ export default function SongSearchPicker({
 }: SongSearchPickerProps) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>("search");
-
-  // Search tab state (debounced for smooth typing + instant cache hits)
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-
-  // Uploaded track state
   const [uploadedTrack, setUploadedTrack] = useState<{
     src: string;
     title: string;
   } | null>(null);
-
-  // Custom URL state
   const [customUrl, setCustomUrl] = useState("");
   const [customTitle, setCustomTitle] = useState("");
-
-  // Preview state
   const [previewingSrc, setPreviewingSrc] = useState<string | null>(null);
   const [selectedSrc, setSelectedSrc] = useState<string | null>(null);
 
@@ -91,7 +79,7 @@ export default function SongSearchPicker({
 
   useStopAudioOnLeave(audioRef, () => setPreviewingSrc(null));
 
-  // Debounce typed query smoothly; if already cached in TanStack Query, apply immediately (0ms!)
+  // Debounce typed query smoothly; instant 0ms hit if cached in TanStack Query
   useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) {
@@ -107,11 +95,10 @@ export default function SongSearchPicker({
       setDebouncedQuery(trimmed);
       return;
     }
-    const timer = setTimeout(() => setDebouncedQuery(trimmed), 300);
+    const timer = setTimeout(() => setDebouncedQuery(trimmed), 280);
     return () => clearTimeout(timer);
   }, [query, queryClient]);
 
-  // Active search term falls back to curated romantic songs when input is empty
   const effectiveQuery = (debouncedQuery || DEFAULT_STARTER_QUERY).toLowerCase();
 
   const {
@@ -128,7 +115,7 @@ export default function SongSearchPicker({
     placeholderData: keepPreviousData,
   });
 
-  // Prefetch quick mood pills in idle time once modal opens so clicking any pill is 0ms instant
+  // Prefetch first two mood pills quietly so tapping them is 0ms instant
   useEffect(() => {
     if (!isOpen || activeTab !== "search") return;
     const id = window.setTimeout(() => {
@@ -144,11 +131,10 @@ export default function SongSearchPicker({
     return () => window.clearTimeout(id);
   }, [isOpen, activeTab, queryClient]);
 
-  // Auto-focus input when modal opens
   useEffect(() => {
     if (isOpen) {
       if (activeTab === "search") {
-        setTimeout(() => inputRef.current?.focus(), 100);
+        setTimeout(() => inputRef.current?.focus(), 80);
       }
       setSelectedSrc(currentSongSrc || null);
     } else {
@@ -160,10 +146,8 @@ export default function SongSearchPicker({
     }
   }, [isOpen, activeTab, currentSongSrc]);
 
-  // Preview audio toggle
   const togglePreview = (src: string) => {
     if (!audioRef.current) return;
-
     if (previewingSrc === src) {
       audioRef.current.pause();
       setPreviewingSrc(null);
@@ -176,7 +160,6 @@ export default function SongSearchPicker({
     }
   };
 
-  // Track selection — plays the full track cleanly without any trimmer modal
   const handleSelect = (track: {
     src: string;
     title: string;
@@ -187,15 +170,10 @@ export default function SongSearchPicker({
     }
     setPreviewingSrc(null);
     setSelectedSrc(track.src);
-
     onSelect(track);
-
-    setTimeout(() => {
-      onClose();
-    }, 220);
+    setTimeout(() => onClose(), 180);
   };
 
-  // MP3 file upload powered by TanStack useMutation
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
@@ -223,15 +201,12 @@ export default function SongSearchPicker({
     setDebouncedQuery(pillQuery);
   };
 
-  // Handle custom URL submit
   const handleCustomUrlSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customUrl.trim()) return;
-
-    const title = customTitle.trim() || "Custom Audio Track";
     handleSelect({
       src: customUrl.trim(),
-      title,
+      title: customTitle.trim() || "Custom Audio Track",
     });
   };
 
@@ -239,7 +214,7 @@ export default function SongSearchPicker({
 
   const noResultsMessage =
     !isFetching && debouncedQuery && results.length === 0
-      ? "No results found. Try a different artist or song title."
+      ? "No songs found. Try another title or artist."
       : null;
   const errorBanner =
     queryError instanceof Error ? queryError.message : noResultsMessage;
@@ -248,88 +223,90 @@ export default function SongSearchPicker({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm transition-opacity animate-in fade-in"
+        className="fixed inset-0 z-[60] bg-black/60 transition-opacity"
         onClick={onClose}
       />
 
-      {/* Modal */}
-      <div className="fixed inset-0 z-[61] flex items-center justify-center p-2.5 xs:p-4 pointer-events-none">
+      {/* Clean Modern Modal */}
+      <div className="fixed inset-0 z-[61] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none font-sans">
         <div
-          className="pointer-events-auto w-full max-w-lg bg-[#faf7ef] rounded-2xl shadow-2xl border border-[#dfd4c5] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-300 max-h-[90dvh]"
+          className="pointer-events-auto w-full max-w-md bg-white text-neutral-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-neutral-200/80 flex flex-col overflow-hidden max-h-[86dvh] pb-[env(safe-area-inset-bottom)] sm:pb-0"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="px-4 xs:px-5 pt-4 xs:pt-5 pb-3 border-b border-[#dfd4c5] bg-[#f4eee1]">
+          <div className="px-5 pt-4 pb-3.5 border-b border-neutral-100">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#cf493e] shadow-md shrink-0">
-                  <Music className="h-4 w-4 text-white" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white shrink-0">
+                  <Music className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-typewriter text-xs font-bold tracking-wider text-[#3d332a] uppercase">
-                    Audio Studio
+                  <h3 className="text-sm font-semibold text-neutral-900 leading-tight">
+                    Choose a Song
                   </h3>
-                  <p className="text-[10px] text-[#8a7b6c]">
-                    Search songs or upload your own full MP3
+                  <p className="text-xs text-neutral-500">
+                    Search tracks or upload your own MP3
                   </p>
                 </div>
               </div>
+
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-full hover:bg-[#e8decb] text-[#5e5145] transition-colors cursor-pointer"
+                aria-label="Close"
+                className="p-1.5 rounded-full text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* 2 Clean Tabs: Search Songs & Upload MP3 */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#e8decb]/70">
+            {/* Clean Segmented Control */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100">
               <button
                 type="button"
                 onClick={() => setActiveTab("search")}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === "search"
-                    ? "bg-white text-[#cf493e] shadow-xs"
-                    : "text-[#6e5e50] hover:text-[#3d332a]"
+                    ? "bg-white text-neutral-900 shadow-xs"
+                    : "text-neutral-500 hover:text-neutral-800"
                 }`}
               >
-                <Search className="h-3.5 w-3.5 shrink-0" />
-                <span>Search Songs</span>
+                <Search className="h-3.5 w-3.5" />
+                <span>Search</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("upload")}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === "upload"
-                    ? "bg-white text-[#cf493e] shadow-xs"
-                    : "text-[#6e5e50] hover:text-[#3d332a]"
+                    ? "bg-white text-neutral-900 shadow-xs"
+                    : "text-neutral-500 hover:text-neutral-800"
                 }`}
               >
-                <Upload className="h-3.5 w-3.5 shrink-0" />
+                <Upload className="h-3.5 w-3.5" />
                 <span>Upload MP3</span>
               </button>
             </div>
           </div>
 
-          {/* Body Content by Tab */}
+          {/* Body */}
           <div className="flex-1 overflow-y-auto overscroll-contain">
-            {/* ── TAB 1: SEARCH ─────────────────────────────────── */}
             {activeTab === "search" && (
-              <div className="p-3.5 sm:p-4 space-y-3.5">
-                {/* Search Bar */}
+              <div className="p-4 space-y-3">
+                {/* Search Input */}
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a99a8a]" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
                   <input
                     ref={inputRef}
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search any song, artist, or album..."
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#d8ccb9] bg-white text-base sm:text-sm text-[#3d332a] placeholder:text-[#b8ab9a] focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40 font-handwriting"
+                    placeholder="Search song or artist..."
+                    className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-neutral-100/90 border border-transparent focus:border-neutral-300 focus:bg-white text-base sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none transition-all"
                   />
                   {isFetching ? (
-                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#cf493e] animate-spin" />
+                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500 animate-spin" />
                   ) : query ? (
                     <button
                       type="button"
@@ -338,16 +315,16 @@ export default function SongSearchPicker({
                         setDebouncedQuery("");
                         inputRef.current?.focus();
                       }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#f0e7d8] text-[#8a7b6c] cursor-pointer"
                       aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-neutral-200/80 text-neutral-500 cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                 </div>
 
-                {/* Quick 1-Tap Mood Pills (Prefetched & Cached via TanStack Query) */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {/* Minimal Quick Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   {QUICK_MOOD_PILLS.map((pill) => {
                     const active =
                       query.trim().toLowerCase() === pill.query.toLowerCase();
@@ -365,10 +342,10 @@ export default function SongSearchPicker({
                           });
                         }}
                         onClick={() => handleMoodPillClick(pill.query)}
-                        className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#cf493e] text-white border-[#cf493e]"
-                            : "bg-white/80 hover:bg-white text-[#6e5e50] border-[#dfd2be]"
+                            ? "bg-neutral-900 text-white"
+                            : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900"
                         }`}
                       >
                         {pill.label}
@@ -377,40 +354,27 @@ export default function SongSearchPicker({
                   })}
                 </div>
 
-                {!debouncedQuery && results.length > 0 && (
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#8a7b6c]">
-                      Popular Romantic Picks
-                    </span>
-                    <span className="text-[10px] text-[#a99a8a]">
-                      Tap artwork to preview
-                    </span>
-                  </div>
-                )}
-
-                {/* Initial Loading Skeleton */}
+                {/* Loading State */}
                 {isLoading && results.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-10 px-6 text-center">
-                    <Disc3 className="h-12 w-12 text-[#cf493e]/60 animate-spin mb-3" />
-                    <p className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#7e6d5e]">
-                      Loading Romantic Melodies…
-                    </p>
+                  <div className="flex items-center justify-center gap-2 py-12 text-xs text-neutral-500">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Loading songs…</span>
                   </div>
                 )}
 
-                {/* Error / Empty Banner */}
+                {/* Error / Empty State */}
                 {errorBanner && !isFetching && (
-                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm text-[#cf493e] bg-[#cf493e]/10">
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs text-rose-600 bg-rose-50">
                     <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span className="font-handwriting">{errorBanner}</span>
+                    <span>{errorBanner}</span>
                   </div>
                 )}
 
-                {/* Track Results */}
+                {/* Clean Track List */}
                 {results.length > 0 && (
                   <ul
-                    className={`divide-y divide-[#e8decb] rounded-xl border border-[#e8decb] overflow-hidden bg-white/70 transition-opacity duration-150 ${
-                      isFetching ? "opacity-80" : "opacity-100"
+                    className={`space-y-1 transition-opacity duration-150 ${
+                      isFetching ? "opacity-65" : "opacity-100"
                     }`}
                   >
                     {results.map((track) => {
@@ -421,11 +385,6 @@ export default function SongSearchPicker({
                       return (
                         <li
                           key={track.id}
-                          className={`group relative flex items-center gap-3 px-3.5 py-3 transition-all hover:bg-[#f0e9dc] cursor-pointer ${
-                            isCurrent
-                              ? "bg-[#cf493e]/5 border-l-2 border-[#cf493e]"
-                              : ""
-                          }`}
                           onClick={() =>
                             handleSelect({
                               src: track.previewUrl,
@@ -433,13 +392,19 @@ export default function SongSearchPicker({
                               albumArt: track.albumArt,
                             })
                           }
+                          className={`group flex items-center gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
+                            isCurrent
+                              ? "bg-neutral-100"
+                              : "hover:bg-neutral-50 active:bg-neutral-100"
+                          }`}
                         >
-                          {/* Album Art + Play overlay */}
-                          <div className="relative shrink-0">
+                          {/* Artwork + Always-Accessible Play Button */}
+                          <div className="relative h-11 w-11 shrink-0 rounded-lg overflow-hidden bg-neutral-200">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={track.albumArtSmall || track.albumArt}
                               alt={track.album}
-                              className="h-12 w-12 rounded-lg object-cover shadow-xs border border-[#e4d6c4]"
+                              className="h-full w-full object-cover"
                               loading="lazy"
                             />
                             <button
@@ -448,43 +413,48 @@ export default function SongSearchPicker({
                                 e.stopPropagation();
                                 togglePreview(track.previewUrl);
                               }}
-                              className={`absolute inset-0 flex items-center justify-center rounded-lg transition-all ${
+                              aria-label={isPreviewing ? "Pause preview" : "Preview song"}
+                              className={`absolute inset-0 flex items-center justify-center transition-colors cursor-pointer ${
                                 isPreviewing
-                                  ? "bg-black/50"
-                                  : "bg-black/0 group-hover:bg-black/35"
+                                  ? "bg-black/55"
+                                  : "bg-black/25 sm:bg-black/0 sm:group-hover:bg-black/40"
                               }`}
-                              title={
-                                isPreviewing ? "Stop preview" : "Preview 30s"
-                              }
                             >
                               {isPreviewing ? (
-                                <Pause className="h-5 w-5 text-white" />
+                                <Pause className="h-4 w-4 text-white fill-white" />
                               ) : (
-                                <Play className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 translate-x-0.5" />
+                                <Play className="h-4 w-4 text-white fill-white translate-x-[0.5px] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
                               )}
                             </button>
                           </div>
 
-                          {/* Info */}
+                          {/* Clean Sans-Serif Song Info */}
                           <div className="flex-1 min-w-0">
-                            <p className="font-typewriter text-xs font-bold text-[#3d332a] truncate uppercase">
+                            <p className="text-sm font-medium text-neutral-900 truncate leading-snug">
                               {track.title}
                             </p>
-                            <p className="font-handwriting text-sm text-[#7e6d5e] truncate">
-                              {track.artist}
-                            </p>
-                            <p className="text-[10px] text-[#b8ab9a] truncate">
-                              {track.album} · {formatDuration(track.duration)} ·
-                              30s preview
+                            <p className="text-xs text-neutral-500 truncate">
+                              {track.artist} · {formatDuration(track.duration)}
                             </p>
                           </div>
 
-                          {/* Selected Checkmark */}
-                          {isCurrent && (
-                            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#cf493e] text-white shadow-xs">
-                              <Check className="h-3.5 w-3.5" />
-                            </div>
-                          )}
+                          {/* Simple Pick / Selected Pill */}
+                          <span
+                            className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                              isCurrent
+                                ? "bg-neutral-900 text-white inline-flex items-center gap-1"
+                                : "bg-neutral-100 text-neutral-700 group-hover:bg-neutral-900 group-hover:text-white"
+                            }`}
+                          >
+                            {isCurrent ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                <span>Picked</span>
+                              </>
+                            ) : (
+                              "Pick"
+                            )}
+                          </span>
                         </li>
                       );
                     })}
@@ -493,28 +463,22 @@ export default function SongSearchPicker({
               </div>
             )}
 
-            {/* ── TAB 2: UPLOAD FULL MP3 ────────────────────────── */}
             {activeTab === "upload" && (
-              <div className="p-5 space-y-5">
-                {/* Upload Box */}
-                <div
+              <div className="p-5 space-y-4">
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-[#cbbeaa] hover:border-[#cf493e] rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-white/60 hover:bg-white group"
+                  className="w-full border border-dashed border-neutral-300 hover:border-neutral-900 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-neutral-50/70 hover:bg-neutral-50"
                 >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#cf493e]/10 group-hover:bg-[#cf493e] transition-colors mb-3">
-                    <Upload className="h-6 w-6 text-[#cf493e] group-hover:text-white transition-colors" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-900 text-white mb-3">
+                    <Upload className="h-5 w-5" />
                   </div>
-
-                  <p className="font-typewriter text-xs font-bold text-[#3d332a] uppercase tracking-wide mb-1">
-                    Upload Your Own Song (Full MP3)
+                  <p className="text-sm font-semibold text-neutral-900 mb-0.5">
+                    Upload your own MP3
                   </p>
-                  <p className="font-handwriting text-sm text-[#7e6d5e] mb-2">
-                    Upload any full love song from your device (.mp3, .m4a, .wav)
+                  <p className="text-xs text-neutral-500">
+                    Plays the full song on repeat (.mp3, .m4a, .wav)
                   </p>
-                  <span className="text-[11px] text-[#a99a8a] bg-[#f4eee1] px-3 py-1 rounded-full border border-[#e4d6c4]">
-                    Tap to browse files
-                  </span>
-
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -522,109 +486,82 @@ export default function SongSearchPicker({
                     onChange={handleFileUpload}
                     className="hidden"
                   />
-                </div>
+                </button>
 
                 {uploadMutation.isPending && (
-                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-300 flex items-center justify-center gap-2 text-xs font-bold text-amber-900">
-                    <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
-                    <span>Uploading audio to cloud…</span>
+                  <div className="p-3 rounded-xl bg-neutral-100 flex items-center justify-center gap-2 text-xs font-medium text-neutral-700">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Uploading audio…</span>
                   </div>
                 )}
 
                 {uploadMutation.isError && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-rose-50 text-xs text-rose-600 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>
-                      Failed to upload audio file. Please check your connection
-                      and try again.
-                    </span>
+                    <span>Upload failed. Please try again.</span>
                   </div>
                 )}
 
-                {/* Uploaded track preview */}
                 {uploadedTrack && (
-                  <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/70 flex items-center justify-between">
+                  <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
-                        Uploaded Successfully
+                      <span className="text-[11px] font-semibold text-emerald-700 block">
+                        Ready to use
                       </span>
-                      <p className="font-typewriter text-xs font-bold text-[#3d332a] truncate">
+                      <p className="text-xs font-medium text-neutral-900 truncate">
                         {uploadedTrack.title}
                       </p>
                     </div>
-
                     <button
                       type="button"
                       onClick={() => togglePreview(uploadedTrack.src)}
-                      className="p-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 ml-2 shadow-xs"
-                      title={
-                        previewingSrc === uploadedTrack.src ? "Pause" : "Play"
-                      }
+                      className="p-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                      aria-label={previewingSrc === uploadedTrack.src ? "Pause" : "Play"}
                     >
                       {previewingSrc === uploadedTrack.src ? (
-                        <Pause className="h-4 w-4" />
+                        <Pause className="h-3.5 w-3.5 fill-white" />
                       ) : (
-                        <Play className="h-4 w-4 translate-x-0.5" />
+                        <Play className="h-3.5 w-3.5 fill-white translate-x-[0.5px]" />
                       )}
                     </button>
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-xl bg-[#f4eee1] border border-[#dfd4c5] text-xs text-[#6e5e50] space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-[#3d332a]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#cf493e]" />
-                    <span>Full Song Tip</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed">
-                    Uploading your own MP3 or M4A plays the{" "}
-                    <strong>entire full-length song</strong> from start to
-                    finish on repeat!
-                  </p>
-                </div>
-
-                {/* Custom Audio URL input */}
+                {/* Direct Audio URL */}
                 <form
                   onSubmit={handleCustomUrlSubmit}
-                  className="pt-3 border-t border-[#dfd4c5] space-y-2.5"
+                  className="pt-4 border-t border-neutral-100 space-y-2"
                 >
-                  <label className="block text-xs font-bold text-[#3d332a] flex items-center gap-1.5">
-                    <LinkIcon className="h-3.5 w-3.5 text-[#cf493e]" />
-                    <span>Or Paste Direct Audio URL</span>
+                  <label className="text-xs font-semibold text-neutral-700 flex items-center gap-1.5">
+                    <LinkIcon className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>Or paste direct audio URL</span>
                   </label>
                   <input
                     type="url"
                     value={customUrl}
                     onChange={(e) => setCustomUrl(e.target.value)}
-                    placeholder="https://example.com/my-song.mp3"
-                    className="w-full px-3 py-2 rounded-xl border border-[#d8ccb9] bg-white text-xs font-mono text-[#3d332a] focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40"
+                    placeholder="https://example.com/song.mp3"
+                    className="w-full px-3 py-2 rounded-xl bg-neutral-100 border border-transparent focus:border-neutral-300 focus:bg-white text-base sm:text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
                   />
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={customTitle}
                       onChange={(e) => setCustomTitle(e.target.value)}
-                      placeholder="Song Title (optional)"
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-[#d8ccb9] bg-white text-xs text-[#3d332a] focus:outline-none focus:ring-2 focus:ring-[#cf493e]/40 font-typewriter"
+                      placeholder="Song title (optional)"
+                      className="flex-1 px-3 py-2 rounded-xl bg-neutral-100 border border-transparent focus:border-neutral-300 focus:bg-white text-base sm:text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={!customUrl.trim()}
-                      className="px-4 py-1.5 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] text-white text-xs font-bold disabled:opacity-50 transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer"
                     >
-                      Use URL
+                      Use
                     </button>
                   </div>
                 </form>
               </div>
             )}
-          </div>
-
-          {/* Clean Footer */}
-          <div className="px-5 py-3 border-t border-[#dfd4c5] bg-[#f4eee1] flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#7e6d5e]">
-              Use <strong>Upload MP3</strong> for a complete full-length song on
-              repeat
-            </span>
           </div>
         </div>
       </div>

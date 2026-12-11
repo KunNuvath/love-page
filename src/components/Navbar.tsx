@@ -12,6 +12,7 @@ import {
   LogOut,
   ChevronDown,
   Crown,
+  Camera,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 
@@ -115,11 +116,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
         {/* ── Center: Clean Editorial Navigation ───────────────── */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/60 border border-[#e5d7c4]/80"
+          className="hidden md:flex items-center gap-0.5 lg:gap-1 px-1.5 py-1 rounded-full bg-white/60 border border-[#e5d7c4]/80"
         >
           <Link
             href="/templates"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#3d2f27] hover:text-[#4a0f17] hover:bg-white transition-colors flex items-center gap-1.5"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#3d2f27] hover:text-[#4a0f17] hover:bg-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
           >
             <span>Templates</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17] leading-none">
@@ -127,30 +128,40 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             </span>
           </Link>
 
+          <Link
+            href="/photo-booth"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#3d2f27] hover:text-[#cf493e] hover:bg-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <span>Photo Booth</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e] leading-none">
+              4
+            </span>
+          </Link>
+
           <a
             href="#collection"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
             Pricing
           </a>
 
           <a
             href="#how-it-works"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden lg:inline-flex"
           >
             How It Works
           </a>
 
           <a
             href="/#faq"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
             FAQ
           </a>
 
           <a
             href="/#contact"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
             Contact
           </a>
@@ -261,7 +272,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             {isCreateMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-68 rounded-2xl bg-[#fbf8f3] border border-[#e3d4c0] shadow-xl p-2 z-50 text-left animate-fade-down"
+                className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[#fbf8f3] border border-[#e3d4c0] shadow-xl p-2 z-50 text-left animate-fade-down"
               >
                 <div className="px-3 pt-1.5 pb-2 border-b border-[#ede1d2] mb-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-[#8c786a]">
@@ -365,6 +376,29 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   </>
                 )}
 
+                <Link
+                  href="/photo-booth"
+                  role="menuitem"
+                  onClick={() => setIsCreateMenuOpen(false)}
+                  className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#cf493e]/8 transition-colors text-left group mt-0.5"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Camera className="h-3.5 w-3.5 text-[#cf493e]" />
+                      <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#cf493e]">
+                        Photo Booth
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
+                        4 Strips
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                      4 vintage photostrip templates
+                    </p>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                </Link>
+
                 <div className="mt-1.5 pt-1.5 border-t border-[#ede1d2] px-2">
                   <Link
                     href="/templates"
@@ -408,6 +442,19 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
               </span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
                 8
+              </span>
+            </Link>
+            <Link
+              href="/photo-booth"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-[#2b1f1a] hover:bg-white/80 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Camera className="h-4 w-4 text-[#cf493e]" />
+                <span>Photo Booth Strips</span>
+              </span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
+                4
               </span>
             </Link>
             <a

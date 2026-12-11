@@ -41,7 +41,8 @@ interface HomeTemplateCard {
     | "flipbook"
     | "lovestory"
     | "anniversary"
-    | "tenthings";
+    | "tenthings"
+    | "photobooth";
 }
 
 const HOME_TEMPLATES: HomeTemplateCard[] = [
@@ -172,6 +173,13 @@ const HERO_SHOWCASE = [
     tag: "Vol. 01 • Free",
     href: "/scrapbook",
     caption: "Craft-paper desk with 6 rotatable polaroids & soundtrack",
+  },
+  {
+    id: "photobooth",
+    label: "Photo Booth",
+    tag: "Photo Booth • Free",
+    href: "/photo-booth",
+    caption: "4 vintage photostrip templates → Download PNG or share with a song",
   },
 ] as const;
 
@@ -449,6 +457,30 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
         </div>
       );
 
+    case "photobooth":
+      return (
+        <div className="relative w-full h-full bg-[#1a2436] flex items-center justify-center p-4 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(52,98,176,0.38),transparent_68%)]" />
+          {/* Single Centered Denim Lace Photo Strip */}
+          <div className="relative h-[86%] aspect-[9/16] rounded-[4px] bg-gradient-to-br from-[#2b5491] via-[#1f3f70] to-[#163059] border border-white/15 shadow-[0_16px_32px_rgba(0,0,0,0.48)] overflow-hidden flex items-center justify-center">
+            <span className="absolute top-3 left-3 w-2 h-2 rounded-full bg-white/90" />
+            <span className="absolute top-9 right-5 w-1.5 h-1.5 rounded-full bg-white/85" />
+            <span className="absolute bottom-7 left-3.5 w-2 h-2 rounded-full bg-white/90" />
+            <span className="absolute bottom-3 left-11 w-1.5 h-1.5 rounded-full bg-white/80" />
+            <span className="absolute top-0 right-0 bottom-0 w-2.5 bg-white/95 border-l border-dashed border-[#214275]" />
+            <div className="w-[46%] bg-gradient-to-b from-[#c6951e] to-[#a47610] p-1 flex flex-col gap-1 rotate-3 shadow-lg -ml-2">
+              <div className="aspect-[4/5] bg-[#e8dccb]" />
+              <div className="aspect-[4/5] bg-[#d8c4ad]" />
+              <div className="aspect-[4/5] bg-[#e2d3bf]" />
+              <div className="aspect-[4/5] bg-[#cbb59a]" />
+            </div>
+            <span className="absolute bottom-2.5 right-3.5 text-[6px] leading-tight text-white/90 font-serif text-left w-10">
+              Cheers to memories.
+            </span>
+          </div>
+        </div>
+      );
+
     case "polaroid":
     default:
       return (
@@ -620,6 +652,7 @@ export default function LandingPage() {
                   {activeHero.id === "velvet" && <TemplateStageThumb style="anniversary" />}
                   {activeHero.id === "tenthings" && <TemplateStageThumb style="tenthings" />}
                   {activeHero.id === "polaroid" && <TemplateStageThumb style="polaroid" />}
+                  {activeHero.id === "photobooth" && <TemplateStageThumb style="photobooth" />}
 
                   {/* Floating Live Preview Pill */}
                   <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
@@ -643,7 +676,7 @@ export default function LandingPage() {
                       {activeHero.caption}
                     </p>
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#f4ece0] border border-[#e8dccb]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#f4ece0] border border-[#e8dccb]">
                     {HERO_SHOWCASE.map((item, idx) => (
                       <button
                         key={item.id}

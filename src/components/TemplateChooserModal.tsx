@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Crown,
   Compass,
+  Camera,
 } from "lucide-react";
 
 interface TemplateChooserModalProps {
@@ -144,6 +145,14 @@ export default function TemplateChooserModal({
                 <Crown className="h-3 w-3 text-[#c9a24a] fill-[#c9a24a]" />
                 <span>Premium (6)</span>
               </button>
+              <Link
+                href="/photo-booth"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
+              >
+                <Camera className="h-3 w-3 text-[#cf493e]" />
+                <span>Photo Booth (4)</span>
+              </Link>
             </div>
 
             <Link

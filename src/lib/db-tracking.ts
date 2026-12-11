@@ -8,7 +8,8 @@ export type TemplateType =
   | "love-flipbook"
   | "love-story"
   | "anniversary-velvet"
-  | "ten-things";
+  | "ten-things"
+  | "photo-booth";
 
 /** Extract all non-empty HTTP/data photo URLs from any of the 5 template configs. */
 export function extractPhotoUrls(input: unknown): string[] {
