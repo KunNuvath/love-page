@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/burgundy-leather",
     "/photo-booth/espresso-dots",
     "/photo-booth/maroon-birthday",
+    "/photo-booth/christmas-booth",
     "/terms",
     "/privacy",
     "/refund",

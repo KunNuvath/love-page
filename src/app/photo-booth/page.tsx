@@ -41,13 +41,13 @@ export default function PhotoBoothGalleryPage() {
           Choose Your Photo Strip
         </h1>
         <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
-          Four hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
+          Five hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
           right on the strip.
         </p>
       </div>
 
       {/* Gallery grid */}
-      <div className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 mb-12">
+      <div className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-12">
         {PHOTO_BOOTH_TEMPLATES.map((t) => (
           <Link
             key={t.id}

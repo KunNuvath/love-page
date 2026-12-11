@@ -2,7 +2,8 @@ export type PhotoBoothTemplateId =
   | "denim-lace"
   | "burgundy-leather"
   | "espresso-dots"
-  | "maroon-birthday";
+  | "maroon-birthday"
+  | "christmas-booth";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -116,6 +117,29 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "caption", label: "Caption", defaultValue: "happy birthday\nto me!" },
     ],
     cardBg: "#4a1013",
+  },
+  {
+    id: "christmas-booth",
+    vol: "05",
+    name: "Christmas 6-Cut",
+    tagline: "Forest-green chunky knit 2×3 booth with knitted hearts, golden bells, teddy bear & festive sticker.",
+    ratio: "2:3",
+    width: 440,
+    height: 660,
+    photoCount: 6,
+    defaultPhotos: [
+      u("photo-1513297887119-d46091b24bfa", 500),
+      u("photo-1543589077-47d81606c1bf", 500),
+      u("photo-1512389142860-9c449e58a543", 500),
+      u("photo-1482517967863-00e15c9b44be", 500),
+      u("photo-1545048702-79362596cdc9", 500),
+      u("photo-1511268011861-691ed210aae8", 500),
+    ],
+    textFields: [
+      { key: "brand", label: "Title", defaultValue: "Merry Christmas" },
+      { key: "date", label: "Date", defaultValue: "2025.12.23" },
+    ],
+    cardBg: "#15301c",
   },
 ];
 

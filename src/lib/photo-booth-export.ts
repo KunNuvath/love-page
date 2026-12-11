@@ -511,6 +511,138 @@ export async function renderPhotoStripToBlob(
       <ellipse cx="32" cy="64.5" rx="10" ry="2.2"/>
     </svg>`;
     await drawSvgMarkup(ctx, cakeSvg, W - 36 - 48, H - 36 - 52, 48, 52);
+  } else if (template.id === "christmas-booth") {
+    // 1. Forest-green chunky knit sweater background
+    const knitSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="660" viewBox="0 0 440 660">
+      <defs>
+        <pattern id="k" width="14" height="10" patternUnits="userSpaceOnUse">
+          <rect width="14" height="10" fill="#122918"/>
+          <g transform="scale(0.7,0.714)" stroke-linecap="round">
+            <path d="M1.5 1.5 L5.2 7.2 L1.5 12.5" fill="none" stroke="#1c3f26" stroke-width="3.6"/>
+            <path d="M9.5 1.5 L5.8 7.2 L9.5 12.5" fill="none" stroke="#244f30" stroke-width="3.6"/>
+            <path d="M11.5 1.5 L15.2 7.2 L11.5 12.5" fill="none" stroke="#1c3f26" stroke-width="3.6"/>
+            <path d="M19.5 1.5 L15.8 7.2 L19.5 12.5" fill="none" stroke="#244f30" stroke-width="3.6"/>
+            <path d="M2.2 2.4 L4.8 6.8" fill="none" stroke="#2f623c" stroke-width="1.1" opacity="0.85"/>
+            <path d="M8.8 2.4 L6.2 6.8" fill="none" stroke="#336b41" stroke-width="1.1" opacity="0.85"/>
+            <path d="M12.2 2.4 L14.8 6.8" fill="none" stroke="#2f623c" stroke-width="1.1" opacity="0.85"/>
+            <path d="M18.8 2.4 L16.2 6.8" fill="none" stroke="#336b41" stroke-width="1.1" opacity="0.85"/>
+            <path d="M5.5 0 L5.5 14 M15.5 0 L15.5 14" stroke="#0c1c10" stroke-width="0.9" opacity="0.72"/>
+          </g>
+        </pattern>
+      </defs>
+      <rect width="440" height="660" fill="url(#k)"/>
+    </svg>`;
+    ctx.fillStyle = "#1b3d24";
+    ctx.fillRect(0, 0, W, H);
+    await drawSvgMarkup(ctx, knitSvg, 0, 0, W, H);
+
+    // Subtle vignette
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.42, H * 0.65);
+    vig.addColorStop(0, "rgba(72, 130, 84, 0.14)");
+    vig.addColorStop(1, "rgba(12, 28, 17, 0.34)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Knitted white hearts
+    const heartsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="660" viewBox="0 0 440 660">
+      <defs><path id="h" d="M0 4.2 C-1.8 2.2 -3.6 0.2 -3.6 -1.5 C-3.6 -2.9 -2.5 -3.7 -1.4 -3.7 C-0.5 -3.7 0 -3.0 0 -2.2 C0 -3.0 0.5 -3.7 1.4 -3.7 C2.5 -3.7 3.6 -2.9 3.6 -1.5 C3.6 0.2 1.8 2.2 0 4.2 Z" fill="#f4f6f0"/></defs>
+      <use href="#h" transform="translate(131,21) scale(0.9)"/><use href="#h" transform="translate(342,21) scale(0.9)"/>
+      <use href="#h" transform="translate(7,59) scale(0.88)"/><use href="#h" transform="translate(7,191) scale(0.88)"/>
+      <use href="#h" transform="translate(7,376) scale(0.88)"/><use href="#h" transform="translate(7,508) scale(0.88)"/>
+      <use href="#h" transform="translate(432,59) scale(0.88)"/><use href="#h" transform="translate(425,158) scale(0.85)"/>
+      <use href="#h" transform="translate(428,287) scale(0.88)"/><use href="#h" transform="translate(432,376) scale(0.88)"/>
+      <use href="#h" transform="translate(424,541) scale(0.85)"/><use href="#h" transform="translate(321,440) scale(0.8)"/>
+      <use href="#h" transform="translate(247,648) scale(0.85)"/>
+    </svg>`;
+    await drawSvgMarkup(ctx, heartsSvg, 0, 0, W, H);
+
+    // Header brand & date
+    ctx.save();
+    ctx.fillStyle = "#e7ede4";
+    ctx.shadowColor = "rgba(8, 20, 11, 0.55)";
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.font = `400 15px ${sansFont}`;
+    drawMultilineText(ctx, state.texts.brand || "Merry Christmas", 21, 24, 16, "left");
+    ctx.font = `400 11.5px ${sansFont}`;
+    drawMultilineText(ctx, state.texts.date || "2025.12.23", W - 21, 27, 14, "right");
+    ctx.restore();
+
+    // 2x3 Photo Grid
+    const gx = 21;
+    const gy = 49;
+    const gw = W - 42;
+    const gh = H - 49 - 20;
+    const gap = 9;
+    const cellW = (gw - gap) / 2;
+    const cellH = (gh - gap * 2) / 3;
+
+    for (let i = 0; i < 6; i++) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      drawCover(ctx, images[i], gx + col * (cellW + gap), gy + row * (cellH + gap), cellW, cellH, {
+        fallbackBg: "#9be2bc",
+      });
+    }
+
+    // Teddy bear sticker on Slot 5 (row 2, col 0)
+    const teddySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="76" viewBox="0 0 80 76" fill="none">
+      <g transform="translate(10,48) rotate(-18)"><path d="M0 8 C0 4,2 2,4 0" stroke="#3c8a47" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="1" cy="2" rx="3" ry="1.8" transform="rotate(-35 1 2)" fill="#4ca157"/><ellipse cx="6" cy="4" rx="3" ry="1.8" transform="rotate(25 6 4)" fill="#4ca157"/></g>
+      <circle cx="11" cy="28" r="2.2" fill="#f29b9b"/><circle cx="11" cy="28" r="0.8" fill="#ffe17d"/>
+      <g transform="translate(65,22) rotate(14)"><path d="M2 14 L2 6" stroke="#3c8a47" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="-1" cy="11" rx="3" ry="1.4" transform="rotate(-30 -1 11)" fill="#4ca157"/><ellipse cx="5" cy="11" rx="3" ry="1.4" transform="rotate(30 5 11)" fill="#4ca157"/><path d="M-2 5 C-2 0,6 0,6 5 C6 8,-2 8,-2 5 Z" fill="#d93b3b"/></g>
+      <g transform="translate(40,41) rotate(-5)"><circle cx="-13" cy="-21" r="6.5" fill="#a65a44"/><circle cx="13" cy="-21" r="6.5" fill="#a65a44"/><ellipse cx="0" cy="-12" rx="15" ry="12.5" fill="#a65a44"/><ellipse cx="0" cy="7" rx="13.5" ry="15" fill="#a65a44"/><ellipse cx="-14" cy="2" rx="6.5" ry="4.5" transform="rotate(-24 -14 2)" fill="#a65a44"/><ellipse cx="14" cy="3" rx="6.5" ry="4.5" transform="rotate(22 14 3)" fill="#a65a44"/><ellipse cx="-8" cy="22" rx="6" ry="7.5" fill="#a65a44"/><ellipse cx="8" cy="22" rx="6" ry="7.5" fill="#a65a44"/><ellipse cx="0" cy="-9" rx="5.2" ry="4" fill="#bd735c" opacity="0.65"/><circle cx="-5.5" cy="-13.5" r="1.4" fill="#2c1914"/><circle cx="5.5" cy="-13.5" r="1.4" fill="#2c1914"/><ellipse cx="0" cy="-10.5" rx="2" ry="1.4" fill="#2c1914"/><path d="M-2 -7.5 Q0 -6 2 -7.5" stroke="#2c1914" stroke-width="1.1" stroke-linecap="round" fill="none"/></g>
+    </svg>`;
+    const teddyW = cellW * 0.22;
+    const teddyH = (teddyW * 76) / 80;
+    const slot5X = gx;
+    const slot5Y = gy + 2 * (cellH + gap);
+    await drawSvgMarkup(ctx, teddySvg, slot5X + cellW * 0.83 - teddyW, slot5Y + cellH * 0.045, teddyW, teddyH);
+
+    // Center Christmas bells ornament
+    const bellsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="92" viewBox="0 0 110 92" fill="none">
+      <defs>
+        <linearGradient id="b1" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#f5c946"/><stop offset="55%" stop-color="#e3a724"/><stop offset="100%" stop-color="#c47f14"/></linearGradient>
+        <linearGradient id="b2" x1="10%" y1="5%" x2="90%" y2="95%"><stop offset="0%" stop-color="#fce172"/><stop offset="45%" stop-color="#f2be35"/><stop offset="100%" stop-color="#cf8716"/></linearGradient>
+        <linearGradient id="r1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e34046"/><stop offset="65%" stop-color="#c4252b"/><stop offset="100%" stop-color="#96181e"/></linearGradient>
+      </defs>
+      <path d="M55 24 C45 14,38 7,46 3 C51 7,55 15,55 24 Z" fill="#2e6e35" stroke="#1b3f20" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M55 24 C65 14,72 7,64 3 C59 7,55 15,55 24 Z" fill="#37803f" stroke="#1b3f20" stroke-width="1.8" stroke-linejoin="round"/>
+      <g transform="translate(36,52) rotate(24)"><ellipse cx="0" cy="20" rx="19" ry="6.2" fill="#633c14" stroke="#4a2d12" stroke-width="2"/><circle cx="0" cy="22" r="5.2" fill="#e8ae28" stroke="#4a2d12" stroke-width="2"/><path d="M-19 18 C-14 8,-14 -12,0 -17 C14 -12,14 8,19 18 C11 23,-11 23,-19 18 Z" fill="url(#b1)" stroke="#4a2d12" stroke-width="2.2" stroke-linejoin="round"/><path d="M-9 -4 C-9 3,-10 10,-13 15" stroke="#fff4bd" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/></g>
+      <g transform="translate(68,56) rotate(-18)"><ellipse cx="0" cy="22" rx="22" ry="7" fill="#633c14" stroke="#4a2d12" stroke-width="2.2"/><circle cx="0" cy="24.5" r="5.8" fill="#f5c542" stroke="#4a2d12" stroke-width="2.1"/><path d="M-22 20 C-16 8,-16 -14,0 -20 C16 -14,16 8,22 20 C13 26,-13 26,-22 20 Z" fill="url(#b2)" stroke="#4a2d12" stroke-width="2.3" stroke-linejoin="round"/><path d="M-10 -6 C-10 2,-11 10,-15 16" stroke="#fff8d6" stroke-width="3" stroke-linecap="round" opacity="0.85"/></g>
+      <g stroke="#5c1317" stroke-width="2" stroke-linejoin="round"><path d="M48 31 L36 45 L44 46 L52 33 Z" fill="#a81e24"/><path d="M62 31 L74 45 L66 46 L58 33 Z" fill="#a81e24"/><path d="M54 27 C42 18,25 18,26 29 C27 38,42 36,54 30 Z" fill="url(#r1)"/><path d="M56 27 C68 18,85 18,84 29 C83 38,68 36,56 30 Z" fill="url(#r1)"/><rect x="49.5" y="23.5" width="11" height="10" rx="4" fill="#d9343a"/></g>
+    </svg>`;
+    await drawSvgMarkup(ctx, bellsSvg, (W - 72) / 2, 8, 72, (72 * 92) / 110);
+
+    // Bottom "MERRY CHRISTMAS" sticker
+    const merrySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="128" viewBox="0 0 280 128" fill="none">
+      <g fill="#ffd94a" stroke="#2a1f1a" stroke-width="1.2" stroke-linejoin="round">
+        <polygon points="188,16 190,21 195,21 191,24 192.5,29 188,26 183.5,29 185,24 181,21 186,21"/>
+        <polygon points="212,26 213.5,30 217.5,30 214.2,32.5 215.5,36.5 212,34 208.5,36.5 209.8,32.5 206.5,30 210.5,30"/>
+        <polygon points="44,72 45.5,75.5 49,75.5 46,77.8 47,81.5 44,79.2 41,81.5 42,77.8 39,75.5 42.5,75.5"/>
+        <polygon points="104,64 105.5,67 109,67 106.2,69 107.2,72.5 104,70.5 100.8,72.5 101.8,69 99,67 102.5,67"/>
+      </g>
+      <g stroke="#2a1f1a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+        <g transform="translate(48,22) rotate(-3)"><path d="M2 38 L2 6 C2 2,10 2,13 6 L20 20 L27 6 C30 2,38 2,38 6 L38 38 C38 41,30 41,30 38 L30 20 L23 32 C21 35,19 35,17 32 L10 20 L10 38 C10 41,2 41,2 38 Z" fill="#3a8540"/><path d="M-2 7 C0 -6,16 -10,22 0 L15 5 Z" fill="#d93232"/><rect x="-4" y="3" width="22" height="6" rx="3" fill="#faf7f0"/><circle cx="22" cy="-2" r="3.8" fill="#faf7f0"/></g>
+        <g transform="translate(92,17) rotate(2)"><path d="M4 4 L29 4 C33 4,33 12,29 12 L13 12 L13 18 L26 18 C30 18,30 25,26 25 L13 25 L13 32 L29 32 C33 32,33 40,29 40 L4 40 C1 40,1 4,4 4 Z" fill="#f7f2e6"/><ellipse cx="12" cy="2" rx="5" ry="2.5" transform="rotate(-25 12 2)" fill="#3b8742" stroke-width="1.6"/><ellipse cx="22" cy="2" rx="5" ry="2.5" transform="rotate(25 22 2)" fill="#3b8742" stroke-width="1.6"/><circle cx="17" cy="3" r="2.6" fill="#d93232" stroke-width="1.5"/></g>
+        <g transform="translate(130,20) rotate(-2)"><path d="M3 4 L21 4 C31 4,33 19,23 23 L31 38 C32 41,24 42,22 39 L15 25 L12 25 L12 38 C12 41,3 41,3 38 Z M12 11 L12 18 L19 18 C23 18,23 11,19 11 Z" fill="#f5c63b" fill-rule="evenodd"/><path d="M2 22 L24 22 L24 28 L2 28 Z" fill="#d93232" stroke-width="1.8"/><path d="M7 22 L7 28 M14 22 L14 28 M20 22 L20 28" stroke="#faf7f0" stroke-width="2"/><path d="M18 27 L25 36 L19 38 L14 28 Z" fill="#d93232" stroke-width="1.8"/></g>
+        <g transform="translate(166,21) rotate(3)"><path d="M3 4 L21 4 C31 4,33 19,23 23 L31 38 C32 41,24 42,22 39 L15 25 L12 25 L12 38 C12 41,3 41,3 38 Z M12 11 L12 18 L19 18 C23 18,23 11,19 11 Z" fill="#3a8540" fill-rule="evenodd"/><circle cx="8" cy="10" r="2" fill="#faf7f0" stroke="none"/><circle cx="24" cy="15" r="2" fill="#e63e3e" stroke="none"/><circle cx="8" cy="32" r="2" fill="#ffd94a" stroke="none"/><circle cx="24" cy="34" r="2" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(202,24) rotate(-4)"><path d="M2 4 C5 1,11 2,13 6 L19 17 L25 6 C27 2,33 1,36 4 L24 25 L24 38 C24 41,14 41,14 38 L14 25 Z" fill="#d93232"/><path d="M19 29 L11 25 L11 33 Z M19 29 L27 25 L27 33 Z" fill="#ffd94a" stroke-width="1.6"/><circle cx="19" cy="29" r="2.4" fill="#f5b82e" stroke-width="1.6"/></g>
+      </g>
+      <g stroke="#2a1f1a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        <g transform="translate(8,76) rotate(-4)"><path d="M26 9 C21 2,6 4,4 20 C2 36,17 42,27 35 C30 33,27 26,23 28 C17 31,12 28,12 20 C12 12,18 10,23 14 C26 16,29 12,26 9 Z" fill="#2d6e34"/><circle cx="10" cy="12" r="2.2" fill="#ffd94a" stroke="none"/><circle cx="8" cy="24" r="2.2" fill="#eb4040" stroke="none"/><circle cx="18" cy="34" r="2.1" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(39,75) rotate(2)"><path d="M3 4 L12 4 L12 17 L22 17 L22 4 L31 4 L31 39 L22 39 L22 25 L12 25 L12 39 L3 39 Z" fill="#d93232"/><circle cx="7.5" cy="12" r="1.8" fill="#faf7f0" stroke="none"/><circle cx="26.5" cy="12" r="1.8" fill="#faf7f0" stroke="none"/><circle cx="17" cy="21" r="1.8" fill="#faf7f0" stroke="none"/><circle cx="7.5" cy="31" r="1.8" fill="#faf7f0" stroke="none"/><circle cx="26.5" cy="31" r="1.8" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(74,78) rotate(-2)"><path d="M3 4 L20 4 C29 4,30 18,21 22 L28 38 L19 39 L13 24 L11 24 L11 38 L3 38 Z M11 11 L11 17 L17 17 C21 17,21 11,17 11 Z" fill="#f7c83b" fill-rule="evenodd"/></g>
+        <g transform="translate(106,74) rotate(1)"><path d="M12 11 L22 39 L2 39 Z" fill="#3a8540"/><polygon points="12,1 14,7 20,7 15,10.5 17,16 12,12.5 7,16 9,10.5 4,7 10,7" fill="#ffd94a" stroke-width="1.6"/><circle cx="12" cy="24" r="2" fill="#eb4040" stroke="none"/><circle cx="9" cy="33" r="1.8" fill="#ffd94a" stroke="none"/><circle cx="16" cy="33" r="1.8" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(131,75) rotate(-3)"><path d="M24 10 C22 4,8 3,6 12 C4 21,21 20,21 28 C21 34,11 35,8 30 L3 35 C8 42,26 42,29 30 C31 19,13 19,13 12 C13 9,19 9,21 13 Z" fill="#d93232"/><circle cx="11" cy="11" r="1.8" fill="#faf7f0" stroke="none"/><circle cx="24" cy="28" r="1.8" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(161,76) rotate(2)"><path d="M2 4 L29 4 L29 12 L20 12 L20 39 L11 39 L11 12 L2 12 Z" fill="#8f5334"/><path d="M5 8 L26 8" stroke="#f7f2e6" stroke-width="1.8" stroke-dasharray="3 3"/></g>
+        <g transform="translate(192,78) rotate(-2)"><path d="M2 37 L2 6 L11 6 L18 20 L25 6 L34 6 L34 37 L26 37 L26 19 L18 32 L10 19 L10 37 Z" fill="#3a8540"/><circle cx="6" cy="18" r="1.8" fill="#ffd94a" stroke="none"/><circle cx="30" cy="18" r="1.8" fill="#eb4040" stroke="none"/><circle cx="18" cy="27" r="1.8" fill="#faf7f0" stroke="none"/></g>
+        <g transform="translate(228,76) rotate(3)"><path d="M14 4 L22 4 L31 38 L22 38 L20 30 L13 30 L11 38 L2 38 Z M14.5 23 L18.5 23 L16.5 13 Z" fill="#c9282d" fill-rule="evenodd"/></g>
+        <g transform="translate(254,79) rotate(-2)"><path d="M20 9 C18 4,6 3,4 11 C2 19,17 19,17 26 C17 31,9 32,6 28 L2 32 C6 39,22 38,24 27 C26 17,10 17,10 11 C10 8,15 8,17 11 Z" fill="#233026"/><circle cx="9" cy="10" r="2.2" fill="#ffd94a" stroke="none"/><circle cx="17" cy="20" r="2.2" fill="#ffd94a" stroke="none"/><circle cx="12" cy="32" r="2.2" fill="#ffd94a" stroke="none"/></g>
+      </g>
+    </svg>`;
+    const merryW = 202;
+    const merryH = (merryW * 128) / 280;
+    await drawSvgMarkup(ctx, merrySvg, (W - merryW) / 2, H - 14 - merryH, merryW, merryH);
   }
 
   return new Promise((resolve, reject) => {

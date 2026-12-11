@@ -179,7 +179,7 @@ const HERO_SHOWCASE = [
     label: "Photo Booth",
     tag: "Photo Booth • Free",
     href: "/photo-booth",
-    caption: "4 vintage photostrip templates → Download PNG or share with a song",
+    caption: "5 vintage photostrip templates → Download PNG or share with a song",
   },
 ] as const;
 

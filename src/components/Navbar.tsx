@@ -134,7 +134,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
           >
             <span>Photo Booth</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e] leading-none">
-              4
+              5
             </span>
           </Link>
 
@@ -389,11 +389,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         Photo Booth
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                        4 Strips
+                        5 Strips
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                      4 vintage photostrip templates
+                      5 vintage photostrip templates
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -454,7 +454,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                 <span>Photo Booth Strips</span>
               </span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                4
+                5
               </span>
             </Link>
             <a

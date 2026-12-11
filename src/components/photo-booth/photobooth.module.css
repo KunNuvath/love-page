@@ -376,3 +376,114 @@
   z-index: 5;
   pointer-events: none;
 }
+
+/* ═══ 05 · CHRISTMAS 6-CUT SELFIE BOOTH ═════════════════════════ */
+.christmas {
+  width: 440px;
+  height: 660px;
+  background-color: #1b3d24;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(72, 130, 84, 0.14) 0%, rgba(12, 28, 17, 0.34) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='14' viewBox='0 0 20 14'%3E%3Crect width='20' height='14' fill='%23122918'/%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 L5.2 7.2 L1.5 12.5' fill='none' stroke='%231c3f26' stroke-width='3.6'/%3E%3Cpath d='M9.5 1.5 L5.8 7.2 L9.5 12.5' fill='none' stroke='%23244f30' stroke-width='3.6'/%3E%3Cpath d='M11.5 1.5 L15.2 7.2 L11.5 12.5' fill='none' stroke='%231c3f26' stroke-width='3.6'/%3E%3Cpath d='M19.5 1.5 L15.8 7.2 L19.5 12.5' fill='none' stroke='%23244f30' stroke-width='3.6'/%3E%3Cpath d='M2.2 2.4 L4.8 6.8' fill='none' stroke='%232f623c' stroke-width='1.1' opacity='0.85'/%3E%3Cpath d='M8.8 2.4 L6.2 6.8' fill='none' stroke='%23336b41' stroke-width='1.1' opacity='0.85'/%3E%3Cpath d='M12.2 2.4 L14.8 6.8' fill='none' stroke='%232f623c' stroke-width='1.1' opacity='0.85'/%3E%3Cpath d='M18.8 2.4 L16.2 6.8' fill='none' stroke='%23336b41' stroke-width='1.1' opacity='0.85'/%3E%3Cpath d='M5.5 0 L5.5 14 M15.5 0 L15.5 14' stroke='%230c1c10' stroke-width='0.9' opacity='0.72'/%3E%3Cpath d='M0 7.2 L20 7.2' stroke='%230e2113' stroke-width='0.6' opacity='0.45'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 14px 10px;
+  font-family: var(--font-sans), var(--font-pb-sans), system-ui, sans-serif;
+}
+
+.cbHearts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cbHeader {
+  position: absolute;
+  top: 0;
+  left: 21px;
+  right: 21px;
+  height: 49px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  z-index: 10;
+}
+
+.cbBrand {
+  color: #e7ede4;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(8, 20, 11, 0.55);
+}
+
+.cbDate {
+  color: #e7ede4;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(8, 20, 11, 0.55);
+}
+
+.cbBells {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: auto;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.cbGrid {
+  position: absolute;
+  top: 49px;
+  left: 21px;
+  right: 21px;
+  bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 9px;
+  z-index: 5;
+}
+
+.cbSlotWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #9be2bc;
+}
+
+.cbSlotWrap .slot {
+  width: 100%;
+  height: 100%;
+  background-color: #9be2bc;
+}
+
+.cbTeddy {
+  position: absolute;
+  top: 4.5%;
+  right: 17%;
+  width: 22%;
+  height: auto;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.cbMerry {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 202px;
+  height: auto;
+  z-index: 22;
+  pointer-events: none;
+}

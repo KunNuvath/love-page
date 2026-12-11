@@ -110,13 +110,17 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     const saved = loadState(templateId);
     if (saved) {
       const defaults = getDefaultPhotoBoothState(template);
+      const mergedTexts = { ...defaults.texts, ...saved.texts };
+      if (templateId === "christmas-booth" && mergedTexts.brand === "selfie booth") {
+        mergedTexts.brand = "Merry Christmas";
+      }
       setState({
         photos: defaults.photos.map((p, i) => {
           const savedPhoto = saved.photos[i];
           if (!savedPhoto || isLegacyPlaceholder(savedPhoto)) return p;
           return savedPhoto;
         }),
-        texts: { ...defaults.texts, ...saved.texts },
+        texts: mergedTexts,
         song: saved.song ?? null,
       });
     }
