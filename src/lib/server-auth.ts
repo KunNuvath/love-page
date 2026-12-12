@@ -1,5 +1,47 @@
+import crypto from "crypto";
 import type { User } from "@supabase/supabase-js";
 import { getAdminClient } from "@/src/lib/supabase-admin";
+
+export interface RequestOwner {
+  kind: "user" | "guest";
+  user: User | null;
+  userId: string | null;
+  guestId: string | null;
+  /** Top-level per-user storage folder, e.g. `users/vath-gmail-com__a8f31c2e` or `guests/g_7k9m2p4q8a` */
+  folder: string;
+  /** Human-readable owner label saved in `user_email` column so every DB row clearly identifies its owner */
+  dbOwnerLabel: string;
+  /** Set-Cookie header value when a new guest ID is minted server-side */
+  setGuestCookie: string | null;
+}
+
+const GUEST_ID_RE = /^[a-z0-9_-]{6,36}$/i;
+
+function sanitizeEmailSlug(email: string | null | undefined): string {
+  if (!email) return "user";
+  const slug = email
+    .toLowerCase()
+    .replace(/@/g, "-")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 36);
+  return slug || "user";
+}
+
+function readCookie(request: Request, name: string): string | null {
+  const raw = request.headers.get("cookie") || "";
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
 
 /** Resolve the signed-in user from an `Authorization: Bearer <access_token>` header. */
 export async function getUserFromRequest(request: Request): Promise<User | null> {
@@ -11,4 +53,54 @@ export async function getUserFromRequest(request: Request): Promise<User | null>
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data?.user) return null;
   return data.user;
+}
+
+/**
+ * Resolve a guaranteed-isolated owner identity for EVERY request (signed-in user OR guest).
+ * Storage structure is always `<owner.folder>/<template-name>/<file>` so:
+ * - 1 user using multiple templates has all their template folders neatly grouped under their own user folder
+ * - 2 different users (or 2 different guests) using the SAME template are ALWAYS in separate folders.
+ */
+export async function resolveRequestOwner(request: Request): Promise<RequestOwner> {
+  const user = await getUserFromRequest(request).catch(() => null);
+  if (user) {
+    const emailSlug = sanitizeEmailSlug(user.email);
+    const shortId = user.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase();
+    return {
+      kind: "user",
+      user,
+      userId: user.id,
+      guestId: null,
+      folder: `users/${emailSlug}__${shortId}`,
+      dbOwnerLabel: user.email || user.id,
+      setGuestCookie: null,
+    };
+  }
+
+  const headerGuest = (request.headers.get("x-lovepage-guest-id") || "").trim().toLowerCase();
+  const cookieGuest = (readCookie(request, "lp_guest_id") || "").trim().toLowerCase();
+
+  let guestId = "";
+  let minted = false;
+
+  if (GUEST_ID_RE.test(headerGuest)) {
+    guestId = headerGuest;
+  } else if (GUEST_ID_RE.test(cookieGuest)) {
+    guestId = cookieGuest;
+  } else {
+    guestId = `g_${crypto.randomBytes(6).toString("hex")}`;
+    minted = true;
+  }
+
+  return {
+    kind: "guest",
+    user: null,
+    userId: null,
+    guestId,
+    folder: `guests/${guestId}`,
+    dbOwnerLabel: `guest:${guestId}`,
+    setGuestCookie: minted
+      ? `lp_guest_id=${guestId}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
+      : null,
+  };
 }

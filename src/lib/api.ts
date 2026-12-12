@@ -121,16 +121,27 @@ export async function apiUpdateLovePage(slug: string, payload: Partial<LovePageP
   return res.json();
 }
 
+import { getAuthHeaders } from "@/src/lib/supabase";
+
 /**
  * Upload an image file or base64 via API
  */
-export async function apiUploadImage(fileOrBase64: File | string, filename?: string): Promise<{ url: string; success: boolean }> {
+export async function apiUploadImage(
+  fileOrBase64: File | string,
+  filename?: string,
+  templateType?: string
+): Promise<{ url: string; success: boolean }> {
+  const authHeaders = await getAuthHeaders();
   if (typeof fileOrBase64 === "string") {
     // Base64 JSON upload
     const res = await fetch("/api/upload", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base64: fileOrBase64, filename: filename || "photo.jpg" }),
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({
+        base64: fileOrBase64,
+        filename: filename || "photo.jpg",
+        templateType: templateType || "general",
+      }),
     });
     if (!res.ok) throw new Error("Image upload failed");
     return res.json();
@@ -139,8 +150,10 @@ export async function apiUploadImage(fileOrBase64: File | string, filename?: str
   // FormData multipart upload
   const formData = new FormData();
   formData.append("file", fileOrBase64);
+  if (templateType) formData.append("templateType", templateType);
   const res = await fetch("/api/upload", {
     method: "POST",
+    headers: authHeaders,
     body: formData,
   });
   if (!res.ok) throw new Error("Image upload failed");

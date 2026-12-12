@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
 import {
   extractPhotoUrls,
   insertTrackedLovePage,
@@ -23,7 +23,7 @@ function detectTemplateType(raw: unknown): TemplateType {
 }
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request).catch(() => null);
+  const owner = await resolveRequestOwner(request);
 
   try {
     const body = await request.json();
@@ -68,8 +68,8 @@ export async function POST(request: Request) {
       message: messagePayload,
       image_url: image_url || photoUrls[0] || null,
       template_type: templateType,
-      user_id: user?.id || null,
-      user_email: user?.email || null,
+      user_id: owner.userId,
+      user_email: owner.dbOwnerLabel,
       photo_urls: photoUrls,
     });
 

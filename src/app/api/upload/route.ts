@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
 import { recordUserUpload } from "@/src/lib/db-tracking";
 import {
   checkRateLimit,
@@ -31,7 +31,10 @@ export async function POST(request: Request) {
   }
 
   const adminClient = getAdminClient();
-  const user = await getUserFromRequest(request).catch(() => null);
+  const owner = await resolveRequestOwner(request);
+  const responseHeaders: Record<string, string> = owner.setGuestCookie
+    ? { "Set-Cookie": owner.setGuestCookie }
+    : {};
 
   try {
     const reqContentType = request.headers.get("content-type") || "";
@@ -68,9 +71,7 @@ export async function POST(request: Request) {
       }
 
       const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
-      const storagePath = user
-        ? `users/${user.id}/${templateType}/${baseFilename}`
-        : `guest/${templateType}/${baseFilename}`;
+      const storagePath = `${owner.folder}/${templateType}/${baseFilename}`;
 
       try {
         const { error: uploadError } = await adminClient.storage
@@ -85,8 +86,8 @@ export async function POST(request: Request) {
           const { data } = adminClient.storage.from(BUCKET).getPublicUrl(storagePath);
           if (data?.publicUrl) {
             await recordUserUpload({
-              user_id: user?.id || null,
-              user_email: user?.email || null,
+              user_id: owner.userId,
+              user_email: owner.dbOwnerLabel,
               template_type: templateType,
               slot_name: slotName,
               file_url: data.publicUrl,
@@ -94,11 +95,14 @@ export async function POST(request: Request) {
               mime_type: verified.mimeType,
               file_size: buffer.length,
             });
-            return NextResponse.json({
-              success: true,
-              url: data.publicUrl,
-              filename: storagePath,
-            });
+            return NextResponse.json(
+              {
+                success: true,
+                url: data.publicUrl,
+                filename: storagePath,
+              },
+              { headers: responseHeaders }
+            );
           }
         } else {
           console.warn("Supabase storage upload error:", uploadError);
@@ -108,12 +112,15 @@ export async function POST(request: Request) {
       }
 
       const base64 = `data:${verified.mimeType};base64,${buffer.toString("base64")}`;
-      return NextResponse.json({
-        success: true,
-        url: base64,
-        filename: baseFilename,
-        fallback: true,
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          url: base64,
+          filename: baseFilename,
+          fallback: true,
+        },
+        { headers: responseHeaders }
+      );
     }
 
     // JSON body with base64 (validated by Zod + real binary magic bytes)
@@ -154,9 +161,7 @@ export async function POST(request: Request) {
     }
 
     const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
-    const storagePath = user
-      ? `users/${user.id}/${templateType}/${baseFilename}`
-      : `guest/${templateType}/${baseFilename}`;
+    const storagePath = `${owner.folder}/${templateType}/${baseFilename}`;
 
     try {
       const { error: uploadError } = await adminClient.storage
@@ -171,8 +176,8 @@ export async function POST(request: Request) {
         const { data } = adminClient.storage.from(BUCKET).getPublicUrl(storagePath);
         if (data?.publicUrl) {
           await recordUserUpload({
-            user_id: user?.id || null,
-            user_email: user?.email || null,
+            user_id: owner.userId,
+            user_email: owner.dbOwnerLabel,
             template_type: templateType,
             slot_name: slotName,
             file_url: data.publicUrl,
@@ -180,11 +185,14 @@ export async function POST(request: Request) {
             mime_type: verified.mimeType,
             file_size: buffer.length,
           });
-          return NextResponse.json({
-            success: true,
-            url: data.publicUrl,
-            filename: storagePath,
-          });
+          return NextResponse.json(
+            {
+              success: true,
+              url: data.publicUrl,
+              filename: storagePath,
+            },
+            { headers: responseHeaders }
+          );
         }
       } else {
         console.warn("Storage upload error (base64 path):", uploadError);
@@ -193,11 +201,14 @@ export async function POST(request: Request) {
       console.warn("Storage upload failed, keeping base64 payload:", err);
     }
 
-    return NextResponse.json({
-      success: true,
-      url: `data:${verified.mimeType};base64,${buffer.toString("base64")}`,
-      filename: baseFilename,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        url: `data:${verified.mimeType};base64,${buffer.toString("base64")}`,
+        filename: baseFilename,
+      },
+      { headers: responseHeaders }
+    );
   } catch (error: unknown) {
     console.error("API /api/upload error:", error);
     return NextResponse.json(

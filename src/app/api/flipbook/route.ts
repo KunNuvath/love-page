@@ -9,13 +9,13 @@ import {
   generateShortSlug,
   hashToken,
 } from "@/src/lib/album-server";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request).catch(() => null);
+  const owner = await resolveRequestOwner(request);
 
   let raw: unknown;
   try {
@@ -42,8 +42,8 @@ export async function POST(request: Request) {
     message: JSON.stringify(stored),
     image_url: coverUrl,
     template_type: "love-flipbook",
-    user_id: user?.id || null,
-    user_email: user?.email || null,
+    user_id: owner.userId,
+    user_email: owner.dbOwnerLabel,
     photo_urls: photoUrls,
   });
 

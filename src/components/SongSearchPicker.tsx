@@ -177,7 +177,7 @@ export default function SongSearchPicker({
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-      const publicUrl = await uploadAudio(file);
+      const publicUrl = await uploadAudio(file, { templateType: "custom-music" });
       return { src: publicUrl, title: cleanTitle };
     },
     onSuccess: (newTrack) => {

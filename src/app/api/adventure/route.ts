@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { SLOT_ORDER, sanitizeAdventure } from "@/src/lib/adventure";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ function generateSlug(length = 8): string {
 
 /** Save an "Our Little Adventure" scrapbook to love_pages and return its public /adventure/[id] URL. */
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request).catch(() => null);
+  const owner = await resolveRequestOwner(request);
 
   let raw: unknown;
   try {
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
     message: JSON.stringify(data),
     image_url: coverPhoto,
     template_type: "adventure-scrapbook",
-    user_id: user?.id || null,
-    user_email: user?.email || null,
+    user_id: owner.userId,
+    user_email: owner.dbOwnerLabel,
     photo_urls: photoUrls,
   });
 

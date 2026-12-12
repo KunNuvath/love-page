@@ -75,7 +75,7 @@ async function uploadDataUrlIfNeeded(
     body: JSON.stringify({
       base64: src,
       filename: `${templateId}-${index + 1}.jpg`,
-      templateType: "photo-booth",
+      templateType: `photo-booth-${templateId}`,
       slotName: `slot-${index + 1}`,
     }),
   });

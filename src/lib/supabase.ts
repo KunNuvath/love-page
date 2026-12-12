@@ -9,16 +9,46 @@ const supabaseAnonKey =
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-/** Return Authorization header for the currently signed-in user (if any). */
+const GUEST_ID_STORAGE_KEY = "lovepage_guest_id";
+
+/** Persistent per-browser guest ID so anonymous users each get their own isolated folder. */
+export function getOrCreateGuestId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const existing = localStorage.getItem(GUEST_ID_STORAGE_KEY);
+    if (existing && /^[a-z0-9_-]{6,36}$/i.test(existing)) {
+      return existing;
+    }
+    const rand =
+      typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function"
+        ? Array.from(crypto.getRandomValues(new Uint8Array(6)))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("")
+        : Math.random().toString(36).slice(2, 14);
+    const created = `g_${rand}`;
+    localStorage.setItem(GUEST_ID_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return "";
+  }
+}
+
+/** Return Authorization + Guest ID headers so every upload and save is cleanly isolated per user. */
 export async function getAuthHeaders(): Promise<Record<string, string>> {
   if (typeof window === "undefined") return {};
+  const headers: Record<string, string> = {};
+  const guestId = getOrCreateGuestId();
+  if (guestId) {
+    headers["x-lovepage-guest-id"] = guestId;
+  }
   try {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch {
-    return {};
-  }
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {}
+  return headers;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

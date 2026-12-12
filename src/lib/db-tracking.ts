@@ -9,7 +9,8 @@ export type TemplateType =
   | "love-story"
   | "anniversary-velvet"
   | "ten-things"
-  | "photo-booth";
+  | "photo-booth"
+  | `photo-booth-${string}`;
 
 /** Extract all non-empty HTTP/data photo URLs from any of the 5 template configs. */
 export function extractPhotoUrls(input: unknown): string[] {
