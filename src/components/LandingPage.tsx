@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TemplateChooserModal from "@/src/components/TemplateChooserModal";
+import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
@@ -233,7 +234,7 @@ const OCCASIONS = [
 const FAQ_ITEMS = [
   {
     q: "How does pricing work? Are there any subscriptions?",
-    a: "Never. Vol. 01 (Polaroid Scrapbook) and Vol. 02 (Our Little Book) are 100% free forever. Premium 3D templates are a single one-time payment ($4.99–$9.99 USD via Paddle) with lifetime access and a 14-day refund policy.",
+    a: "Never. Vol. 01 (Polaroid Scrapbook), Vol. 02 (Our Little Book), and all Photo Booth strips are 100% free forever. Premium 3D templates are a single one-time payment ($4.99–$9.99 USD via ABA PayWay — KHQR, ABA Mobile & Cards) with lifetime access and a 14-day refund policy.",
   },
   {
     q: "Can I preview a premium flipbook before unlocking?",
@@ -1340,8 +1341,16 @@ export default function LandingPage() {
             </div>
           </div>
 
+          {/* ABA PayWay "We Accept" Payment Acceptance Bar */}
+          <div className="mt-10 pt-6 border-t border-[#e8dccb] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <PaymentAcceptanceBadges />
+            <span className="text-[11px] font-semibold text-[#6e5c50]">
+              Secured by <span className="font-bold text-[#005f87]">ABA PayWay</span>
+            </span>
+          </div>
+
           {/* Bottom Legal & Copyright Strip */}
-          <div className="mt-10 pt-6 border-t border-[#e8dccb] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7e6d60]">
+          <div className="mt-5 pt-5 border-t border-[#e8dccb]/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7e6d60]">
             <p className="text-center sm:text-left">
               © {new Date().getFullYear()} lovepage. Crafted with love by Vath.
             </p>

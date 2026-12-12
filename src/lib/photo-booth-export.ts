@@ -1023,6 +1023,157 @@ export async function renderPhotoStripToBlob(
       "bottom"
     );
     ctx.restore();
+  } else if (template.id === "woven-polaroids") {
+    // 1. Coarse Dark-Chocolate Woven Burlap
+    ctx.fillStyle = "#3c2012";
+    ctx.fillRect(0, 0, W, H);
+    const burlapSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <pattern id="b" width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill="#3c2012"/>
+          <rect x="0" y="1" width="14" height="5" rx="1.2" fill="#4f2d1b"/>
+          <rect x="0" y="1.4" width="14" height="1.4" fill="#5d3621" opacity="0.65"/>
+          <rect x="0" y="5" width="14" height="1.1" fill="#2c150a" opacity="0.85"/>
+          <rect x="0" y="8" width="14" height="4.8" rx="1.2" fill="#472716"/>
+          <rect x="0" y="8.5" width="14" height="1.3" fill="#56321e" opacity="0.58"/>
+          <rect x="0" y="12" width="14" height="1.1" fill="#2c150a" opacity="0.82"/>
+          <rect x="1" y="0" width="5" height="7.2" rx="1.2" fill="#58331f"/>
+          <rect x="1.5" y="0.4" width="1.4" height="6.2" fill="#683d26" opacity="0.6"/>
+          <rect x="5" y="0" width="1.1" height="7" fill="#251108" opacity="0.85"/>
+          <rect x="8" y="6.8" width="4.8" height="7.2" rx="1.2" fill="#522f1c"/>
+          <rect x="8.5" y="7.2" width="1.3" height="6.2" fill="#633a24" opacity="0.58"/>
+          <rect x="12" y="7" width="1.1" height="7" fill="#251108" opacity="0.82"/>
+          <rect x="6" y="6" width="1.8" height="1.8" fill="#180a04" opacity="0.9"/>
+          <rect x="12.6" y="12.6" width="1.4" height="1.4" fill="#180a04" opacity="0.85"/>
+          <rect x="6" y="12.8" width="1.4" height="1.2" fill="#180a04" opacity="0.7"/>
+          <rect x="12.8" y="6" width="1.2" height="1.4" fill="#180a04" opacity="0.7"/>
+        </pattern>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#b)"/>
+    </svg>`;
+    await drawSvgMarkup(ctx, burlapSvg, 0, 0, W, H);
+
+    // 2. Staggered Organic Cream Polka Dots
+    const dotsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 420 746.67" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <path id="d" d="M 0,-12.2 C 3.4,-12.4 6.2,-10.9 8.8,-8.7 C 11.1,-6.3 12.4,-3.2 12.1,0.3 C 12.3,3.7 10.7,6.7 8.4,9.0 C 6.1,11.2 3.1,12.4 -0.4,12.1 C -3.8,12.3 -6.8,10.8 -9.1,8.5 C -11.3,6.1 -12.4,3.0 -12.1,-0.4 C -12.3,-3.8 -10.8,-6.8 -8.5,-9.1 C -6.1,-11.3 -3.2,-12.1 0,-12.2 Z" fill="#ece4d6"/>
+        <pattern id="p" width="105" height="124" patternUnits="userSpaceOnUse">
+          <use href="#d" x="26.25" y="31"/>
+          <use href="#d" x="78.75" y="93"/>
+        </pattern>
+      </defs>
+      <rect width="420" height="746.67" fill="url(#p)"/>
+    </svg>`;
+    await drawSvgMarkup(ctx, dotsSvg, 0, 0, W, H);
+
+    // 3. Multiply Over-Weave Grid So Burlap Threads Run Through Every Dot
+    const overweaveSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <pattern id="o" width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill="#ffffff"/>
+          <line x1="0" y1="6.5" x2="14" y2="6.5" stroke="#5b3d2e" stroke-width="1.4" opacity="0.72"/>
+          <line x1="6.5" y1="0" x2="6.5" y2="14" stroke="#5b3d2e" stroke-width="1.35" opacity="0.68"/>
+          <line x1="0" y1="13.4" x2="14" y2="13.4" stroke="#6c4b3a" stroke-width="1.15" opacity="0.6"/>
+          <line x1="13.4" y1="0" x2="13.4" y2="14" stroke="#6c4b3a" stroke-width="1.15" opacity="0.6"/>
+          <rect x="5.7" y="5.7" width="1.8" height="1.8" fill="#3a2013" opacity="0.62"/>
+          <rect x="12.5" y="12.5" width="1.5" height="1.5" fill="#3a2013" opacity="0.55"/>
+        </pattern>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#o)"/>
+    </svg>`;
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.72;
+    await drawSvgMarkup(ctx, overweaveSvg, 0, 0, W, H);
+    ctx.restore();
+
+    // 4. Centered 3-Polaroid Stack with Kraft Mounting Corners & Film Scratches
+    const cardW = 160;
+    const padSide = 7;
+    const padTop = 7;
+    const padBottom = 38;
+    const gap = 6;
+    const photoW = cardW - padSide * 2;
+    const photoH = photoW / 1.44;
+    const cardH = padTop + photoH + padBottom;
+    const totalH = cardH * 3 + gap * 2;
+    const startX = (W - cardW) / 2;
+    const startY = (H - totalH) / 2;
+
+    const scratchesSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140" viewBox="0 0 200 140">
+      <g stroke="#ffffff" stroke-linecap="round" fill="none">
+        <line x1="-8" y1="16" x2="58" y2="122" stroke-width="0.7" opacity="0.7"/>
+        <line x1="22" y1="-10" x2="106" y2="124" stroke-width="0.5" opacity="0.55"/>
+        <line x1="62" y1="8" x2="148" y2="146" stroke-width="0.8" opacity="0.75"/>
+        <line x1="104" y1="-14" x2="190" y2="124" stroke-width="0.55" opacity="0.6"/>
+        <line x1="144" y1="4" x2="208" y2="106" stroke-width="0.65" opacity="0.65"/>
+        <line x1="4" y1="76" x2="48" y2="146" stroke-width="0.55" opacity="0.5"/>
+        <line x1="124" y1="72" x2="170" y2="146" stroke-width="0.6" opacity="0.55"/>
+      </g>
+      <g fill="#ffffff" opacity="0.65">
+        <circle cx="34" cy="38" r="0.7"/><circle cx="88" cy="24" r="0.6"/>
+        <circle cx="152" cy="58" r="0.75"/><circle cx="66" cy="104" r="0.65"/>
+        <circle cx="126" cy="116" r="0.7"/><circle cx="20" cy="92" r="0.55"/>
+      </g>
+    </svg>`;
+
+    const cornerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+      <defs>
+        <linearGradient id="k" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#d4bd9f"/>
+          <stop offset="55%" stop-color="#ceb596"/>
+          <stop offset="100%" stop-color="#bfa280"/>
+        </linearGradient>
+      </defs>
+      <polygon points="0,0 28,0 0,28" fill="url(#k)"/>
+      <line x1="27.2" y1="0.8" x2="0.8" y2="27.2" stroke="#8f7250" stroke-width="1.1" opacity="0.72"/>
+      <line x1="25.2" y1="0.6" x2="0.6" y2="25.2" stroke="#efe2cd" stroke-width="0.85" opacity="0.65"/>
+    </svg>`;
+    const cornerSize = 22;
+
+    for (let i = 0; i < 3; i++) {
+      const cy = startY + i * (cardH + gap);
+
+      // Polaroid matte paper card
+      ctx.save();
+      ctx.shadowColor = "rgba(18, 8, 4, 0.38)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      const cardGrad = ctx.createLinearGradient(startX, cy, startX + 12, cy + cardH);
+      cardGrad.addColorStop(0, "#f8f7f2");
+      cardGrad.addColorStop(0.6, "#f6f5f0");
+      cardGrad.addColorStop(1, "#f1efe8");
+      ctx.fillStyle = cardGrad;
+      ctx.fillRect(startX, cy, cardW, cardH);
+      ctx.restore();
+
+      // Photo slot
+      const px = startX + padSide;
+      const py = cy + padTop;
+      drawCover(ctx, images[i], px, py, photoW, photoH, { fallbackBg: "#d8d2c8" });
+
+      // Subtle diagonal film scratches over photo window only
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      await drawSvgMarkup(ctx, scratchesSvg, px, py, photoW, photoH);
+      ctx.restore();
+
+      // 4 Flush Kraft Photo-Mounting Corners
+      const drawCorner = async (ox: number, oy: number, sx: number, sy: number) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sx, sy);
+        ctx.shadowColor = "rgba(35, 18, 8, 0.28)";
+        ctx.shadowBlur = 2;
+        ctx.shadowOffsetY = 1;
+        await drawSvgMarkup(ctx, cornerSvg, 0, 0, cornerSize, cornerSize);
+        ctx.restore();
+      };
+      await drawCorner(startX - 1, cy - 1, 1, 1);
+      await drawCorner(startX + cardW + 1, cy - 1, -1, 1);
+      await drawCorner(startX - 1, cy + cardH + 1, 1, -1);
+      await drawCorner(startX + cardW + 1, cy + cardH + 1, -1, -1);
+    }
   }
 
   return new Promise((resolve, reject) => {

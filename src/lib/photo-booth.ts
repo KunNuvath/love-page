@@ -5,7 +5,8 @@ export type PhotoBoothTemplateId =
   | "maroon-birthday"
   | "christmas-booth"
   | "vintage-stamp"
-  | "memories-strip";
+  | "memories-strip"
+  | "woven-polaroids";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -187,6 +188,23 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "footer", label: "Footer", defaultValue: "Memories Photobooth Strips" },
     ],
     cardBg: "#241b1c",
+  },
+  {
+    id: "woven-polaroids",
+    vol: "08",
+    name: "Woven Polaroids",
+    tagline: "Three stacked matte Polaroids with kraft photo corners on chocolate woven polka-dot burlap.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 3,
+    defaultPhotos: [
+      u("photo-1516589178581-6cd7833ae3b2", 640),
+      u("photo-1522673607200-164d1b6ce486", 640),
+      u("photo-1518199266791-5375a83190b7", 640),
+    ],
+    textFields: [],
+    cardBg: "#3c2012",
   },
 ];
 

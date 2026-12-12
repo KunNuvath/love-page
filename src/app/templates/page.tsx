@@ -124,7 +124,7 @@ export default function TemplatesPage() {
             className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
           >
             <Camera className="h-3.5 w-3.5 text-[#cf493e]" />
-            <span>Photo Booth (7)</span>
+            <span>Photo Booth (8)</span>
           </Link>
         </div>
       </div>

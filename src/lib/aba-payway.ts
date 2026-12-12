@@ -1,0 +1,341 @@
+import crypto from "crypto";
+import { getAdminClient } from "@/src/lib/supabase-admin";
+import { getUnlockedTemplates, PREMIUM_TEMPLATES } from "@/src/lib/premium";
+import { recordPayment } from "@/src/lib/db-tracking";
+
+export type AbaPaymentOption = "" | "abapay_khqr" | "cards";
+
+export interface AbaPayWayConfig {
+  merchantId: string;
+  apiKey: string;
+  environment: "sandbox" | "production";
+  baseUrl: string;
+}
+
+export interface AbaPendingOrder {
+  tranId: string;
+  userId: string;
+  email: string | null;
+  templateId: string;
+  amount: string;
+  currency: "USD";
+  status: "pending" | "completed";
+  createdAt: string;
+  paidAt?: string;
+}
+
+export function getAbaPayWayConfig(): AbaPayWayConfig | null {
+  const merchantId = (process.env.ABA_PAYWAY_MERCHANT_ID || "").trim();
+  const apiKey = (process.env.ABA_PAYWAY_API_KEY || "").trim();
+  if (!merchantId || !apiKey) return null;
+
+  const envRaw = (process.env.ABA_PAYWAY_ENV || "production").trim().toLowerCase();
+  const environment: "sandbox" | "production" =
+    envRaw === "sandbox" || envRaw === "test" ? "sandbox" : "production";
+
+  const baseUrl =
+    environment === "production"
+      ? "https://checkout.payway.com.kh"
+      : "https://checkout-sandbox.payway.com.kh";
+
+  return { merchantId, apiKey, environment, baseUrl };
+}
+
+/** Format date strictly in UTC as YYYYMMDDHHmmss per ABA PayWay spec. */
+export function formatAbaReqTime(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    date.getUTCFullYear().toString() +
+    pad(date.getUTCMonth() + 1) +
+    pad(date.getUTCDate()) +
+    pad(date.getUTCHours()) +
+    pad(date.getUTCMinutes()) +
+    pad(date.getUTCSeconds())
+  );
+}
+
+/** Generate a unique <=20-char alphanumeric transaction ID for ABA PayWay. */
+export function generateAbaTranId(): string {
+  const ts = Date.now().toString(36).toUpperCase(); // ~8 chars
+  const rand = crypto.randomBytes(4).toString("hex").toUpperCase(); // 8 chars
+  return `LP${ts}${rand}`.slice(0, 20);
+}
+
+/** Compute ABA PayWay Base64(HMAC-SHA512(b4hash, apiKey, rawBinary)). */
+export function signAbaHash(b4hash: string, apiKey: string): string {
+  return crypto.createHmac("sha512", apiKey).update(b4hash).digest("base64");
+}
+
+export function parseTemplatePriceUsd(templateId: string): string {
+  const raw = PREMIUM_TEMPLATES[templateId]?.price || "$4.99";
+  const num = parseFloat(raw.replace(/[^0-9.]/g, ""));
+  const safe = Number.isFinite(num) && num > 0 ? num : 4.99;
+  return safe.toFixed(2);
+}
+
+/**
+ * Build the signed ABA PayWay Hosted Checkout Purchase POST payload.
+ * Concatenation order follows official ABA PayWay Purchase API spec:
+ * req_time + merchant_id + tran_id + amount + items + shipping + firstname + lastname
+ * + email + phone + type + payment_option + return_url + cancel_url
+ * + continue_success_url + return_deeplink + currency + custom_fields + return_params
+ * + payout + lifetime + additional_params + google_pay_token + skip_success_page
+ * + credit_narration + debit_narration
+ */
+export function buildAbaPurchaseForm(params: {
+  config: AbaPayWayConfig;
+  tranId: string;
+  amount: string;
+  itemName: string;
+  email?: string;
+  firstname?: string;
+  lastname?: string;
+  paymentOption?: AbaPaymentOption;
+  webhookUrl: string;
+  cancelUrl: string;
+  continueSuccessUrl: string;
+  returnParams?: string;
+}) {
+  const req_time = formatAbaReqTime();
+  const merchant_id = params.config.merchantId;
+  const tran_id = params.tranId;
+  const amount = params.amount;
+  const items = Buffer.from(
+    JSON.stringify([{ name: params.itemName, quantity: 1, price: parseFloat(amount) }])
+  ).toString("base64");
+  const shipping = "";
+  const firstname = (params.firstname || "").slice(0, 20);
+  const lastname = (params.lastname || "").slice(0, 20);
+  const email = (params.email || "").slice(0, 50);
+  const phone = "";
+  const type = "purchase";
+  const payment_option = params.paymentOption || "";
+  // Per ABA PayWay spec, return_url (server pushback webhook) is Base64-encoded
+  const return_url = Buffer.from(params.webhookUrl).toString("base64");
+  const cancel_url = params.cancelUrl;
+  const continue_success_url = params.continueSuccessUrl;
+  const return_deeplink = "";
+  const currency = "USD";
+  const custom_fields = "";
+  const return_params = params.returnParams || "";
+  const payout = "";
+  const lifetime = "";
+  const additional_params = "";
+  const google_pay_token = "";
+  const skip_success_page = "";
+  const credit_narration = "";
+  const debit_narration = "";
+
+  const b4hash =
+    req_time +
+    merchant_id +
+    tran_id +
+    amount +
+    items +
+    shipping +
+    firstname +
+    lastname +
+    email +
+    phone +
+    type +
+    payment_option +
+    return_url +
+    cancel_url +
+    continue_success_url +
+    return_deeplink +
+    currency +
+    custom_fields +
+    return_params +
+    payout +
+    lifetime +
+    additional_params +
+    google_pay_token +
+    skip_success_page +
+    credit_narration +
+    debit_narration;
+
+  const hash = signAbaHash(b4hash, params.config.apiKey);
+
+  const fields: Record<string, string> = {
+    req_time,
+    merchant_id,
+    tran_id,
+    amount,
+    items,
+    firstname,
+    lastname,
+    email,
+    type,
+    return_url,
+    cancel_url,
+    continue_success_url,
+    currency,
+    hash,
+  };
+
+  if (payment_option) fields.payment_option = payment_option;
+  if (return_params) fields.return_params = return_params;
+
+  return {
+    actionUrl: `${params.config.baseUrl}/api/payment-gateway/v1/payments/purchase`,
+    fields,
+  };
+}
+
+/** Server-to-server verification against ABA PayWay check-transaction-2 API. */
+export async function checkAbaTransaction(
+  config: AbaPayWayConfig,
+  tranId: string
+): Promise<{
+  approved: boolean;
+  paymentStatus: string;
+  paymentStatusCode: number | null;
+  amount: number | null;
+  currency: string;
+  raw: unknown;
+}> {
+  const req_time = formatAbaReqTime();
+  const b4hash = req_time + config.merchantId + tranId;
+  const hash = signAbaHash(b4hash, config.apiKey);
+
+  const res = await fetch(`${config.baseUrl}/api/payment-gateway/v1/payments/check-transaction-2`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      req_time,
+      merchant_id: config.merchantId,
+      tran_id: tranId,
+      hash,
+    }),
+    cache: "no-store",
+  });
+
+  const raw = await res.json().catch(() => ({}));
+  const data = (raw as { data?: Record<string, unknown> })?.data ?? {};
+  const paymentStatus = String(data.payment_status ?? "").toUpperCase();
+  const codeRaw = data.payment_status_code;
+  const paymentStatusCode =
+    typeof codeRaw === "number"
+      ? codeRaw
+      : typeof codeRaw === "string" && codeRaw.trim() !== "" && !Number.isNaN(Number(codeRaw))
+        ? Number(codeRaw)
+        : null;
+
+  const apiCode = String((raw as { status?: { code?: unknown } })?.status?.code ?? "");
+  const apiOk = res.ok && (apiCode === "0" || apiCode === "00");
+  const approved = apiOk && (paymentStatus === "APPROVED" || paymentStatusCode === 0);
+
+  const amtRaw = data.total_amount ?? data.payment_amount ?? data.amount;
+  const amount =
+    typeof amtRaw === "number"
+      ? amtRaw
+      : typeof amtRaw === "string" && !Number.isNaN(parseFloat(amtRaw))
+        ? parseFloat(amtRaw)
+        : null;
+
+  return {
+    approved,
+    paymentStatus: paymentStatus || "UNKNOWN",
+    paymentStatusCode,
+    amount,
+    currency: String(data.payment_currency ?? data.currency ?? "USD"),
+    raw,
+  };
+}
+
+const ORDER_PATH = (tranId: string) => `orders/aba_${tranId}.json`;
+
+export async function saveAbaOrder(order: AbaPendingOrder): Promise<void> {
+  const admin = getAdminClient();
+  const payload = JSON.stringify(order, null, 2);
+  const { error } = await admin.storage
+    .from("love-media")
+    .upload(ORDER_PATH(order.tranId), new Blob([payload], { type: "application/json" }), {
+      upsert: true,
+    });
+  if (error) {
+    console.warn("Could not save ABA order record:", error.message);
+  }
+}
+
+export async function getAbaOrder(tranId: string): Promise<AbaPendingOrder | null> {
+  const admin = getAdminClient();
+  const { data, error } = await admin.storage.from("love-media").download(ORDER_PATH(tranId));
+  if (error || !data) return null;
+  try {
+    const text = await data.text();
+    const parsed = JSON.parse(text) as AbaPendingOrder;
+    if (!parsed?.tranId || !parsed?.userId || !parsed?.templateId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function unlockAbaTemplateForUser(params: {
+  userId: string;
+  templateId: string;
+  tranId: string;
+  email?: string | null;
+  amount?: number | string | null;
+  currency?: string | null;
+}): Promise<string[]> {
+  const admin = getAdminClient();
+
+  const { data: userRes, error: fetchErr } = await admin.auth.admin.getUserById(params.userId);
+  if (fetchErr || !userRes?.user) {
+    throw fetchErr || new Error("User not found");
+  }
+
+  const existing = getUnlockedTemplates(userRes.user);
+  const unlocked = Array.from(new Set([...existing, params.templateId]));
+
+  const { error: updateErr } = await admin.auth.admin.updateUserById(params.userId, {
+    app_metadata: {
+      ...userRes.user.app_metadata,
+      unlocked_templates: unlocked,
+    },
+    user_metadata: {
+      ...userRes.user.user_metadata,
+      is_premium: true,
+      unlocked_templates: unlocked,
+    },
+  });
+
+  if (updateErr) throw updateErr;
+
+  const fallbackPrice = parseFloat(parseTemplatePriceUsd(params.templateId));
+  const numericAmount =
+    typeof params.amount === "number" && Number.isFinite(params.amount)
+      ? params.amount
+      : typeof params.amount === "string" && !Number.isNaN(parseFloat(params.amount))
+        ? parseFloat(params.amount)
+        : fallbackPrice;
+
+  await recordPayment({
+    user_id: params.userId,
+    user_email: params.email || userRes.user.email || null,
+    template_id: params.templateId,
+    provider: "aba_payway",
+    transaction_id: params.tranId,
+    amount: numericAmount,
+    currency: params.currency || "USD",
+    status: "completed",
+    metadata: { gateway: "aba_payway" },
+  });
+
+  // Update stored order receipt to completed
+  await saveAbaOrder({
+    tranId: params.tranId,
+    userId: params.userId,
+    email: params.email || userRes.user.email || null,
+    templateId: params.templateId,
+    amount: numericAmount.toFixed(2),
+    currency: "USD",
+    status: "completed",
+    createdAt: new Date().toISOString(),
+    paidAt: new Date().toISOString(),
+  });
+
+  return unlocked;
+}

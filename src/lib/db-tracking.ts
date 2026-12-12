@@ -192,7 +192,7 @@ export async function recordPayment(params: {
   user_id?: string | null;
   user_email?: string | null;
   template_id: string;
-  provider: "paddle" | "vip_code";
+  provider: "aba_payway" | "paddle" | "vip_code";
   transaction_id?: string | null;
   amount: number;
   currency?: string;

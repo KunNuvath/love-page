@@ -19,6 +19,7 @@ import {
 import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
+import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
   ALBUM_PAGE_COUNT,
   ALBUM_TEMPLATE_ID,
@@ -118,46 +119,16 @@ export default function ScrapbookAlbum({
     }
   }, [readOnly, initialData, initialEditToken, user]);
 
-  // Automatically confirm unlock when returning from Lemon Squeezy (?paid=1)
-  useEffect(() => {
-    if (readOnly || typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") !== "1") return;
-
-    let cancelled = false;
-    const verify = async () => {
-      showToast("Confirming your payment...");
-      for (let attempt = 0; attempt < 5; attempt++) {
-        if (cancelled) return;
-        const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({
-          data: { user: null },
-        }));
-        const latestUser = refreshed?.user || user;
-        if (hasTemplateAccess(latestUser, ALBUM_TEMPLATE_ID)) {
-          try {
-            localStorage.setItem(`lovepage_unlocked_${ALBUM_TEMPLATE_ID}`, "true");
-            if (latestUser?.id) {
-              localStorage.setItem(
-                `lovepage_unlocked_${ALBUM_TEMPLATE_ID}_${latestUser.id}`,
-                "true"
-              );
-            }
-          } catch {}
-          setIsUnlocked(true);
-          showToast("🎉 Album unlocked! Tap any photo slot or text to begin.");
-          window.history.replaceState({}, "", "/album");
-          return;
-        }
-        await new Promise((r) => setTimeout(r, 1500));
-      }
-      showToast("Payment received! Refresh in a moment if your unlock hasn't appeared yet.");
-    };
-
-    verify();
-    return () => {
-      cancelled = true;
-    };
-  }, [readOnly, user, showToast]);
+  // Verify unlock when returning from ABA PayWay checkout (?paid=1&tran_id=...)
+  useAbaPaymentReturn({
+    readOnly,
+    templateId: ALBUM_TEMPLATE_ID,
+    cleanPath: "/album",
+    user,
+    successMessage: "🎉 Album unlocked! Tap any photo slot or text to begin.",
+    onUnlocked: () => setIsUnlocked(true),
+    showToast,
+  });
 
   const persistDraft = useCallback(
     (next: AlbumData) => {

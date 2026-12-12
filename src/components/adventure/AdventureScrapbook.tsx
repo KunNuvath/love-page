@@ -19,6 +19,7 @@ import {
 import { supabase, uploadImage } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
+import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
   ADVENTURE_TEMPLATE_ID,
   createDefaultAdventure,
@@ -141,46 +142,16 @@ export default function AdventureScrapbook({
     setIsUnlocked(hasTemplateAccess(user, ADVENTURE_TEMPLATE_ID));
   }, [readOnly, user]);
 
-  // Automatically confirm unlock when returning from Lemon Squeezy (?paid=1)
-  useEffect(() => {
-    if (readOnly || typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") !== "1") return;
-
-    let cancelled = false;
-    const verifyAfterCheckout = async () => {
-      showToast("Confirming your payment...");
-      for (let attempt = 0; attempt < 5; attempt++) {
-        if (cancelled) return;
-        const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({
-          data: { user: null },
-        }));
-        const latestUser = refreshed?.user || user;
-        if (hasTemplateAccess(latestUser, ADVENTURE_TEMPLATE_ID)) {
-          try {
-            localStorage.setItem(`lovepage_unlocked_${ADVENTURE_TEMPLATE_ID}`, "true");
-            if (latestUser?.id) {
-              localStorage.setItem(
-                `lovepage_unlocked_${ADVENTURE_TEMPLATE_ID}_${latestUser.id}`,
-                "true"
-              );
-            }
-          } catch {}
-          setIsUnlocked(true);
-          showToast("🎉 Payment confirmed! Welcome to Our Little Adventure!");
-          window.history.replaceState({}, "", "/adventure");
-          return;
-        }
-        await new Promise((r) => setTimeout(r, 1500));
-      }
-      showToast("Payment received! Refresh in a moment if your unlock hasn't appeared yet.");
-    };
-
-    verifyAfterCheckout();
-    return () => {
-      cancelled = true;
-    };
-  }, [readOnly, user, showToast]);
+  // Verify unlock when returning from ABA PayWay checkout (?paid=1&tran_id=...)
+  useAbaPaymentReturn({
+    readOnly,
+    templateId: ADVENTURE_TEMPLATE_ID,
+    cleanPath: "/adventure",
+    user,
+    successMessage: "🎉 Payment confirmed! Welcome to Our Little Adventure!",
+    onUnlocked: () => setIsUnlocked(true),
+    showToast,
+  });
 
   const persistDraft = useCallback((next: AdventureScrapbookData) => {
     setData(next);

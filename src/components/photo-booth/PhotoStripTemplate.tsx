@@ -986,6 +986,117 @@ function MemoriesStripTemplate({
   );
 }
 
+/* ═══ 08 · Woven Polka-Dot Polaroids ═══ */
+function WovenPolaroidsTemplate({
+  template,
+  state,
+  editable = false,
+  onPhotoClick,
+}: TemplateProps) {
+  const pid = useId().replace(/:/g, "");
+  return (
+    <div className={`${s.tpl} ${s.wovenPolaroids}`}>
+      {/* Layer 1: Coarse Dark-Chocolate Woven Burlap + Kraft Corner Symbol */}
+      <svg className={s.wpBgBurlap} xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <pattern id={`wpBurlap-${pid}`} width="14" height="14" patternUnits="userSpaceOnUse">
+            <rect width="14" height="14" fill="#3c2012" />
+            <rect x="0" y="1" width="14" height="5" rx="1.2" fill="#4f2d1b" />
+            <rect x="0" y="1.4" width="14" height="1.4" fill="#5d3621" opacity="0.65" />
+            <rect x="0" y="5" width="14" height="1.1" fill="#2c150a" opacity="0.85" />
+            <rect x="0" y="8" width="14" height="4.8" rx="1.2" fill="#472716" />
+            <rect x="0" y="8.5" width="14" height="1.3" fill="#56321e" opacity="0.58" />
+            <rect x="0" y="12" width="14" height="1.1" fill="#2c150a" opacity="0.82" />
+            <rect x="1" y="0" width="5" height="7.2" rx="1.2" fill="#58331f" />
+            <rect x="1.5" y="0.4" width="1.4" height="6.2" fill="#683d26" opacity="0.6" />
+            <rect x="5" y="0" width="1.1" height="7" fill="#251108" opacity="0.85" />
+            <rect x="8" y="6.8" width="4.8" height="7.2" rx="1.2" fill="#522f1c" />
+            <rect x="8.5" y="7.2" width="1.3" height="6.2" fill="#633a24" opacity="0.58" />
+            <rect x="12" y="7" width="1.1" height="7" fill="#251108" opacity="0.82" />
+            <rect x="6" y="6" width="1.8" height="1.8" fill="#180a04" opacity="0.9" />
+            <rect x="12.6" y="12.6" width="1.4" height="1.4" fill="#180a04" opacity="0.85" />
+            <rect x="6" y="12.8" width="1.4" height="1.2" fill="#180a04" opacity="0.7" />
+            <rect x="12.8" y="6" width="1.2" height="1.4" fill="#180a04" opacity="0.7" />
+          </pattern>
+          <linearGradient id={`wpKraft-${pid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#d4bd9f" />
+            <stop offset="55%" stopColor="#ceb596" />
+            <stop offset="100%" stopColor="#bfa280" />
+          </linearGradient>
+          <symbol id={`wpCorner-${pid}`} viewBox="0 0 28 28">
+            <polygon points="0,0 28,0 0,28" fill={`url(#wpKraft-${pid})`} />
+            <line x1="27.2" y1="0.8" x2="0.8" y2="27.2" stroke="#8f7250" strokeWidth="1.1" opacity="0.72" />
+            <line x1="25.2" y1="0.6" x2="0.6" y2="25.2" stroke="#efe2cd" strokeWidth="0.85" opacity="0.65" />
+          </symbol>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#wpBurlap-${pid})`} />
+      </svg>
+
+      {/* Layer 2: Staggered Hand-Printed Cream Polka Dots */}
+      <svg
+        className={s.wpBgDots}
+        viewBox="0 0 420 746.67"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <path
+            id={`wpDot-${pid}`}
+            d="M 0,-12.2 C 3.4,-12.4 6.2,-10.9 8.8,-8.7 C 11.1,-6.3 12.4,-3.2 12.1,0.3 C 12.3,3.7 10.7,6.7 8.4,9.0 C 6.1,11.2 3.1,12.4 -0.4,12.1 C -3.8,12.3 -6.8,10.8 -9.1,8.5 C -11.3,6.1 -12.4,3.0 -12.1,-0.4 C -12.3,-3.8 -10.8,-6.8 -8.5,-9.1 C -6.1,-11.3 -3.2,-12.1 0,-12.2 Z"
+            fill="#ece4d6"
+          />
+          <pattern id={`wpPolka-${pid}`} width="105" height="124" patternUnits="userSpaceOnUse">
+            <use href={`#wpDot-${pid}`} x="26.25" y="31" />
+            <use href={`#wpDot-${pid}`} x="78.75" y="93" />
+          </pattern>
+        </defs>
+        <rect width="420" height="746.67" fill={`url(#wpPolka-${pid})`} />
+      </svg>
+
+      {/* Layer 3: Multiply Over-Weave Grid So Burlap Threads Run Through Every Dot */}
+      <svg className={s.wpBgOverweave} xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <pattern id={`wpOver-${pid}`} width="14" height="14" patternUnits="userSpaceOnUse">
+            <rect width="14" height="14" fill="#ffffff" />
+            <line x1="0" y1="6.5" x2="14" y2="6.5" stroke="#5b3d2e" strokeWidth="1.4" opacity="0.72" />
+            <line x1="6.5" y1="0" x2="6.5" y2="14" stroke="#5b3d2e" strokeWidth="1.35" opacity="0.68" />
+            <line x1="0" y1="13.4" x2="14" y2="13.4" stroke="#6c4b3a" strokeWidth="1.15" opacity="0.6" />
+            <line x1="13.4" y1="0" x2="13.4" y2="14" stroke="#6c4b3a" strokeWidth="1.15" opacity="0.6" />
+            <rect x="5.7" y="5.7" width="1.8" height="1.8" fill="#3a2013" opacity="0.62" />
+            <rect x="12.5" y="12.5" width="1.5" height="1.5" fill="#3a2013" opacity="0.55" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#wpOver-${pid})`} />
+      </svg>
+
+      {/* Centered 3-Polaroid Vertical Stack */}
+      <div className={s.wpStack}>
+        {state.photos.slice(0, template.photoCount).map((src, i) => (
+          <div key={i} className={s.wpPolaroid}>
+            <svg className={`${s.wpCorner} ${s.wpCornerTl}`} aria-hidden="true">
+              <use href={`#wpCorner-${pid}`} />
+            </svg>
+            <svg className={`${s.wpCorner} ${s.wpCornerTr}`} aria-hidden="true">
+              <use href={`#wpCorner-${pid}`} />
+            </svg>
+            <svg className={`${s.wpCorner} ${s.wpCornerBl}`} aria-hidden="true">
+              <use href={`#wpCorner-${pid}`} />
+            </svg>
+            <svg className={`${s.wpCorner} ${s.wpCornerBr}`} aria-hidden="true">
+              <use href={`#wpCorner-${pid}`} />
+            </svg>
+            <div className={s.wpPhotoWrap}>
+              <PhotoSlot src={src} index={i} editable={editable} onPhotoClick={onPhotoClick} />
+              <div className={s.wpScratches} aria-hidden="true" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   switch (props.template.id) {
     case "denim-lace":
@@ -1002,6 +1113,8 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       return <VintageStampTemplate {...props} />;
     case "memories-strip":
       return <MemoriesStripTemplate {...props} />;
+    case "woven-polaroids":
+      return <WovenPolaroidsTemplate {...props} />;
     default:
       return null;
   }

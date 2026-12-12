@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/christmas-booth",
     "/photo-booth/vintage-stamp",
     "/photo-booth/memories-strip",
+    "/photo-booth/woven-polaroids",
     "/terms",
     "/privacy",
     "/refund",

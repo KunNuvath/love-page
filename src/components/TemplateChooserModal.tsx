@@ -151,7 +151,7 @@ export default function TemplateChooserModal({
                 className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
               >
                 <Camera className="h-3 w-3 text-[#cf493e]" />
-                <span>Photo Booth (7)</span>
+                <span>Photo Booth (8)</span>
               </Link>
             </div>
 

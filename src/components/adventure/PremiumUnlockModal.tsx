@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Crown,
@@ -10,31 +10,25 @@ import {
   X,
   ShieldCheck,
   Loader2,
+  QrCode,
   CreditCard,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { supabase } from "@/src/lib/supabase";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
 import { markTemplateUnlockedCache } from "@/src/hooks/useTemplateAccess";
+import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import styles from "./adventure.module.css";
 
-declare global {
-  interface Window {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    Paddle?: any;
-    __lovepagePaddleToken?: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    __lovepagePaddleEventHandler?: (event: any) => void;
-  }
-}
+type PaymentOption = "" | "abapay_khqr" | "cards";
 
-interface PaddleCheckoutConfig {
-  clientToken: string;
+interface AbaCheckoutResponse {
+  actionUrl: string;
+  fields: Record<string, string>;
+  tranId: string;
+  amount: string;
+  currency: string;
   environment: "sandbox" | "production";
-  priceId: string;
-  customerEmail?: string;
-  customData?: Record<string, string>;
-  successUrl?: string;
 }
 
 interface PremiumUnlockModalProps {
@@ -47,53 +41,22 @@ interface PremiumUnlockModalProps {
   bullets?: string[];
 }
 
-function ensurePaddleJs(): Promise<void> {
-  if (typeof window !== "undefined" && window.Paddle) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://cdn.paddle.com/paddle/v2/paddle.js"]'
-    );
-    if (existing) {
-      if (window.Paddle) {
-        resolve();
-        return;
-      }
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener(
-        "error",
-        () => reject(new Error("Failed to load Paddle.js")),
-        { once: true }
-      );
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load Paddle.js"));
-    document.head.appendChild(script);
-  });
-}
+function submitPostForm(actionUrl: string, fields: Record<string, string>) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = actionUrl;
+  form.style.display = "none";
 
-async function fetchPaddleCheckoutConfig(
-  templateId: string,
-  accessToken: string
-): Promise<PaddleCheckoutConfig> {
-  const res = await fetch("/api/payments/paddle/checkout", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ templateId }),
-  });
-  const cfg = await res.json().catch(() => ({}));
-  if (!res.ok || !cfg.clientToken || !cfg.priceId) {
-    throw new Error(cfg.error || "Could not start Paddle checkout right now.");
+  for (const [key, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = key;
+    input.value = value;
+    form.appendChild(input);
   }
-  return cfg as PaddleCheckoutConfig;
+
+  document.body.appendChild(form);
+  form.submit();
 }
 
 export default function PremiumUnlockModal({
@@ -111,77 +74,53 @@ export default function PremiumUnlockModal({
 }: PremiumUnlockModalProps) {
   const queryClient = useQueryClient();
   const { user, session, openAuthModal } = useAuth();
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>("abapay_khqr");
   const [showCodeBox, setShowCodeBox] = useState(false);
   const [passCode, setPassCode] = useState("");
-  const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Preload Paddle.js script in background as soon as modal opens
-  useEffect(() => {
-    if (!isOpen) return;
-    ensurePaddleJs().catch(() => {});
-  }, [isOpen]);
-
-  // Prefetch & cache Paddle checkout config via TanStack Query so clicking "Pay" opens in ~0ms
-  const { data: prefetchedConfig } = useQuery({
-    queryKey: ["paddle-checkout", templateId, user?.id ?? "guest"],
-    queryFn: async () => {
+  // Start ABA PayWay Hosted Checkout via TanStack useMutation
+  const checkoutMutation = useMutation({
+    mutationFn: async (selectedOption: PaymentOption): Promise<AbaCheckoutResponse> => {
       let token = session?.access_token;
       if (!token) {
         const { data } = await supabase.auth.getSession();
         token = data.session?.access_token;
       }
-      if (!token) throw new Error("Not signed in");
-      const cfg = await fetchPaddleCheckoutConfig(templateId, token);
-      await ensurePaddleJs().catch(() => {});
-      if (typeof window !== "undefined" && window.Paddle && window.__lovepagePaddleToken !== cfg.clientToken) {
-        if (cfg.environment === "sandbox") {
-          window.Paddle.Environment.set("sandbox");
-        }
-        window.Paddle.Initialize({
-          token: cfg.clientToken,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          eventCallback: (event: any) => {
-            window.__lovepagePaddleEventHandler?.(event);
-          },
-        });
-        window.__lovepagePaddleToken = cfg.clientToken;
+      if (!token) {
+        throw new Error("Please sign in first so we know which account to unlock.");
       }
-      return cfg;
-    },
-    enabled: isOpen && Boolean(user?.id),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
 
-  // Verify completed Paddle transaction via TanStack useMutation
-  const verifyPaymentMutation = useMutation({
-    mutationFn: async ({
-      transactionId,
-      token,
-    }: {
-      transactionId?: string;
-      token: string;
-    }) => {
-      if (transactionId) {
-        await fetch("/api/payments/paddle/verify", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            transactionId,
-            templateId,
-          }),
-        });
+      const res = await fetch("/api/payments/aba-payway/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          templateId,
+          paymentOption: selectedOption,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.actionUrl || !data.fields) {
+        throw new Error(
+          data.error || "Could not connect to ABA PayWay right now. Please try again."
+        );
       }
-      markTemplateUnlockedCache(queryClient, templateId, user?.id);
-      await supabase.auth.refreshSession().catch(() => {});
+      return data as AbaCheckoutResponse;
     },
-    onSuccess: () => {
-      toast.success(`"${templateTitle}" unlocked! Enjoy lifetime access.`);
-      onUnlocked();
+    onSuccess: (data) => {
+      // Redirect securely via POST form to ABA PayWay Hosted Checkout
+      submitPostForm(data.actionUrl, data.fields);
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Could not start ABA PayWay checkout right now."
+      );
     },
   });
 
@@ -216,116 +155,11 @@ export default function PremiumUnlockModal({
       onUnlocked();
     },
     onError: (err) => {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Could not verify code."
-      );
+      setErrorMsg(err instanceof Error ? err.message : "Could not verify code.");
     },
   });
 
   if (!isOpen) return null;
-
-  const startPaddleCheckout = async (accessToken?: string) => {
-    setIsOpeningCheckout(true);
-    setErrorMsg(null);
-    try {
-      let token = accessToken || session?.access_token;
-      if (!token) {
-        const { data } = await supabase.auth.getSession();
-        token = data.session?.access_token;
-      }
-      if (!token) {
-        setErrorMsg("Please sign in first so we know which account to unlock.");
-        setIsOpeningCheckout(false);
-        return;
-      }
-
-      const cfg: PaddleCheckoutConfig | undefined =
-        prefetchedConfig ??
-        (await queryClient.fetchQuery<PaddleCheckoutConfig>({
-          queryKey: ["paddle-checkout", templateId, user?.id ?? "authed"],
-          queryFn: () => fetchPaddleCheckoutConfig(templateId, token!),
-          staleTime: 5 * 60 * 1000,
-        }));
-
-      if (!cfg?.clientToken || !cfg?.priceId) {
-        setErrorMsg("Could not start Paddle checkout right now.");
-        setIsOpeningCheckout(false);
-        return;
-      }
-
-      await ensurePaddleJs();
-      if (!window.Paddle) {
-        setErrorMsg("Paddle checkout failed to initialize.");
-        setIsOpeningCheckout(false);
-        return;
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      window.__lovepagePaddleEventHandler = async (event: any) => {
-        if (event?.name === "checkout.error") {
-          const code = event?.data?.error?.code || event?.code || "";
-          const detail =
-            event?.data?.error?.detail ||
-            event?.detail ||
-            "Paddle checkout encountered an error.";
-          try {
-            window.Paddle?.Checkout?.close?.();
-          } catch {}
-          if (
-            String(code).includes("transaction_checkout_not_enabled") ||
-            String(detail).includes("transaction_checkout_not_enabled")
-          ) {
-            setErrorMsg(
-              "Live Paddle Checkout is awaiting domain approval in your Paddle Dashboard (Checkout → Website approval → lovepage.site). You can use a VIP / Gift Code below in the meantime!"
-            );
-            setShowCodeBox(true);
-          } else {
-            setErrorMsg(detail);
-          }
-          return;
-        }
-
-        if (event?.name === "checkout.completed") {
-          const txnId = event?.data?.transaction_id;
-          verifyPaymentMutation.mutate({ transactionId: txnId, token: token! });
-        }
-      };
-
-      if (window.__lovepagePaddleToken !== cfg.clientToken) {
-        if (cfg.environment === "sandbox") {
-          window.Paddle.Environment.set("sandbox");
-        }
-        window.Paddle.Initialize({
-          token: cfg.clientToken,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          eventCallback: (event: any) => {
-            window.__lovepagePaddleEventHandler?.(event);
-          },
-        });
-        window.__lovepagePaddleToken = cfg.clientToken;
-      }
-
-      setIsOpeningCheckout(false);
-
-      window.Paddle.Checkout.open({
-        settings: {
-          displayMode: "overlay",
-          theme: "light",
-          locale: "en",
-        },
-        items: [{ priceId: cfg.priceId, quantity: 1 }],
-        customer: cfg.customerEmail ? { email: cfg.customerEmail } : undefined,
-        customData: cfg.customData,
-      });
-    } catch (err: unknown) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Could not connect to Paddle. Please try again."
-      );
-      setIsOpeningCheckout(false);
-    }
-  };
 
   const handlePayClick = () => {
     setErrorMsg(null);
@@ -334,11 +168,11 @@ export default function PremiumUnlockModal({
         title: "Sign In Before Checkout",
         subtitle:
           "Sign in so your unlocked template is permanently linked to your account.",
-        onSuccess: () => startPaddleCheckout(),
+        onSuccess: () => checkoutMutation.mutate(paymentOption),
       });
       return;
     }
-    startPaddleCheckout();
+    checkoutMutation.mutate(paymentOption);
   };
 
   const handleRedeemCode = (e: React.FormEvent) => {
@@ -351,10 +185,7 @@ export default function PremiumUnlockModal({
     redeemCodeMutation.mutate(passCode);
   };
 
-  const isProcessing =
-    isOpeningCheckout ||
-    redeemCodeMutation.isPending ||
-    verifyPaymentMutation.isPending;
+  const isProcessing = checkoutMutation.isPending || redeemCodeMutation.isPending;
 
   return (
     <div
@@ -392,7 +223,7 @@ export default function PremiumUnlockModal({
         </div>
 
         {/* Summary Card */}
-        <div className="p-4 rounded-xl bg-[#d3b088]/35 border-2 border-[#1d2742] mb-5 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-[#d3b088]/35 border-2 border-[#1d2742] mb-4 flex items-center justify-between gap-3">
           <ul className="text-xs text-[#1d2742] space-y-1.5">
             {bullets.map((b, i) => (
               <li key={i} className="flex items-center gap-1.5">
@@ -407,39 +238,83 @@ export default function PremiumUnlockModal({
           </div>
         </div>
 
+        {/* ABA PayWay Method Selector */}
+        <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup" aria-label="Payment method">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={paymentOption === "abapay_khqr"}
+            onClick={() => {
+              setPaymentOption("abapay_khqr");
+              setErrorMsg(null);
+            }}
+            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
+              paymentOption === "abapay_khqr"
+                ? "bg-[#005f87] text-white border-[#1d2742] shadow-[3px_3px_0_#1d2742]"
+                : "bg-white/80 text-[#1d2742] border-[#1d2742]/30 hover:border-[#1d2742]"
+            }`}
+          >
+            <QrCode className="h-4 w-4 shrink-0" />
+            <span>ABA KHQR / App</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={paymentOption === "cards"}
+            onClick={() => {
+              setPaymentOption("cards");
+              setErrorMsg(null);
+            }}
+            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
+              paymentOption === "cards"
+                ? "bg-[#005f87] text-white border-[#1d2742] shadow-[3px_3px_0_#1d2742]"
+                : "bg-white/80 text-[#1d2742] border-[#1d2742]/30 hover:border-[#1d2742]"
+            }`}
+          >
+            <CreditCard className="h-4 w-4 shrink-0" />
+            <span>Visa / Mastercard</span>
+          </button>
+        </div>
+
         {errorMsg && (
           <div className="mb-4 p-3 rounded-xl bg-[#e5533d]/15 border-2 border-[#e5533d] text-[#1d2742] text-xs font-bold text-center">
             {errorMsg}
           </div>
         )}
 
-        {/* Primary Paddle Overlay Checkout CTA */}
+        {/* Primary ABA PayWay Checkout CTA */}
         <button
           type="button"
           disabled={isProcessing}
           onClick={handlePayClick}
-          className="w-full py-3.5 px-4 rounded-xl bg-[#e5533d] hover:bg-[#cc442f] text-[#fbf6ea] font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60"
+          className="w-full py-3.5 px-4 rounded-xl bg-[#005f87] hover:bg-[#004c6d] text-white font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60"
         >
-          {isOpeningCheckout || verifyPaymentMutation.isPending ? (
+          {checkoutMutation.isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>
-                {verifyPaymentMutation.isPending
-                  ? "Activating Template..."
-                  : "Opening Secure Checkout..."}
-              </span>
+              <span>Redirecting to ABA PayWay...</span>
             </>
           ) : (
             <>
-              <CreditCard className="h-4 w-4" />
-              <span>Pay {price} • Visa / Mastercard / PayPal</span>
+              {paymentOption === "abapay_khqr" ? (
+                <QrCode className="h-4 w-4" />
+              ) : (
+                <CreditCard className="h-4 w-4" />
+              )}
+              <span>
+                Pay {price} with{" "}
+                {paymentOption === "abapay_khqr" ? "ABA KHQR" : "Card via ABA PayWay"}
+              </span>
             </>
           )}
         </button>
 
-        <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#1d2742]/75">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#1d2742]" />
-          <span>Secured by Paddle • Apple Pay, Cards &amp; PayPal Worldwide</span>
+        <div className="mt-3 flex flex-col items-center gap-2">
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#1d2742]/75">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#005f87]" />
+            <span>Secured by ABA PayWay</span>
+          </div>
+          <PaymentAcceptanceBadges compact />
         </div>
 
         {/* Optional VIP / Gift Code Drawer */}

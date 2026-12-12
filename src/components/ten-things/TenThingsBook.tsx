@@ -19,6 +19,7 @@ import {
 import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
+import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
   TEN_THINGS_TEMPLATE_ID,
   TEN_THINGS_PHOTO_COUNT,
@@ -105,45 +106,16 @@ export default function TenThingsBook({
     }
   }, [readOnly, initialData, initialEditToken, user]);
 
-  // Verify unlock when returning from Paddle checkout (?paid=1)
-  useEffect(() => {
-    if (readOnly || typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") !== "1") return;
-
-    let cancelled = false;
-    const verify = async () => {
-      showToast("Confirming your payment...");
-      for (let attempt = 0; attempt < 5; attempt++) {
-        if (cancelled) return;
-        const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({
-          data: { user: null },
-        }));
-        const latestUser = refreshed?.user || user;
-        if (hasTemplateAccess(latestUser, TEN_THINGS_TEMPLATE_ID)) {
-          try {
-            localStorage.setItem(`lovepage_unlocked_${TEN_THINGS_TEMPLATE_ID}`, "true");
-            if (latestUser?.id) {
-              localStorage.setItem(
-                `lovepage_unlocked_${TEN_THINGS_TEMPLATE_ID}_${latestUser.id}`,
-                "true"
-              );
-            }
-          } catch {}
-          setIsUnlocked(true);
-          showToast("🎉 10 Things I Love About You unlocked! Tap any photo or text to customize.");
-          window.history.replaceState({}, "", "/ten-things");
-          return;
-        }
-        await new Promise((r) => setTimeout(r, 1500));
-      }
-      showToast("Payment received! Refresh in a moment if your unlock hasn't appeared yet.");
-    };
-    verify();
-    return () => {
-      cancelled = true;
-    };
-  }, [readOnly, user, showToast]);
+  // Verify unlock when returning from ABA PayWay checkout (?paid=1&tran_id=...)
+  useAbaPaymentReturn({
+    readOnly,
+    templateId: TEN_THINGS_TEMPLATE_ID,
+    cleanPath: "/ten-things",
+    user,
+    successMessage: "🎉 10 Things I Love About You unlocked! Tap any photo or text to customize.",
+    onUnlocked: () => setIsUnlocked(true),
+    showToast,
+  });
 
   const goTo = useCallback((target: number) => {
     setCur((prev) => {
