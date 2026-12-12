@@ -55,23 +55,71 @@ function drawCover(
   ctx.restore();
 }
 
-function getCssFont(varName: string, fallback: string): string {
-  if (typeof window === "undefined") return fallback;
-  const el = document.querySelector(`[class*="${varName.replace("--font-", "")}"]`) || document.body;
-  const val = getComputedStyle(el).getPropertyValue(varName).trim();
-  if (val) return `${val}, ${fallback}`;
-  // Also inspect any wrapper carrying the next/font variable class
-  const styled = document.querySelector<HTMLElement>("[style], div");
-  const rootVal = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-  return rootVal || (styled ? getComputedStyle(styled).getPropertyValue(varName).trim() : "") || fallback;
-}
-
 function resolveLoadedFontFamily(cssVar: string, fallback: string, scopeEl?: HTMLElement | null): string {
   if (typeof window === "undefined") return fallback;
-  const target = scopeEl || document.body;
-  const direct = getComputedStyle(target).getPropertyValue(cssVar).trim();
-  if (direct) return `${direct}, ${fallback}`;
-  return getCssFont(cssVar, fallback);
+  const candidates: (Element | null)[] = [
+    scopeEl ?? null,
+    document.documentElement,
+    document.body,
+  ];
+  for (const el of candidates) {
+    if (!el) continue;
+    const val = getComputedStyle(el).getPropertyValue(cssVar).trim();
+    if (val) return `${val}, ${fallback}`;
+  }
+  return fallback;
+}
+
+async function ensureFontsLoaded(specs: string[]) {
+  if (typeof document === "undefined" || !("fonts" in document)) return;
+  await Promise.allSettled(specs.map((spec) => document.fonts.load(spec)));
+  await document.fonts.ready.catch(() => {});
+}
+
+function setCanvasLetterSpacing(ctx: CanvasRenderingContext2D, spacingPx: number) {
+  const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+  if ("letterSpacing" in c) {
+    c.letterSpacing = `${spacingPx}px`;
+  }
+}
+
+function wrapTextLines(ctx: CanvasRenderingContext2D, text: string, maxWidth?: number): string[] {
+  const normalized = text.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  if (!normalized) return [];
+  const paragraphs = normalized.split("\n");
+  const lines: string[] = [];
+
+  for (const para of paragraphs) {
+    if (!maxWidth || !para) {
+      lines.push(para);
+      continue;
+    }
+    const words = para.split(" ");
+    let current = "";
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else if (current) {
+        lines.push(current);
+        current = word;
+      } else {
+        // Single word wider than maxWidth: break cleanly by character
+        let slice = "";
+        for (const ch of word) {
+          if (ctx.measureText(slice + ch).width > maxWidth && slice) {
+            lines.push(slice);
+            slice = ch;
+          } else {
+            slice += ch;
+          }
+        }
+        current = slice;
+      }
+    }
+    lines.push(current);
+  }
+  return lines;
 }
 
 function drawMultilineText(
@@ -81,34 +129,21 @@ function drawMultilineText(
   y: number,
   lineHeight: number,
   align: CanvasTextAlign = "left",
-  maxWidth?: number
+  maxWidth?: number,
+  anchor: "top" | "bottom" | "middle" = "top"
 ) {
+  const lines = wrapTextLines(ctx, text, maxWidth);
+  if (lines.length === 0) return;
+
+  const totalH = lines.length * lineHeight;
+  let startY = y;
+  if (anchor === "bottom") startY = y - totalH;
+  else if (anchor === "middle") startY = y - totalH / 2;
+
   ctx.textAlign = align;
-  ctx.textBaseline = "top";
-  const paragraphs = text.split(/\r?\n/);
-  const lines: string[] = [];
-
-  for (const para of paragraphs) {
-    if (!maxWidth) {
-      lines.push(para);
-      continue;
-    }
-    const words = para.split(" ");
-    let current = "";
-    for (const word of words) {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = test;
-      }
-    }
-    lines.push(current);
-  }
-
+  ctx.textBaseline = "middle";
   lines.forEach((line, i) => {
-    ctx.fillText(line, x, y + i * lineHeight);
+    ctx.fillText(line, x, startY + (i + 0.5) * lineHeight);
   });
 }
 
@@ -230,6 +265,27 @@ export async function renderPhotoStripToBlob(
   const serifFont = resolveLoadedFontFamily("--font-pb-serif", "Georgia, serif", scopeEl);
   const brushFont = resolveLoadedFontFamily("--font-pb-brush", "cursive", scopeEl);
   const sansFont = resolveLoadedFontFamily("--font-pb-sans", "system-ui, sans-serif", scopeEl);
+  const jakartaFont = resolveLoadedFontFamily("--font-sans", sansFont, scopeEl);
+  const scriptFont = resolveLoadedFontFamily("--font-pb-script", "cursive", scopeEl);
+  const frauncesFont = resolveLoadedFontFamily("--font-pb-fraunces", "Georgia, serif", scopeEl);
+  const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
+
+  // Explicitly ensure the exact font weights for this template are loaded before Canvas draw
+  const fontSpecsByTemplate: Record<string, string[]> = {
+    "denim-lace": [`400 11.5px ${serifFont}`],
+    "burgundy-leather": [`400 27px ${brushFont}`],
+    "espresso-dots": [],
+    "maroon-birthday": [`400 12px ${sansFont}`, `400 21px ${brushFont}`],
+    "christmas-booth": [`400 15px ${jakartaFont}`, `400 11.5px ${jakartaFont}`],
+    "vintage-stamp": [`600 20px ${jakartaFont}`, `400 68px ${scriptFont}`],
+    "memories-strip": [
+      `900 18px ${frauncesFont}`,
+      `500 12px ${jakartaFont}`,
+      `700 14px ${jakartaFont}`,
+      `500 6px ${monoFont}`,
+    ],
+  };
+  await ensureFontsLoaded(fontSpecsByTemplate[template.id] ?? []);
 
   if (template.id === "denim-lace") {
     // Denim radial background
@@ -312,14 +368,15 @@ export async function renderPhotoStripToBlob(
     drawCrochetStar(ctx, 214, 308, 88, 12);
     drawCrochetStar(ctx, 58, 438, 52, -22);
 
-    // Caption
+    // Caption (matches CSS: bottom: 44px; right: 46px; width: 116px; line-height: 1.45)
     ctx.save();
     ctx.fillStyle = "#f7f9fc";
     ctx.font = `400 11.5px ${serifFont}`;
+    setCanvasLetterSpacing(ctx, 0.12);
     ctx.shadowColor = "rgba(10, 22, 48, 0.35)";
     ctx.shadowBlur = 3;
     ctx.shadowOffsetY = 1;
-    drawMultilineText(ctx, state.texts.caption || "", W - 46 - 116, H - 108, 16.5, "left", 116);
+    drawMultilineText(ctx, state.texts.caption ?? "", W - 46 - 116, H - 44, 16.675, "left", 116, "bottom");
     ctx.restore();
   } else if (template.id === "burgundy-leather") {
     const bg = ctx.createRadialGradient(W * 0.48, H * 0.45, 20, W * 0.48, H * 0.45, H * 0.72);
@@ -385,17 +442,16 @@ export async function renderPhotoStripToBlob(
       });
     }
 
-    // Calligraphy caption
+    // Calligraphy caption (matches CSS: bottom: 40px; left: 38px; transform-origin: bottom left; rotate(-6deg))
     ctx.save();
-    const linesCount = (state.texts.caption || "").split(/\r?\n/).length;
-    ctx.translate(38, H - 40 - linesCount * 24);
+    ctx.translate(38, H - 40);
     ctx.rotate((-6 * Math.PI) / 180);
     ctx.fillStyle = "#f6eff0";
     ctx.font = `400 27px ${brushFont}`;
     ctx.shadowColor = "rgba(24, 3, 5, 0.4)";
     ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 2;
-    drawMultilineText(ctx, state.texts.caption || "", 0, 0, 25, "left");
+    drawMultilineText(ctx, state.texts.caption ?? "", 0, 0, 24.84, "left", undefined, "bottom");
     ctx.restore();
   } else if (template.id === "espresso-dots") {
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, H * 0.72);
@@ -443,11 +499,12 @@ export async function renderPhotoStripToBlob(
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Top-left stacked date
+    // Top-left stacked date (matches CSS: top: 38px; left: 38px; line-height: 1.35; letter-spacing: 0.05em)
     ctx.save();
     ctx.fillStyle = "#f4ecec";
     ctx.font = `400 12px ${sansFont}`;
-    drawMultilineText(ctx, state.texts.date || "", 38, 38, 16, "left");
+    setCanvasLetterSpacing(ctx, 0.6);
+    drawMultilineText(ctx, state.texts.date ?? "", 38, 38, 16.2, "left", undefined, "top");
     ctx.restore();
 
     // Centered 2x4 off-white strip
@@ -486,11 +543,20 @@ export async function renderPhotoStripToBlob(
       );
     }
 
-    // Script footer caption
+    // Script footer caption (matches CSS: bottom: 10px; left: 6px; right: 6px; text-align: center; line-height: 0.88)
     ctx.save();
     ctx.fillStyle = "#1f1f1f";
     ctx.font = `400 21px ${brushFont}`;
-    drawMultilineText(ctx, state.texts.caption || "", W / 2, sy + stripH - footerH + 10, 19, "center");
+    drawMultilineText(
+      ctx,
+      state.texts.caption ?? "",
+      W / 2,
+      sy + stripH - 10,
+      18.48,
+      "center",
+      stripW - 12,
+      "bottom"
+    );
     ctx.restore();
 
     // Birthday cake illustration
@@ -555,16 +621,18 @@ export async function renderPhotoStripToBlob(
     </svg>`;
     await drawSvgMarkup(ctx, heartsSvg, 0, 0, W, H);
 
-    // Header brand & date
+    // Header brand & date (matches CSS: height 49px, align-items: flex-end, padding-bottom: 10px => bottom y = 39)
     ctx.save();
     ctx.fillStyle = "#e7ede4";
     ctx.shadowColor = "rgba(8, 20, 11, 0.55)";
     ctx.shadowBlur = 2;
     ctx.shadowOffsetY = 1;
-    ctx.font = `400 15px ${sansFont}`;
-    drawMultilineText(ctx, state.texts.brand || "Merry Christmas", 21, 24, 16, "left");
-    ctx.font = `400 11.5px ${sansFont}`;
-    drawMultilineText(ctx, state.texts.date || "2025.12.23", W - 21, 27, 14, "right");
+    ctx.font = `400 15px ${jakartaFont}`;
+    setCanvasLetterSpacing(ctx, 0.22);
+    drawMultilineText(ctx, state.texts.brand ?? "Merry Christmas", 21, 39, 15, "left", undefined, "bottom");
+    ctx.font = `400 11.5px ${jakartaFont}`;
+    setCanvasLetterSpacing(ctx, 0.46);
+    drawMultilineText(ctx, state.texts.date ?? "2025.12.23", W - 21, 39, 11.5, "right", undefined, "bottom");
     ctx.restore();
 
     // 2x3 Photo Grid
@@ -643,8 +711,6 @@ export async function renderPhotoStripToBlob(
     const merryH = (merryW * 128) / 280;
     await drawSvgMarkup(ctx, merrySvg, (W - merryW) / 2, H - 14 - merryH, merryW, merryH);
   } else if (template.id === "vintage-stamp") {
-    const scriptFont = resolveLoadedFontFamily("--font-pb-script", "cursive", scopeEl);
-
     // 1. Aged kraft cardboard base
     const baseGrad = ctx.createLinearGradient(0, 0, W * 0.25, H);
     baseGrad.addColorStop(0, "#977f5f");
@@ -749,7 +815,7 @@ export async function renderPhotoStripToBlob(
     await drawSvgMarkup(ctx, bowSvg, -bowW / 2, -bowH / 2, bowW, bowH);
     ctx.restore();
 
-    // 5. Vertical "Happy birthday" typography
+    // 5. Vertical "Happy birthday" typography (matches CSS flex column centered at 52, 321, rotated -90deg)
     ctx.save();
     ctx.translate(52, 321);
     ctx.rotate(-Math.PI / 2);
@@ -759,10 +825,12 @@ export async function renderPhotoStripToBlob(
     ctx.shadowOffsetY = 1;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `600 20px ${sansFont}`;
-    ctx.fillText(state.texts.happy || "Happy", 0, -24);
+    ctx.font = `600 20px ${jakartaFont}`;
+    setCanvasLetterSpacing(ctx, 0.4);
+    ctx.fillText(state.texts.happy ?? "Happy", 0, -27);
     ctx.font = `400 68px ${scriptFont}`;
-    ctx.fillText(state.texts.birthday || "birthday", 0, 14);
+    setCanvasLetterSpacing(ctx, 0.68);
+    ctx.fillText(state.texts.birthday ?? "birthday", 0, 8);
     ctx.restore();
 
     // 6. Vintage floral 4-hole button
@@ -805,9 +873,6 @@ export async function renderPhotoStripToBlob(
     const gH = (gW * 56) / 280;
     await drawSvgMarkup(ctx, garlandSvg, (W - gW) / 2, H - 20 - gH, gW, gH);
   } else if (template.id === "memories-strip") {
-    const frauncesFont = resolveLoadedFontFamily("--font-pb-fraunces", "Georgia, serif", scopeEl);
-    const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
-
     // 1. Background07.jpg cover + subtle darkroom vignette
     const bgImg = await loadImage("/Background07.jpg");
     if (bgImg) {
@@ -908,34 +973,55 @@ export async function renderPhotoStripToBlob(
     await drawSvgMarkup(ctx, cloverSvg, -12, -12, 24, 24);
     ctx.restore();
 
-    // 6. Top-Left Retro Pink Stacked Headline
+    // 6. Top-Left Retro Pink Stacked Headline (matches CSS: top: 35px; left: 22px; width: 92px; line-height: 0.96)
     ctx.save();
     ctx.fillStyle = "#f3d6ea";
     ctx.font = `900 18px ${frauncesFont}`;
+    setCanvasLetterSpacing(ctx, -0.36);
     ctx.shadowColor = "rgba(22, 13, 16, 0.9)";
     ctx.shadowOffsetX = 2;
     ctx.shadowOffsetY = 3;
-    drawMultilineText(ctx, state.texts.headline || "You look\nlike the\nrest of\nmy life", 68, 35, 17.5, "center");
+    drawMultilineText(
+      ctx,
+      state.texts.headline ?? "You look\nlike the\nrest of\nmy life",
+      68,
+      35,
+      17.28,
+      "center",
+      92,
+      "top"
+    );
     ctx.restore();
 
-    // 7. Alternating Frame Numbers (01..04)
+    // 7. Alternating Frame Numbers (01..04) (matches CSS: Plus Jakarta Sans 12px 500)
     ctx.save();
     ctx.fillStyle = "#f3eee0";
-    ctx.font = `500 12px ${sansFont}`;
-    drawMultilineText(ctx, state.texts.num1 || "01", 250, 193, 14, "left");
-    drawMultilineText(ctx, state.texts.num2 || "02", W - 250, 306, 14, "right");
-    drawMultilineText(ctx, state.texts.num3 || "03", 250, 420, 14, "left");
-    drawMultilineText(ctx, state.texts.num4 || "04", W - 250, 532, 14, "right");
+    ctx.font = `500 12px ${jakartaFont}`;
+    setCanvasLetterSpacing(ctx, 0.48);
+    drawMultilineText(ctx, state.texts.num1 ?? "01", 250, 193, 12, "left", undefined, "top");
+    drawMultilineText(ctx, state.texts.num2 ?? "02", W - 250, 306, 12, "right", undefined, "top");
+    drawMultilineText(ctx, state.texts.num3 ?? "03", 250, 420, 12, "left", undefined, "top");
+    drawMultilineText(ctx, state.texts.num4 ?? "04", W - 250, 532, 12, "right", undefined, "top");
     ctx.restore();
 
-    // 8. Bottom Footer Title
+    // 8. Bottom Footer Title (matches CSS: bottom: 33px; Plus Jakarta Sans 14px 700)
     ctx.save();
     ctx.fillStyle = "#dec4dc";
-    ctx.font = `700 14px ${sansFont}`;
+    ctx.font = `700 14px ${jakartaFont}`;
+    setCanvasLetterSpacing(ctx, 0.14);
     ctx.shadowColor = "rgba(10, 6, 7, 0.45)";
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
-    drawMultilineText(ctx, state.texts.footer || "Memories Photobooth Strips", W / 2, H - 47, 16, "center");
+    drawMultilineText(
+      ctx,
+      state.texts.footer ?? "Memories Photobooth Strips",
+      W / 2,
+      H - 33,
+      18,
+      "center",
+      undefined,
+      "bottom"
+    );
     ctx.restore();
   }
 

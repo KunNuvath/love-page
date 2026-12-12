@@ -125,7 +125,8 @@ function EditableText({
       role="textbox"
       aria-label={label}
       aria-multiline
-      onBlur={(e) => onChange?.(e.currentTarget.innerText.slice(0, 220))}
+      onInput={(e) => onChange?.(e.currentTarget.innerText.replace(/\r\n/g, "\n").slice(0, 220))}
+      onBlur={(e) => onChange?.(e.currentTarget.innerText.replace(/\r\n/g, "\n").slice(0, 220))}
     />
   );
 }

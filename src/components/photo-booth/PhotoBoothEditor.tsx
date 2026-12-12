@@ -238,6 +238,9 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
 
   // Option 1: Instant 3x PNG Download (always photo-only, even if a song is attached)
   const handleDownloadPng = async () => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setIsDownloading(true);
     try {
       await downloadPhotoStripPng(template, state, rootRef.current);
