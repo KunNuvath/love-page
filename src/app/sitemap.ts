@@ -21,6 +21,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/espresso-dots",
     "/photo-booth/maroon-birthday",
     "/photo-booth/christmas-booth",
+    "/photo-booth/vintage-stamp",
+    "/photo-booth/memories-strip",
     "/terms",
     "/privacy",
     "/refund",

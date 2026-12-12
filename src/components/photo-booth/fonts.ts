@@ -1,4 +1,32 @@
-import { Alex_Brush, Inter, Mrs_Saint_Delafield, Playfair_Display } from "next/font/google";
+import {
+  Alex_Brush,
+  Fraunces,
+  IBM_Plex_Mono,
+  Inter,
+  Mrs_Saint_Delafield,
+  Playfair_Display,
+  Sacramento,
+} from "next/font/google";
+
+export const frauncesPb = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-pb-fraunces",
+  display: "swap",
+});
+
+export const ibmPlexMonoPb = IBM_Plex_Mono({
+  weight: ["400", "500"],
+  subsets: ["latin"],
+  variable: "--font-pb-mono",
+  display: "swap",
+});
+
+export const sacramento = Sacramento({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-pb-script",
+  display: "swap",
+});
 
 export const alexBrush = Alex_Brush({
   weight: "400",
@@ -27,4 +55,4 @@ export const interPb = Inter({
   display: "swap",
 });
 
-export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable}`;
+export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable}`;

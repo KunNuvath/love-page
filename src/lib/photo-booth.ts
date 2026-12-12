@@ -3,7 +3,9 @@ export type PhotoBoothTemplateId =
   | "burgundy-leather"
   | "espresso-dots"
   | "maroon-birthday"
-  | "christmas-booth";
+  | "christmas-booth"
+  | "vintage-stamp"
+  | "memories-strip";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -59,7 +61,7 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     id: "burgundy-leather",
     vol: "02",
     name: "Burgundy Leather",
-    tagline: "Black & white strip on pebbled wine leather with a floral lace ribbon.",
+    tagline: "Classic 4-photo strip on pebbled wine leather with a floral lace ribbon.",
     ratio: "4:5",
     width: 400,
     height: 500,
@@ -140,6 +142,51 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "date", label: "Date", defaultValue: "2025.12.23" },
     ],
     cardBg: "#15301c",
+  },
+  {
+    id: "vintage-stamp",
+    vol: "06",
+    name: "Vintage Stamp Birthday",
+    tagline: "Aged kraft card with 3 burgundy postage stamps, satin bow, floral button & script birthday title.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 3,
+    defaultPhotos: [
+      u("photo-1502086223501-7ea6ecd79368", 500),
+      u("photo-1516627145497-ae6968895b74", 500),
+      u("photo-1511895426328-dc8714191300", 500),
+    ],
+    textFields: [
+      { key: "happy", label: "Top word", defaultValue: "Happy" },
+      { key: "birthday", label: "Script word", defaultValue: "birthday" },
+    ],
+    cardBg: "#6e5a40",
+  },
+  {
+    id: "memories-strip",
+    vol: "07",
+    name: "Memories Film Strip",
+    tagline: "Darkroom film negative strip with 4 photo frames, clover cutouts, retro pink headline & frame numbers.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1518199266791-5375a83190b7", 500),
+      u("photo-1490750967868-88aa4486c946", 500),
+      u("photo-1517841905240-472988babdf9", 500),
+      u("photo-1526047932273-341f2a7631f9", 500),
+    ],
+    textFields: [
+      { key: "headline", label: "Headline", defaultValue: "You look\nlike the\nrest of\nmy life" },
+      { key: "num1", label: "Number 01", defaultValue: "01" },
+      { key: "num2", label: "Number 02", defaultValue: "02" },
+      { key: "num3", label: "Number 03", defaultValue: "03" },
+      { key: "num4", label: "Number 04", defaultValue: "04" },
+      { key: "footer", label: "Footer", defaultValue: "Memories Photobooth Strips" },
+    ],
+    cardBg: "#241b1c",
   },
 ];
 

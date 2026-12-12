@@ -253,10 +253,6 @@
   background: #222;
 }
 
-.burgundyStrip .slot img {
-  filter: grayscale(100%) contrast(1.14) brightness(0.98);
-}
-
 .burgundyCaption {
   position: absolute;
   bottom: 40px;
@@ -486,4 +482,338 @@
   height: auto;
   z-index: 22;
   pointer-events: none;
+}
+
+/* ═══ 06 · VINTAGE KRAFT STAMP BIRTHDAY ═════════════════════════ */
+.vintageStamp {
+  width: 360px;
+  height: 640px;
+  background-color: #8f7757;
+  background-image:
+    radial-gradient(ellipse at 18% 22%, rgba(168, 145, 112, 0.44) 0%, transparent 52%),
+    radial-gradient(ellipse at 84% 34%, rgba(114, 92, 64, 0.36) 0%, transparent 48%),
+    radial-gradient(ellipse at 30% 76%, rgba(105, 84, 57, 0.4) 0%, transparent 54%),
+    radial-gradient(ellipse at 78% 82%, rgba(160, 136, 102, 0.34) 0%, transparent 46%),
+    repeating-linear-gradient(12deg, rgba(64, 46, 26, 0.04) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-78deg, rgba(255, 244, 224, 0.035) 0 1px, transparent 1px 6px),
+    linear-gradient(168deg, #977f5f 0%, #8e7656 48%, #866e4e 100%);
+  font-family: var(--font-sans), var(--font-pb-sans), system-ui, sans-serif;
+}
+
+.vsStarburst {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.vsStarburstTl {
+  top: -14px;
+  left: -12px;
+  width: 122px;
+  height: auto;
+}
+
+.vsStarburstBr {
+  bottom: -16px;
+  right: -13px;
+  width: 112px;
+  height: auto;
+}
+
+.vsStampsCol {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 129px;
+  height: 503px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 8;
+}
+
+.vsStampFrame {
+  position: relative;
+  width: 100%;
+  height: 161px;
+}
+
+.vsStampSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.vsPhotoWrap {
+  position: absolute;
+  inset: 14px 15px;
+  background-color: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.vsPhotoWrap .slot {
+  width: 100%;
+  height: 100%;
+  background-color: #ffffff;
+}
+
+.vsSatinBow {
+  position: absolute;
+  top: 47px;
+  left: 91px;
+  width: 60px;
+  height: auto;
+  transform: rotate(-26deg);
+  z-index: 15;
+  pointer-events: none;
+}
+
+.vsVerticalText {
+  position: absolute;
+  top: 321px;
+  left: 52px;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: center center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
+  color: #f8f4ee;
+  text-shadow: 0 1px 3px rgba(58, 42, 24, 0.28);
+  white-space: nowrap;
+}
+
+.vsTextHappy {
+  font-family: var(--font-sans), var(--font-pb-sans), sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-bottom: -4px;
+}
+
+.vsTextBirthday {
+  font-family: var(--font-pb-script), cursive;
+  font-size: 68px;
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: 0.01em;
+}
+
+.vsFloralButton {
+  position: absolute;
+  bottom: 162px;
+  left: 3px;
+  width: 45px;
+  height: auto;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.vsMaskingTape {
+  position: absolute;
+  bottom: 63px;
+  right: 91px;
+  width: 69px;
+  height: auto;
+  transform: rotate(-26deg);
+  z-index: 16;
+  pointer-events: none;
+}
+
+.vsBowGarland {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 223px;
+  height: auto;
+  z-index: 11;
+  pointer-events: none;
+}
+
+/* ═══ 07 · MEMORIES FILM PHOTOBOOTH STRIP ═══════════════════════ */
+.memoriesStrip {
+  width: 360px;
+  height: 640px;
+  background-color: #281f20;
+  background-image: url("/Background07.jpg");
+  background-size: cover;
+  background-position: center;
+  font-family: var(--font-sans), var(--font-pb-sans), system-ui, sans-serif;
+}
+
+.msVignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(14, 10, 11, 0.48) 100%);
+}
+
+.msHeadline {
+  position: absolute;
+  top: 35px;
+  left: 22px;
+  width: 92px;
+  text-align: center;
+  color: #f3d6ea;
+  font-family: var(--font-pb-fraunces), Georgia, serif;
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-shadow: 2px 3px 0 rgba(22, 13, 16, 0.9), 0 6px 14px rgba(0, 0, 0, 0.65);
+  z-index: 10;
+}
+
+.msFilmStrip {
+  position: absolute;
+  top: 91px;
+  bottom: 91px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 124px;
+  background-color: #f3eee0;
+  background-image: linear-gradient(180deg, #f5f0e3 0%, #f1ecdd 50%, #ede7d7 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  display: grid;
+  grid-template-columns: 14px 1fr 14px;
+  padding: 6px 0;
+  z-index: 6;
+}
+
+.msEdgeLeft {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.msEdgePair {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.msEdgeCode {
+  writing-mode: vertical-rl;
+  font-family: var(--font-pb-mono), monospace;
+  font-size: 5.5px;
+  font-weight: 500;
+  color: #3a3430;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.88;
+}
+
+.msEdgeRight {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 4px 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.msEdgeNeg {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-pb-mono), monospace;
+  font-size: 5px;
+  font-weight: 500;
+  color: #3a3430;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.msPhotosCol {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+  z-index: 3;
+}
+
+.msSlotWrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  background-color: #1f1d1d;
+}
+
+.msSlotWrap .slot {
+  width: 100%;
+  height: 100%;
+  background-color: #1f1d1d;
+}
+
+.msClover {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.msCloverTl {
+  top: -11px;
+  left: -11px;
+  transform: rotate(-12deg);
+}
+
+.msCloverBr {
+  bottom: -11px;
+  right: -11px;
+  transform: rotate(-12deg);
+}
+
+.msFrameNum {
+  position: absolute;
+  color: #f3eee0;
+  font-family: var(--font-sans), var(--font-pb-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  z-index: 10;
+}
+
+.msNum01 { top: 193px; left: 250px; }
+.msNum02 { top: 306px; right: 250px; }
+.msNum03 { top: 420px; left: 250px; }
+.msNum04 { top: 532px; right: 250px; }
+
+.msFooterTitle {
+  position: absolute;
+  bottom: 33px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88%;
+  text-align: center;
+  color: #dec4dc;
+  font-family: var(--font-sans), var(--font-pb-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 8px rgba(10, 6, 7, 0.45);
+  z-index: 10;
+  white-space: nowrap;
 }

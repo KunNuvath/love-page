@@ -381,7 +381,6 @@ export async function renderPhotoStripToBlob(
 
     for (let i = 0; i < 4; i++) {
       drawCover(ctx, images[i], sx + pad, sy + pad + i * (slotH + gap), slotW, slotH, {
-        filter: "grayscale(100%) contrast(1.14) brightness(0.98)",
         fallbackBg: "#222222",
       });
     }
@@ -643,6 +642,301 @@ export async function renderPhotoStripToBlob(
     const merryW = 202;
     const merryH = (merryW * 128) / 280;
     await drawSvgMarkup(ctx, merrySvg, (W - merryW) / 2, H - 14 - merryH, merryW, merryH);
+  } else if (template.id === "vintage-stamp") {
+    const scriptFont = resolveLoadedFontFamily("--font-pb-script", "cursive", scopeEl);
+
+    // 1. Aged kraft cardboard base
+    const baseGrad = ctx.createLinearGradient(0, 0, W * 0.25, H);
+    baseGrad.addColorStop(0, "#977f5f");
+    baseGrad.addColorStop(0.48, "#8e7656");
+    baseGrad.addColorStop(1, "#866e4e");
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const mottles: [number, number, number, string][] = [
+      [W * 0.18, H * 0.22, W * 0.65, "rgba(168,145,112,0.44)"],
+      [W * 0.84, H * 0.34, W * 0.6, "rgba(114,92,64,0.36)"],
+      [W * 0.3, H * 0.76, W * 0.68, "rgba(105,84,57,0.4)"],
+      [W * 0.78, H * 0.82, W * 0.58, "rgba(160,136,102,0.34)"],
+    ];
+    for (const [mx, my, mr, col] of mottles) {
+      const g = ctx.createRadialGradient(mx, my, 10, mx, my, mr);
+      g.addColorStop(0, col);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 2. Top-left & bottom-right burgundy starbursts
+    const tlStarSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="155" viewBox="0 0 150 155" fill="none">
+      <path d="M12 -10 L36 32 L68 -8 L56 42 L106 18 L64 58 L142 92 L58 78 L72 138 L36 86 L4 144 L16 74 L-15 62 L20 46 Z" fill="#6a181e"/>
+      <g stroke="#927a5a" stroke-width="1.05" stroke-linecap="round" opacity="0.65">
+        <path d="M16 4 L29 28 M21 2 L32 23"/><path d="M58 6 L49 36 M63 10 L54 34"/>
+        <path d="M94 25 L62 49 M86 33 L64 52"/><path d="M124 84 L62 67 M108 79 L68 71 M92 78 L58 72"/>
+        <path d="M62 118 L43 82 M56 106 L48 86"/><path d="M12 122 L25 80 M18 112 L28 84"/>
+      </g>
+    </svg>`;
+    await drawSvgMarkup(ctx, tlStarSvg, -12, -14, 122, (122 * 155) / 150);
+
+    const brStarSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="150" viewBox="0 0 140 150" fill="none">
+      <path d="M108 4 L96 66 L54 44 L86 84 L8 134 L94 110 L76 156 L112 118 L148 152 L126 102 L152 72 L118 76 Z" fill="#6a181e"/>
+      <g stroke="#927a5a" stroke-width="1.05" stroke-linecap="round" opacity="0.62">
+        <path d="M106 24 L100 62 M111 36 L104 66"/><path d="M68 54 L89 78 M74 62 L87 80"/>
+        <path d="M32 122 L90 98 M46 116 L92 104"/><path d="M88 140 L108 112 M96 136 L112 116"/>
+      </g>
+    </svg>`;
+    const brH = (112 * 150) / 140;
+    await drawSvgMarkup(ctx, brStarSvg, W - 112 + 13, H - brH + 16, 112, brH);
+
+    // 3. 3 Stacked Perforated Burgundy Postage Stamps
+    const stampSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="176" viewBox="0 0 140 176">
+      <defs>
+        <mask id="m">
+          <rect x="0" y="0" width="140" height="176" rx="2" fill="#fff"/>
+          <g fill="#000">
+            <circle cx="17" cy="0" r="5.2"/><circle cx="38.2" cy="0" r="5.2"/><circle cx="59.4" cy="0" r="5.2"/><circle cx="80.6" cy="0" r="5.2"/><circle cx="101.8" cy="0" r="5.2"/><circle cx="123" cy="0" r="5.2"/>
+            <circle cx="17" cy="176" r="5.2"/><circle cx="38.2" cy="176" r="5.2"/><circle cx="59.4" cy="176" r="5.2"/><circle cx="80.6" cy="176" r="5.2"/><circle cx="101.8" cy="176" r="5.2"/><circle cx="123" cy="176" r="5.2"/>
+            <circle cx="0" cy="14.5" r="5.2"/><circle cx="0" cy="35.5" r="5.2"/><circle cx="0" cy="56.5" r="5.2"/><circle cx="0" cy="77.5" r="5.2"/><circle cx="0" cy="98.5" r="5.2"/><circle cx="0" cy="119.5" r="5.2"/><circle cx="0" cy="140.5" r="5.2"/><circle cx="0" cy="161.5" r="5.2"/>
+            <circle cx="140" cy="14.5" r="5.2"/><circle cx="140" cy="35.5" r="5.2"/><circle cx="140" cy="56.5" r="5.2"/><circle cx="140" cy="77.5" r="5.2"/><circle cx="140" cy="98.5" r="5.2"/><circle cx="140" cy="119.5" r="5.2"/><circle cx="140" cy="140.5" r="5.2"/><circle cx="140" cy="161.5" r="5.2"/>
+          </g>
+        </mask>
+      </defs>
+      <rect width="140" height="176" fill="#6d1920" mask="url(#m)"/>
+    </svg>`;
+
+    const colW = 129;
+    const stampH = 161;
+    const colX = (W - colW) / 2;
+    const stampYs = [68, 239, 410];
+
+    for (let i = 0; i < 3; i++) {
+      const sy = stampYs[i];
+      await drawSvgMarkup(ctx, stampSvg, colX, sy, colW, stampH);
+      // Rounded photo inset
+      const px = colX + 15;
+      const py = sy + 14;
+      const pw = colW - 30;
+      const ph = stampH - 28;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 6);
+      ctx.clip();
+      drawCover(ctx, images[i], px, py, pw, ph, { fallbackBg: "#ffffff" });
+      ctx.restore();
+    }
+
+    // 4. Pink Satin Ribbon Bow
+    const bowSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="105" viewBox="0 0 120 105" fill="none">
+      <defs>
+        <linearGradient id="l" x1="10%" y1="15%" x2="90%" y2="85%"><stop offset="0%" stop-color="#f47c9c"/><stop offset="45%" stop-color="#d83e66"/><stop offset="85%" stop-color="#b32047"/><stop offset="100%" stop-color="#871432"/></linearGradient>
+        <linearGradient id="r" x1="90%" y1="15%" x2="10%" y2="85%"><stop offset="0%" stop-color="#f688a6"/><stop offset="42%" stop-color="#d83e66"/><stop offset="85%" stop-color="#ae1e44"/><stop offset="100%" stop-color="#82122f"/></linearGradient>
+        <linearGradient id="t" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#9e193c"/><stop offset="35%" stop-color="#d83e66"/><stop offset="72%" stop-color="#ef6c8f"/><stop offset="100%" stop-color="#c22952"/></linearGradient>
+        <linearGradient id="k" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f47c9c"/><stop offset="50%" stop-color="#d2345e"/><stop offset="100%" stop-color="#961738"/></linearGradient>
+      </defs>
+      <path d="M56 44 C46 58,34 74,24 94 L45 99 C50 82,56 64,60 48 Z" fill="url(#t)"/>
+      <path d="M64 44 C75 58,86 73,96 92 L76 98 C70 81,64 64,60 48 Z" fill="url(#t)"/>
+      <path d="M58 40 C42 18,12 16,10 36 C8 54,34 58,56 45 Z" fill="url(#l)"/>
+      <path d="M55 42 C38 30,18 32,16 40 C15 47,36 49,54 44 Z" fill="#8f1535" opacity="0.58"/>
+      <path d="M62 40 C78 18,108 16,110 36 C112 54,86 58,64 45 Z" fill="url(#r)"/>
+      <path d="M65 42 C82 30,102 32,104 40 C105 47,84 49,66 44 Z" fill="#8f1535" opacity="0.58"/>
+      <rect x="52" y="33" width="16" height="17" rx="5.5" fill="url(#k)"/>
+    </svg>`;
+    const bowW = 60;
+    const bowH = (bowW * 105) / 120;
+    ctx.save();
+    ctx.translate(91 + bowW / 2, 47 + bowH / 2);
+    ctx.rotate((-26 * Math.PI) / 180);
+    await drawSvgMarkup(ctx, bowSvg, -bowW / 2, -bowH / 2, bowW, bowH);
+    ctx.restore();
+
+    // 5. Vertical "Happy birthday" typography
+    ctx.save();
+    ctx.translate(52, 321);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = "#f8f4ee";
+    ctx.shadowColor = "rgba(58, 42, 24, 0.28)";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `600 20px ${sansFont}`;
+    ctx.fillText(state.texts.happy || "Happy", 0, -24);
+    ctx.font = `400 68px ${scriptFont}`;
+    ctx.fillText(state.texts.birthday || "birthday", 0, 14);
+    ctx.restore();
+
+    // 6. Vintage floral 4-hole button
+    const btnSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84" fill="none">
+      <defs>
+        <pattern id="fl" width="22" height="22" patternUnits="userSpaceOnUse">
+          <rect width="22" height="22" fill="#f3e7d9"/>
+          <g fill="#d96b7c" opacity="0.88"><circle cx="5" cy="6" r="2.2"/><circle cx="16" cy="15" r="2.3"/></g>
+          <g fill="#ec9cab" opacity="0.85"><circle cx="16" cy="5" r="1.6"/><circle cx="5" cy="17" r="1.7"/></g>
+          <g fill="#8ea17c" opacity="0.72"><ellipse cx="8.8" cy="8.2" rx="1.8" ry="0.8" transform="rotate(35 8.8 8.2)"/><ellipse cx="13" cy="14.5" rx="1.8" ry="0.8" transform="rotate(-25 13 14.5)"/></g>
+        </pattern>
+      </defs>
+      <circle cx="42" cy="42" r="39" fill="url(#fl)" stroke="#b89f87" stroke-width="1.5"/>
+      <circle cx="42" cy="42" r="28" fill="url(#fl)" stroke="#c7b29c" stroke-width="1.6"/>
+      <g fill="#5b4331" stroke="#d8c5b2" stroke-width="0.9">
+        <circle cx="34.5" cy="34.5" r="3.6"/><circle cx="49.5" cy="34.5" r="3.6"/>
+        <circle cx="34.5" cy="49.5" r="3.6"/><circle cx="49.5" cy="49.5" r="3.6"/>
+      </g>
+    </svg>`;
+    await drawSvgMarkup(ctx, btnSvg, 3, H - 162 - 45, 45, 45);
+
+    // 7. Torn cream masking tape
+    const tapeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="42" viewBox="0 0 130 42" fill="none">
+      <path d="M5 4 L123 3 L126 9 L124 14 L128 20 L125 27 L127 33 L123 39 L4 40 L7 34 L3 28 L6 21 L2 14 L6 9 Z" fill="#dfd1b1" fill-opacity="0.9"/>
+      <path d="M62 3.5 L60.5 39.5" stroke="#a6936c" stroke-width="1.3" opacity="0.52"/>
+    </svg>`;
+    const tapeW = 69;
+    const tapeH = (tapeW * 42) / 130;
+    ctx.save();
+    ctx.translate(W - 91 - tapeW / 2, H - 63 - tapeH / 2);
+    ctx.rotate((-26 * Math.PI) / 180);
+    await drawSvgMarkup(ctx, tapeSvg, -tapeW / 2, -tapeH / 2, tapeW, tapeH);
+    ctx.restore();
+
+    // 8. Crimson looped bow garland
+    const garlandSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="56" viewBox="0 0 280 56" fill="none">
+      <path d="M 4 46 C 16 48,28 38,36 22 C 42 10,50 10,48 17 C 46 23,36 25,29 18 C 22 11,28 8,36 18 C 44 28,52 44,68 44 C 80 44,88 34,94 21 C 99 10,106 10,104 17 C 102 23,92 24,86 17 C 80 11,86 8,93 18 C 100 28,108 43,124 43 C 136 43,144 33,150 20 C 155 10,162 10,160 17 C 158 23,148 24,142 17 C 136 11,142 8,149 18 C 156 28,164 43,180 43 C 192 43,200 33,206 20 C 211 10,218 10,216 17 C 214 23,204 24,198 17 C 192 11,198 8,205 18 C 212 28,220 44,236 44 C 248 44,256 34,261 22 C 265 12,272 13,270 19 C 268 25,259 25,253 18 C 248 12,253 9,260 19 C 266 28,270 40,277 41" stroke="#8f1b1e" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+    const gW = 223;
+    const gH = (gW * 56) / 280;
+    await drawSvgMarkup(ctx, garlandSvg, (W - gW) / 2, H - 20 - gH, gW, gH);
+  } else if (template.id === "memories-strip") {
+    const frauncesFont = resolveLoadedFontFamily("--font-pb-fraunces", "Georgia, serif", scopeEl);
+    const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
+
+    // 1. Background07.jpg cover + subtle darkroom vignette
+    const bgImg = await loadImage("/Background07.jpg");
+    if (bgImg) {
+      drawCover(ctx, bgImg, 0, 0, W, H, { fallbackBg: "#281f20" });
+    } else {
+      ctx.fillStyle = "#281f20";
+      ctx.fillRect(0, 0, W, H);
+    }
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, 80, W * 0.5, H * 0.48, H * 0.6);
+    vig.addColorStop(0, "rgba(14,10,11,0)");
+    vig.addColorStop(1, "rgba(14,10,11,0.48)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Central Cream Film Photobooth Strip
+    const stripW = 124;
+    const stripX = (W - stripW) / 2;
+    const stripY = 91;
+    const stripH = H - 182;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    const stripGrad = ctx.createLinearGradient(0, stripY, 0, stripY + stripH);
+    stripGrad.addColorStop(0, "#f5f0e3");
+    stripGrad.addColorStop(0.5, "#f1ecdd");
+    stripGrad.addColorStop(1, "#ede7d7");
+    ctx.fillStyle = stripGrad;
+    ctx.fillRect(stripX, stripY, stripW, stripH);
+    ctx.restore();
+
+    // 3. 4 Stacked B&W Photo Frames
+    const innerX = stripX + 14;
+    const innerW = stripW - 28;
+    const innerY = stripY + 6;
+    const innerH = stripH - 12;
+    const gap = 5;
+    const slotH = (innerH - gap * 3) / 4;
+
+    for (let i = 0; i < 4; i++) {
+      drawCover(ctx, images[i], innerX, innerY + i * (slotH + gap), innerW, slotH, {
+        fallbackBg: "#1f1d1d",
+      });
+    }
+
+    // 4. Left & Right Vertical Film Edge Codes
+    const leftPairs: [string, string][] = [
+      ["→ 13", "→ 13 A"],
+      ["→ 14", "→ 14 A"],
+      ["→ 15", "→ 15 A"],
+      ["→ 16", "→ 16 A"],
+    ];
+    ctx.save();
+    ctx.fillStyle = "rgba(58, 52, 48, 0.88)";
+    ctx.font = `500 5.5px ${monoFont}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    leftPairs.forEach(([a, b], i) => {
+      const topY = innerY + i * (slotH + gap);
+      ctx.save();
+      ctx.translate(stripX + 7, topY + 22);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(a, 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(stripX + 7, topY + slotH - 22);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(b, 0, 0);
+      ctx.restore();
+    });
+
+    ctx.font = `500 5px ${monoFont}`;
+    for (let i = 0; i < 6; i++) {
+      const cy = innerY + ((i + 0.5) / 6) * innerH;
+      ctx.save();
+      ctx.translate(stripX + stripW - 7, cy);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("FILM NEGATIVE", 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 5. Opposite-Corner Clover Cutouts
+    const cloverSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+      <path d="M18 4 C22 1,29 3,29 9 C34 11,35 18,31 22 C33 28,27 33,22 30 C18 35,11 34,9 29 C3 28,1 21,5 17 C2 11,7 5,13 7 C14 4,16 4,18 4 Z" fill="#281f20" stroke="#f3eee0" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>`;
+    ctx.save();
+    ctx.translate(stripX + 1, stripY + 1);
+    ctx.rotate((-12 * Math.PI) / 180);
+    await drawSvgMarkup(ctx, cloverSvg, -12, -12, 24, 24);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(stripX + stripW - 1, stripY + stripH - 1);
+    ctx.rotate((-12 * Math.PI) / 180);
+    await drawSvgMarkup(ctx, cloverSvg, -12, -12, 24, 24);
+    ctx.restore();
+
+    // 6. Top-Left Retro Pink Stacked Headline
+    ctx.save();
+    ctx.fillStyle = "#f3d6ea";
+    ctx.font = `900 18px ${frauncesFont}`;
+    ctx.shadowColor = "rgba(22, 13, 16, 0.9)";
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
+    drawMultilineText(ctx, state.texts.headline || "You look\nlike the\nrest of\nmy life", 68, 35, 17.5, "center");
+    ctx.restore();
+
+    // 7. Alternating Frame Numbers (01..04)
+    ctx.save();
+    ctx.fillStyle = "#f3eee0";
+    ctx.font = `500 12px ${sansFont}`;
+    drawMultilineText(ctx, state.texts.num1 || "01", 250, 193, 14, "left");
+    drawMultilineText(ctx, state.texts.num2 || "02", W - 250, 306, 14, "right");
+    drawMultilineText(ctx, state.texts.num3 || "03", 250, 420, 14, "left");
+    drawMultilineText(ctx, state.texts.num4 || "04", W - 250, 532, 14, "right");
+    ctx.restore();
+
+    // 8. Bottom Footer Title
+    ctx.save();
+    ctx.fillStyle = "#dec4dc";
+    ctx.font = `700 14px ${sansFont}`;
+    ctx.shadowColor = "rgba(10, 6, 7, 0.45)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    drawMultilineText(ctx, state.texts.footer || "Memories Photobooth Strips", W / 2, H - 47, 16, "center");
+    ctx.restore();
   }
 
   return new Promise((resolve, reject) => {

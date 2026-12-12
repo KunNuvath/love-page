@@ -87,7 +87,7 @@ export function ScaledFrame({
   );
 }
 
-/* ── Inline-editable text that never fights the caret ── */
+/* ── Inline-editable text that never fights the caret or triggers React removeChild errors ── */
 function EditableText({
   value,
   editable,
@@ -102,29 +102,31 @@ function EditableText({
   onChange?: (v: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [initial] = useState(value);
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
+    if (!editable) return;
     const el = ref.current;
     if (el && document.activeElement !== el && el.innerText !== value) {
       el.innerText = value;
     }
-  }, [value]);
+  }, [value, editable]);
+
+  if (!editable) {
+    return <div className={`${s.text} ${className}`}>{value}</div>;
+  }
 
   return (
     <div
       ref={ref}
-      className={`${s.text} ${editable ? s.textEditable : ""} ${className}`}
-      contentEditable={editable}
+      className={`${s.text} ${s.textEditable} ${className}`}
+      contentEditable
       suppressContentEditableWarning
       spellCheck={false}
-      role={editable ? "textbox" : undefined}
-      aria-label={editable ? label : undefined}
-      aria-multiline={editable ? true : undefined}
+      role="textbox"
+      aria-label={label}
+      aria-multiline
       onBlur={(e) => onChange?.(e.currentTarget.innerText.slice(0, 220))}
-    >
-      {initial}
-    </div>
+    />
   );
 }
 
@@ -650,6 +652,339 @@ function ChristmasBoothTemplate({
   );
 }
 
+/* ═══ 06 · Vintage Kraft Stamp Birthday ═══ */
+const STAMP_PERFS_X = [17, 38.2, 59.4, 80.6, 101.8, 123];
+const STAMP_PERFS_Y = [14.5, 35.5, 56.5, 77.5, 98.5, 119.5, 140.5, 161.5];
+
+function VintageStampTemplate({
+  template,
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  const pid = useId().replace(/:/g, "");
+  return (
+    <div className={`${s.tpl} ${s.vintageStamp}`}>
+      {/* Top-Left Sketchy Burgundy Starburst */}
+      <svg className={`${s.vsStarburst} ${s.vsStarburstTl}`} viewBox="0 0 150 155" fill="none" aria-hidden="true">
+        <path
+          d="M12 -10 L36 32 L68 -8 L56 42 L106 18 L64 58 L142 92 L58 78 L72 138 L36 86 L4 144 L16 74 L-15 62 L20 46 Z"
+          fill="#6a181e"
+        />
+        <g stroke="#927a5a" strokeWidth="1.05" strokeLinecap="round" opacity="0.65">
+          <path d="M16 4 L29 28 M21 2 L32 23" />
+          <path d="M58 6 L49 36 M63 10 L54 34" />
+          <path d="M94 25 L62 49 M86 33 L64 52" />
+          <path d="M124 84 L62 67 M108 79 L68 71 M92 78 L58 72" />
+          <path d="M62 118 L43 82 M56 106 L48 86" />
+          <path d="M12 122 L25 80 M18 112 L28 84" />
+        </g>
+      </svg>
+
+      {/* Bottom-Right Sketchy Burgundy Starburst */}
+      <svg className={`${s.vsStarburst} ${s.vsStarburstBr}`} viewBox="0 0 140 150" fill="none" aria-hidden="true">
+        <path
+          d="M108 4 L96 66 L54 44 L86 84 L8 134 L94 110 L76 156 L112 118 L148 152 L126 102 L152 72 L118 76 Z"
+          fill="#6a181e"
+        />
+        <g stroke="#927a5a" strokeWidth="1.05" strokeLinecap="round" opacity="0.62">
+          <path d="M106 24 L100 62 M111 36 L104 66" />
+          <path d="M68 54 L89 78 M74 62 L87 80" />
+          <path d="M32 122 L90 98 M46 116 L92 104" />
+          <path d="M88 140 L108 112 M96 136 L112 116" />
+        </g>
+      </svg>
+
+      {/* 3 Stacked Burgundy Postage Stamps */}
+      <div className={s.vsStampsCol}>
+        {state.photos.slice(0, template.photoCount).map((src, i) => (
+          <div key={i} className={s.vsStampFrame}>
+            <svg className={s.vsStampSvg} viewBox="0 0 140 176" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <mask id={`vsm-${pid}-${i}`}>
+                  <rect x="0" y="0" width="140" height="176" rx="2" fill="#fff" />
+                  <g fill="#000">
+                    {STAMP_PERFS_X.map((cx) => (
+                      <React.Fragment key={`x-${cx}`}>
+                        <circle cx={cx} cy="0" r="5.2" />
+                        <circle cx={cx} cy="176" r="5.2" />
+                      </React.Fragment>
+                    ))}
+                    {STAMP_PERFS_Y.map((cy) => (
+                      <React.Fragment key={`y-${cy}`}>
+                        <circle cx="0" cy={cy} r="5.2" />
+                        <circle cx="140" cy={cy} r="5.2" />
+                      </React.Fragment>
+                    ))}
+                  </g>
+                </mask>
+              </defs>
+              <rect width="140" height="176" fill="#6d1920" mask={`url(#vsm-${pid}-${i})`} />
+            </svg>
+            <div className={s.vsPhotoWrap}>
+              <PhotoSlot src={src} index={i} editable={editable} onPhotoClick={onPhotoClick} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Pink Satin Ribbon Bow (Top-Left of Stamp #1) */}
+      <svg className={s.vsSatinBow} viewBox="0 0 120 105" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={`vsL-${pid}`} x1="10%" y1="15%" x2="90%" y2="85%">
+            <stop offset="0%" stopColor="#f47c9c" />
+            <stop offset="45%" stopColor="#d83e66" />
+            <stop offset="85%" stopColor="#b32047" />
+            <stop offset="100%" stopColor="#871432" />
+          </linearGradient>
+          <linearGradient id={`vsR-${pid}`} x1="90%" y1="15%" x2="10%" y2="85%">
+            <stop offset="0%" stopColor="#f688a6" />
+            <stop offset="42%" stopColor="#d83e66" />
+            <stop offset="85%" stopColor="#ae1e44" />
+            <stop offset="100%" stopColor="#82122f" />
+          </linearGradient>
+          <linearGradient id={`vsT-${pid}`} x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stopColor="#9e193c" />
+            <stop offset="35%" stopColor="#d83e66" />
+            <stop offset="72%" stopColor="#ef6c8f" />
+            <stop offset="100%" stopColor="#c22952" />
+          </linearGradient>
+          <linearGradient id={`vsK-${pid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#f47c9c" />
+            <stop offset="50%" stopColor="#d2345e" />
+            <stop offset="100%" stopColor="#961738" />
+          </linearGradient>
+        </defs>
+        <path d="M56 44 C46 58, 34 74, 24 94 L45 99 C50 82, 56 64, 60 48 Z" fill={`url(#vsT-${pid})`} />
+        <path d="M52 50 C44 65, 38 78, 32 95" stroke="#f79bb4" strokeWidth="1.6" opacity="0.45" />
+        <path d="M64 44 C75 58, 86 73, 96 92 L76 98 C70 81, 64 64, 60 48 Z" fill={`url(#vsT-${pid})`} />
+        <path d="M68 51 C76 66, 82 79, 87 93" stroke="#f79bb4" strokeWidth="1.6" opacity="0.4" />
+        <path d="M58 40 C42 18, 12 16, 10 36 C8 54, 34 58, 56 45 Z" fill={`url(#vsL-${pid})`} />
+        <path d="M55 42 C38 30, 18 32, 16 40 C15 47, 36 49, 54 44 Z" fill="#8f1535" opacity="0.58" />
+        <path d="M46 28 C34 23, 21 24, 17 31" stroke="#ffd1df" strokeWidth="2.5" strokeLinecap="round" opacity="0.52" />
+        <path d="M62 40 C78 18, 108 16, 110 36 C112 54, 86 58, 64 45 Z" fill={`url(#vsR-${pid})`} />
+        <path d="M65 42 C82 30, 102 32, 104 40 C105 47, 84 49, 66 44 Z" fill="#8f1535" opacity="0.58" />
+        <path d="M74 28 C86 23, 99 24, 103 31" stroke="#ffd1df" strokeWidth="2.5" strokeLinecap="round" opacity="0.52" />
+        <rect x="52" y="33" width="16" height="17" rx="5.5" fill={`url(#vsK-${pid})`} />
+        <path d="M55 37 C58 39, 62 39, 65 37" stroke="#ffd1df" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+        <path d="M54 46 C58 48, 62 48, 66 46" stroke="#75102a" strokeWidth="1.4" strokeLinecap="round" opacity="0.65" />
+      </svg>
+
+      {/* Vertical Editable "Happy birthday" Typography */}
+      <div className={s.vsVerticalText}>
+        <EditableText
+          className={s.vsTextHappy}
+          label="Top word"
+          value={state.texts.happy ?? "Happy"}
+          editable={editable}
+          onChange={(v) => onTextChange?.("happy", v)}
+        />
+        <EditableText
+          className={s.vsTextBirthday}
+          label="Script word"
+          value={state.texts.birthday ?? "birthday"}
+          editable={editable}
+          onChange={(v) => onTextChange?.("birthday", v)}
+        />
+      </div>
+
+      {/* Vintage Ditsy-Floral 4-Hole Button */}
+      <svg className={s.vsFloralButton} viewBox="0 0 84 84" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id={`vsFl-${pid}`} width="22" height="22" patternUnits="userSpaceOnUse">
+            <rect width="22" height="22" fill="#f3e7d9" />
+            <g fill="#d96b7c" opacity="0.88">
+              <circle cx="5" cy="6" r="2.2" />
+              <circle cx="7.4" cy="5.4" r="1.6" />
+              <circle cx="5.8" cy="8.2" r="1.5" />
+              <circle cx="16" cy="15" r="2.3" />
+              <circle cx="18.3" cy="14.2" r="1.5" />
+              <circle cx="15.2" cy="17.2" r="1.5" />
+            </g>
+            <g fill="#ec9cab" opacity="0.85">
+              <circle cx="16" cy="5" r="1.6" />
+              <circle cx="5" cy="17" r="1.7" />
+              <circle cx="11" cy="11" r="1.3" />
+            </g>
+            <g fill="#8ea17c" opacity="0.72">
+              <ellipse cx="8.8" cy="8.2" rx="1.8" ry="0.8" transform="rotate(35 8.8 8.2)" />
+              <ellipse cx="13" cy="14.5" rx="1.8" ry="0.8" transform="rotate(-25 13 14.5)" />
+              <ellipse cx="18.5" cy="6.2" rx="1.5" ry="0.7" transform="rotate(20 18.5 6.2)" />
+            </g>
+          </pattern>
+          <radialGradient id={`vsRim-${pid}`} cx="32%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.5" />
+            <stop offset="55%" stopColor="#f3e7d9" stopOpacity="0" />
+            <stop offset="100%" stopColor="#5e4635" stopOpacity="0.48" />
+          </radialGradient>
+          <radialGradient id={`vsDish-${pid}`} cx="62%" cy="62%" r="65%">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.25" />
+            <stop offset="75%" stopColor="#7a5b45" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#4e3727" stopOpacity="0.45" />
+          </radialGradient>
+        </defs>
+        <circle cx="42" cy="42" r="39" fill={`url(#vsFl-${pid})`} />
+        <circle cx="42" cy="42" r="39" fill={`url(#vsRim-${pid})`} />
+        <circle cx="42" cy="42" r="28" fill={`url(#vsFl-${pid})`} stroke="#c7b29c" strokeWidth="1.6" />
+        <circle cx="42" cy="42" r="28" fill={`url(#vsDish-${pid})`} />
+        <path d="M18 28 A28 28 0 0 1 48 14" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+        <g fill="#5b4331" stroke="#d8c5b2" strokeWidth="0.9">
+          <circle cx="34.5" cy="34.5" r="3.6" />
+          <circle cx="49.5" cy="34.5" r="3.6" />
+          <circle cx="34.5" cy="49.5" r="3.6" />
+          <circle cx="49.5" cy="49.5" r="3.6" />
+        </g>
+      </svg>
+
+      {/* Torn Cream Masking Tape (Bottom-Right Corner of Stamp #3) */}
+      <svg className={s.vsMaskingTape} viewBox="0 0 130 42" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={`vsTape-${pid}`} x1="0%" y1="0%" x2="100%" y2="12%">
+            <stop offset="0%" stopColor="#e5d9bc" stopOpacity="0.91" />
+            <stop offset="52%" stopColor="#dfd1b1" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#d4c49f" stopOpacity="0.92" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M5 4 L123 3 L126 9 L124 14 L128 20 L125 27 L127 33 L123 39 L4 40 L7 34 L3 28 L6 21 L2 14 L6 9 Z"
+          fill={`url(#vsTape-${pid})`}
+        />
+        <g stroke="#b8a57e" strokeWidth="0.7" opacity="0.32">
+          <line x1="16" y1="5" x2="15" y2="39" />
+          <line x1="34" y1="4" x2="33" y2="39" />
+          <line x1="94" y1="4" x2="93" y2="39" />
+          <line x1="112" y1="4" x2="111" y2="38" />
+        </g>
+        <path d="M62 3.5 L60.5 39.5" stroke="#a6936c" strokeWidth="1.3" opacity="0.52" />
+        <path d="M63.5 3.5 L62 39.5" stroke="#f7f0de" strokeWidth="1.1" opacity="0.55" />
+      </svg>
+
+      {/* Hand-Drawn Crimson Looped Bow Garland */}
+      <svg className={s.vsBowGarland} viewBox="0 0 280 56" fill="none" aria-hidden="true">
+        <path
+          d="M 4 46 C 16 48, 28 38, 36 22 C 42 10, 50 10, 48 17 C 46 23, 36 25, 29 18 C 22 11, 28 8, 36 18 C 44 28, 52 44, 68 44 C 80 44, 88 34, 94 21 C 99 10, 106 10, 104 17 C 102 23, 92 24, 86 17 C 80 11, 86 8, 93 18 C 100 28, 108 43, 124 43 C 136 43, 144 33, 150 20 C 155 10, 162 10, 160 17 C 158 23, 148 24, 142 17 C 136 11, 142 8, 149 18 C 156 28, 164 43, 180 43 C 192 43, 200 33, 206 20 C 211 10, 218 10, 216 17 C 214 23, 204 24, 198 17 C 192 11, 198 8, 205 18 C 212 28, 220 44, 236 44 C 248 44, 256 34, 261 22 C 265 12, 272 13, 270 19 C 268 25, 259 25, 253 18 C 248 12, 253 9, 260 19 C 266 28, 270 40, 277 41"
+          stroke="#8f1b1e"
+          strokeWidth="2.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/* ═══ 07 · Memories Film Photobooth Strip ═══ */
+const MS_EDGE_PAIRS: [string, string][] = [
+  ["→ 13", "→ 13 A"],
+  ["→ 14", "→ 14 A"],
+  ["→ 15", "→ 15 A"],
+  ["→ 16", "→ 16 A"],
+];
+
+function CloverIcon({ className }: { className: string }) {
+  return (
+    <svg className={`${s.msClover} ${className}`} viewBox="0 0 36 36" aria-hidden="true">
+      <path
+        d="M18 4 C22 1, 29 3, 29 9 C34 11, 35 18, 31 22 C33 28, 27 33, 22 30 C18 35, 11 34, 9 29 C3 28, 1 21, 5 17 C2 11, 7 5, 13 7 C14 4, 16 4, 18 4 Z"
+        fill="#281f20"
+        stroke="#f3eee0"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function MemoriesStripTemplate({
+  template,
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  return (
+    <div className={`${s.tpl} ${s.memoriesStrip}`}>
+      <div className={s.msVignette} aria-hidden="true" />
+
+      <EditableText
+        className={s.msHeadline}
+        label="Headline"
+        value={state.texts.headline ?? "You look\nlike the\nrest of\nmy life"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("headline", v)}
+      />
+
+      <div className={s.msFilmStrip}>
+        <CloverIcon className={s.msCloverTl} />
+        <CloverIcon className={s.msCloverBr} />
+
+        <div className={s.msEdgeLeft} aria-hidden="true">
+          {MS_EDGE_PAIRS.map(([a, b], i) => (
+            <div key={i} className={s.msEdgePair}>
+              <span className={s.msEdgeCode}>{a}</span>
+              <span className={s.msEdgeCode}>{b}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className={s.msPhotosCol}>
+          {state.photos.slice(0, template.photoCount).map((src, i) => (
+            <div key={i} className={s.msSlotWrap}>
+              <PhotoSlot src={src} index={i} editable={editable} onPhotoClick={onPhotoClick} />
+            </div>
+          ))}
+        </div>
+
+        <div className={s.msEdgeRight} aria-hidden="true">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span key={i} className={s.msEdgeNeg}>
+              FILM NEGATIVE
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <EditableText
+        className={`${s.msFrameNum} ${s.msNum01}`}
+        label="Number 01"
+        value={state.texts.num1 ?? "01"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("num1", v)}
+      />
+      <EditableText
+        className={`${s.msFrameNum} ${s.msNum02}`}
+        label="Number 02"
+        value={state.texts.num2 ?? "02"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("num2", v)}
+      />
+      <EditableText
+        className={`${s.msFrameNum} ${s.msNum03}`}
+        label="Number 03"
+        value={state.texts.num3 ?? "03"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("num3", v)}
+      />
+      <EditableText
+        className={`${s.msFrameNum} ${s.msNum04}`}
+        label="Number 04"
+        value={state.texts.num4 ?? "04"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("num4", v)}
+      />
+
+      <EditableText
+        className={s.msFooterTitle}
+        label="Footer"
+        value={state.texts.footer ?? "Memories Photobooth Strips"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("footer", v)}
+      />
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   switch (props.template.id) {
     case "denim-lace":
@@ -662,6 +997,10 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       return <MaroonTemplate {...props} />;
     case "christmas-booth":
       return <ChristmasBoothTemplate {...props} />;
+    case "vintage-stamp":
+      return <VintageStampTemplate {...props} />;
+    case "memories-strip":
+      return <MemoriesStripTemplate {...props} />;
     default:
       return null;
   }

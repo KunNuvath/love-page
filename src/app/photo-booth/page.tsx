@@ -41,7 +41,7 @@ export default function PhotoBoothGalleryPage() {
           Choose Your Photo Strip
         </h1>
         <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
-          Five hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
+          Seven hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
           right on the strip.
         </p>
       </div>
