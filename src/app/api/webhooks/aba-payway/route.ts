@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import {
   checkAbaTransaction,
   getAbaOrder,
@@ -8,35 +9,76 @@ import {
 
 export const dynamic = "force-dynamic";
 
-async function extractTranId(request: Request): Promise<string> {
+interface AbaCallbackPayload {
+  tran_id?: string;
+  tranId?: string;
+  apv?: string;
+  status?: string | number;
+  return_params?: string;
+  total_amount?: number | string;
+  payment_amount?: number | string;
+  payment_currency?: string;
+  transaction_date?: string;
+  email?: string;
+  bank_ref?: string;
+  payment_type?: string;
+}
+
+async function parseCallbackPayload(request: Request): Promise<AbaCallbackPayload> {
   const contentType = (request.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("application/json")) {
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    return String(body.tran_id || body.tranId || "").trim();
+    return ((await request.json().catch(() => ({}))) || {}) as AbaCallbackPayload;
   }
-  if (contentType.includes("multipart/form-data") || contentType.includes("application/x-www-form-urlencoded")) {
+  if (
+    contentType.includes("multipart/form-data") ||
+    contentType.includes("application/x-www-form-urlencoded")
+  ) {
     const form = await request.formData().catch(() => null);
     if (form) {
-      return String(form.get("tran_id") || form.get("tranId") || "").trim();
+      const obj: Record<string, string> = {};
+      form.forEach((val, key) => {
+        if (typeof val === "string") obj[key] = val;
+      });
+      return obj as AbaCallbackPayload;
     }
   }
   const text = await request.text().catch(() => "");
   if (text) {
     try {
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      return String(parsed.tran_id || parsed.tranId || "").trim();
+      return (JSON.parse(text) || {}) as AbaCallbackPayload;
     } catch {
       const params = new URLSearchParams(text);
-      return String(params.get("tran_id") || params.get("tranId") || "").trim();
+      const obj: Record<string, string> = {};
+      params.forEach((val, key) => {
+        obj[key] = val;
+      });
+      return obj as AbaCallbackPayload;
     }
   }
-  return "";
+  return {};
+}
+
+function parseReturnParams(raw?: string): { userId?: string; templateId?: string } {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      userId: typeof parsed.user_id === "string" ? parsed.user_id : undefined,
+      templateId: typeof parsed.template_id === "string" ? parsed.template_id : undefined,
+    };
+  } catch {
+    if (raw.includes(":")) {
+      const [userId, templateId] = raw.split(":");
+      return { userId, templateId };
+    }
+    return {};
+  }
 }
 
 /**
  * ABA PayWay Pushback Notification Handler.
- * Never trusts the incoming pushback payload alone: always verifies the transaction
- * directly against ABA PayWay's check-transaction-2 API before unlocking.
+ * Matches ABA PayWay's callback payload (tran_id, status="0", apv, return_params, bank_ref, payment_type)
+ * and ALWAYS double-verifies via check-transaction-2 before unlocking any template.
  */
 export async function POST(request: Request) {
   const config = getAbaPayWayConfig();
@@ -44,17 +86,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "ABA PayWay not configured" }, { status: 503 });
   }
 
-  const tranId = await extractTranId(request);
+  const payload = await parseCallbackPayload(request);
+  const tranId = String(payload.tran_id || payload.tranId || "").trim();
   if (!tranId || tranId.length > 32) {
     return NextResponse.json({ error: "Missing tran_id" }, { status: 400 });
   }
 
+  // ABA sends status "0" (or 0) for approved transactions
+  if (
+    payload.status !== undefined &&
+    String(payload.status).trim() !== "" &&
+    String(payload.status).trim() !== "0"
+  ) {
+    return NextResponse.json({ received: true, approved: false, status: payload.status });
+  }
+
   const order = await getAbaOrder(tranId);
-  if (!order) {
+  const fallback = parseReturnParams(payload.return_params);
+  const userId = order?.userId || fallback.userId;
+  const templateId = order?.templateId || fallback.templateId;
+
+  if (!userId || !templateId || !PREMIUM_TEMPLATES[templateId]) {
     return NextResponse.json({ received: true, ignored: "unknown_order" });
   }
 
   try {
+    // Server-to-server verification directly with ABA PayWay (prevents spoofed callbacks)
     const check = await checkAbaTransaction(config, tranId);
     if (!check.approved) {
       return NextResponse.json({
@@ -65,12 +122,18 @@ export async function POST(request: Request) {
     }
 
     await unlockAbaTemplateForUser({
-      userId: order.userId,
-      templateId: order.templateId,
-      tranId: order.tranId,
-      email: order.email,
-      amount: check.amount ?? order.amount,
-      currency: check.currency || order.currency,
+      userId,
+      templateId,
+      tranId,
+      email: order?.email || payload.email || null,
+      amount: check.amount ?? payload.total_amount ?? payload.payment_amount ?? order?.amount,
+      currency: check.currency || payload.payment_currency || order?.currency || "USD",
+      callbackMeta: {
+        apv: payload.apv,
+        bankRef: payload.bank_ref,
+        paymentType: payload.payment_type,
+        transactionDate: payload.transaction_date,
+      },
     });
 
     return NextResponse.json({ received: true, approved: true });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -41,9 +41,54 @@ interface PremiumUnlockModalProps {
   bullets?: string[];
 }
 
-function submitPostForm(actionUrl: string, fields: Record<string, string>) {
+declare global {
+  interface Window {
+    AbaPayway?: {
+      checkout: () => void;
+    };
+  }
+}
+
+const ABA_PLUGIN_SRC = "https://checkout.payway.com.kh/plugins/checkout2-0.js";
+
+function ensureAbaPaywayJs(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.AbaPayway?.checkout) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${ABA_PLUGIN_SRC}"]`
+    );
+    if (existing) {
+      if (window.AbaPayway?.checkout) {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener("load", () => resolve(Boolean(window.AbaPayway?.checkout)), {
+        once: true,
+      });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = ABA_PLUGIN_SRC;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.AbaPayway?.checkout));
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+}
+
+async function openAbaPaywayCheckout(actionUrl: string, fields: Record<string, string>) {
+  // Remove any previous ABA PayWay form so #aba_merchant_request is always unique
+  const prev = document.getElementById("aba_merchant_request");
+  if (prev) prev.remove();
+
   const form = document.createElement("form");
+  form.id = "aba_merchant_request";
   form.method = "POST";
+  form.target = "aba_webservice";
   form.action = actionUrl;
   form.style.display = "none";
 
@@ -52,11 +97,23 @@ function submitPostForm(actionUrl: string, fields: Record<string, string>) {
     input.type = "hidden";
     input.name = key;
     input.value = value;
+    if (key === "tran_id" || key === "payment_option") {
+      input.id = key;
+    }
     form.appendChild(input);
   }
 
   document.body.appendChild(form);
-  form.submit();
+
+  const pluginReady = await ensureAbaPaywayJs();
+  if (pluginReady && window.AbaPayway?.checkout) {
+    // Official PayWay Plugin JS: opens as a bottom sheet on mobile or modal popup on desktop
+    window.AbaPayway.checkout();
+  } else {
+    // Graceful fallback to Hosted View Mode if plugin script was blocked
+    form.removeAttribute("target");
+    form.submit();
+  }
 }
 
 export default function PremiumUnlockModal({
@@ -78,6 +135,12 @@ export default function PremiumUnlockModal({
   const [showCodeBox, setShowCodeBox] = useState(false);
   const [passCode, setPassCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Preload ABA PayWay Checkout 2.0 plugin as soon as the modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    ensureAbaPaywayJs().catch(() => {});
+  }, [isOpen]);
 
   // Start ABA PayWay Hosted Checkout via TanStack useMutation
   const checkoutMutation = useMutation({
@@ -111,9 +174,10 @@ export default function PremiumUnlockModal({
       }
       return data as AbaCheckoutResponse;
     },
-    onSuccess: (data) => {
-      // Redirect securely via POST form to ABA PayWay Hosted Checkout
-      submitPostForm(data.actionUrl, data.fields);
+    onSuccess: async (data) => {
+      // Open ABA PayWay Checkout 2.0 (bottom sheet on mobile / modal popup on desktop)
+      onClose();
+      await openAbaPaywayCheckout(data.actionUrl, data.fields);
     },
     onError: (err) => {
       setErrorMsg(

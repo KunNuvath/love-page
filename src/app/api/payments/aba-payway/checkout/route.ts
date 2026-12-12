@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     webhookUrl: `${origin}/api/webhooks/aba-payway`,
     cancelUrl: `${origin}${template.href}`,
     continueSuccessUrl: `${origin}${template.href}?paid=1&tran_id=${encodeURIComponent(tranId)}`,
-    returnParams: `${user.id}:${templateId}`,
+    returnParams: JSON.stringify({ user_id: user.id, template_id: templateId }),
   });
 
   return NextResponse.json({

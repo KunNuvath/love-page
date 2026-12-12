@@ -279,6 +279,12 @@ export async function unlockAbaTemplateForUser(params: {
   email?: string | null;
   amount?: number | string | null;
   currency?: string | null;
+  callbackMeta?: {
+    apv?: string;
+    bankRef?: string;
+    paymentType?: string;
+    transactionDate?: string;
+  };
 }): Promise<string[]> {
   const admin = getAdminClient();
 
@@ -321,7 +327,13 @@ export async function unlockAbaTemplateForUser(params: {
     amount: numericAmount,
     currency: params.currency || "USD",
     status: "completed",
-    metadata: { gateway: "aba_payway" },
+    metadata: {
+      gateway: "aba_payway",
+      apv: params.callbackMeta?.apv || null,
+      bank_ref: params.callbackMeta?.bankRef || null,
+      payment_type: params.callbackMeta?.paymentType || null,
+      transaction_date: params.callbackMeta?.transactionDate || null,
+    },
   });
 
   // Update stored order receipt to completed
