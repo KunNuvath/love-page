@@ -8,6 +8,7 @@ import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+import { useScrollMemory } from "@/src/context/PreferencesContext";
 import {
   ArrowRight,
   Music,
@@ -509,6 +510,7 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
 }
 
 export default function LandingPage() {
+  useScrollMemory("home");
   const router = useRouter();
 
   const [isChooserOpen, setIsChooserOpen] = useState(false);

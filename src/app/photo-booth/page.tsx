@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Camera, Images } from "lucide-react";
+import { ArrowRight, Camera, Images } from "lucide-react";
+import Navbar from "@/src/components/Navbar";
 import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { PHOTO_BOOTH_TEMPLATES, getDefaultPhotoBoothState } from "@/src/lib/photo-booth";
@@ -15,36 +16,25 @@ export const metadata: Metadata = {
 export default function PhotoBoothGalleryPage() {
   return (
     <div
-      className={`${photoBoothFontVars} min-h-screen bg-[#f7ebe6] text-[#362e2b] py-10 px-4 sm:px-6 flex flex-col items-center`}
+      className={`${photoBoothFontVars} min-h-screen bg-[#f7ebe6] text-[#362e2b] flex flex-col`}
     >
-      {/* Top bar */}
-      <div className="w-full max-w-6xl flex items-center justify-between gap-3 mb-8 sm:mb-10">
-        <Link
-          href="/templates"
-          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full bg-white/80 hover:bg-white text-[#5a483e] hover:text-[#cf493e] border border-[#e4d6c4] shadow-xs text-xs sm:text-sm font-semibold transition-all group active:scale-95"
-        >
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform text-[#cf493e]" />
-          <span>All Templates</span>
-        </Link>
-        <Link href="/" className="font-black tracking-[-0.045em] text-xl text-[#2b1f1a]">
-          lovepage<span className="text-[#cf493e]">.</span>
-        </Link>
-      </div>
+      <Navbar />
 
-      {/* Header */}
-      <div className="text-center max-w-2xl mx-auto mb-10 px-2">
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#cf493e]/10 text-[#cf493e] text-xs font-bold tracking-wider uppercase mb-3">
-          <Camera className="h-3.5 w-3.5" />
-          <span>Photo Booth Collection</span>
+      <main className="flex-1 w-full py-10 px-4 sm:px-6 flex flex-col items-center">
+        {/* Header */}
+        <div className="text-center max-w-2xl mx-auto mb-10 px-2">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#cf493e]/10 text-[#cf493e] text-xs font-bold tracking-wider uppercase mb-3">
+            <Camera className="h-3.5 w-3.5" />
+            <span>Photo Booth Collection</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#2d221e] tracking-tight mb-4">
+            Choose Your Photo Strip
+          </h1>
+          <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
+            Eight hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
+            right on the strip.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#2d221e] tracking-tight mb-4">
-          Choose Your Photo Strip
-        </h1>
-        <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
-          Seven hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
-          right on the strip.
-        </p>
-      </div>
 
       {/* Gallery grid */}
       <div className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-12">
@@ -88,6 +78,7 @@ export default function PhotoBoothGalleryPage() {
           </Link>
         ))}
       </div>
+      </main>
     </div>
   );
 }

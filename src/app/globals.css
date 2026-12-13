@@ -52,6 +52,16 @@
     height: auto;
   }
 
+  /* Respect instant user Reduced Motion toggle from /settings */
+  html[data-reduce-motion="true"] *,
+  html[data-reduce-motion="true"] *::before,
+  html[data-reduce-motion="true"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   /* Prevent iOS Safari aggressive auto-zoom on input focus */
   @media screen and (max-width: 767px) {
 

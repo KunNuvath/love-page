@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Sparkles,
   Layers,
@@ -13,8 +14,10 @@ import {
   ChevronDown,
   Crown,
   Camera,
+  FolderHeart,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
+import { usePreferences } from "@/src/context/PreferencesContext";
 
 interface NavbarProps {
   onLaunchTemplate?: (tier?: "all" | "free" | "premium") => void;
@@ -32,8 +35,19 @@ const MOBILE_TEMPLATES = [
 ];
 
 export default function Navbar({ onLaunchTemplate }: NavbarProps) {
+  const pathname = usePathname() || "/";
   const { user, openAuthModal, signOut } = useAuth();
+  const { preferences } = usePreferences();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const isTemplatesActive = pathname.startsWith("/templates");
+  const isPhotoBoothActive = pathname.startsWith("/photo-booth");
+  const isDraftsActive = pathname.startsWith("/drafts");
+  const displayLabel =
+    preferences.displayName.trim() ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "Member";
   const [isScrolled, setIsScrolled] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
@@ -120,7 +134,12 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
         >
           <Link
             href="/templates"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#3d2f27] hover:text-[#4a0f17] hover:bg-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+            aria-current={isTemplatesActive ? "page" : undefined}
+            className={`px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              isTemplatesActive
+                ? "bg-white text-[#4a0f17] shadow-xs"
+                : "text-[#3d2f27] hover:text-[#4a0f17] hover:bg-white"
+            }`}
           >
             <span>Templates</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17] leading-none">
@@ -130,41 +149,52 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
 
           <Link
             href="/photo-booth"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#3d2f27] hover:text-[#cf493e] hover:bg-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+            aria-current={isPhotoBoothActive ? "page" : undefined}
+            className={`px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              isPhotoBoothActive
+                ? "bg-white text-[#cf493e] shadow-xs"
+                : "text-[#3d2f27] hover:text-[#cf493e] hover:bg-white"
+            }`}
           >
             <span>Photo Booth</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e] leading-none">
-              7
+              8
             </span>
           </Link>
 
-          <a
-            href="#collection"
+          <Link
+            href="/#collection"
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
             Pricing
-          </a>
+          </Link>
 
-          <a
-            href="#how-it-works"
+          <Link
+            href="/#how-it-works"
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden lg:inline-flex"
           >
             How It Works
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/#faq"
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
             FAQ
-          </a>
+          </Link>
 
-          <a
-            href="/#contact"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
+          <Link
+            href="/drafts"
+            aria-current={isDraftsActive ? "page" : undefined}
+            className={`px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              isDraftsActive
+                ? "bg-white text-[#4a0f17] font-semibold shadow-xs"
+                : "text-[#624f43] hover:text-[#2b1f1a] hover:bg-white"
+            }`}
           >
-            Contact
-          </a>
+            <FolderHeart className="h-3.5 w-3.5 text-[#cf493e]" />
+            <span>Drafts</span>
+          </Link>
         </nav>
 
         {/* ── Right: Account + Single Primary CTA ──────────────── */}
@@ -182,12 +212,10 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                 aria-expanded={isUserMenuOpen}
               >
                 <div className="h-5 w-5 rounded-full bg-[#4a0f17] text-[#f2e7d0] flex items-center justify-center text-[10px] font-bold shrink-0">
-                  {user.user_metadata?.name?.[0]?.toUpperCase() ||
-                    user.email?.[0]?.toUpperCase() ||
-                    "U"}
+                  {displayLabel[0]?.toUpperCase() || "U"}
                 </div>
                 <span className="max-w-[90px] truncate hidden sm:inline">
-                  {user.user_metadata?.name || user.email?.split("@")[0]}
+                  {displayLabel}
                 </span>
                 <ChevronDown className="h-3 w-3 text-[#7d6a5d] shrink-0" />
               </button>
@@ -196,12 +224,20 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                 <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#fbf8f3] border border-[#e3d4c0] shadow-xl p-2 z-50 text-left animate-fade-down">
                   <div className="px-3 py-2 border-b border-[#ede1d2] mb-1">
                     <p className="text-xs font-bold text-[#2b1f1a] truncate">
-                      {user.user_metadata?.name || "Member"}
+                      {displayLabel}
                     </p>
                     <p className="text-[11px] text-[#7d6a5d] font-mono truncate">
                       {user.email}
                     </p>
                   </div>
+                  <Link
+                    href="/drafts"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-[#3d2f27] hover:bg-white transition-colors mb-0.5"
+                  >
+                    <FolderHeart className="h-3.5 w-3.5 text-[#cf493e]" />
+                    <span>My Saved Drafts</span>
+                  </Link>
                   {confirmingSignOut ? (
                     <div className="px-3 py-2 rounded-xl bg-red-50 border border-red-100">
                       <p className="text-[11px] text-red-700 font-semibold mb-2">
@@ -389,11 +425,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         Photo Booth
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                        7 Strips
+                        8 Strips
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                      7 vintage photostrip templates
+                      8 vintage photostrip templates
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -434,7 +470,12 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             <Link
               href="/templates"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-[#2b1f1a] hover:bg-white/80 transition-colors"
+              aria-current={isTemplatesActive ? "page" : undefined}
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                isTemplatesActive
+                  ? "bg-white text-[#4a0f17] shadow-xs"
+                  : "text-[#2b1f1a] hover:bg-white/80"
+              }`}
             >
               <span className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-[#4a0f17]" />
@@ -447,44 +488,62 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             <Link
               href="/photo-booth"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-[#2b1f1a] hover:bg-white/80 transition-colors"
+              aria-current={isPhotoBoothActive ? "page" : undefined}
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                isPhotoBoothActive
+                  ? "bg-white text-[#cf493e] shadow-xs"
+                  : "text-[#2b1f1a] hover:bg-white/80"
+              }`}
             >
               <span className="flex items-center gap-2">
                 <Camera className="h-4 w-4 text-[#cf493e]" />
                 <span>Photo Booth Strips</span>
               </span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                7
+                8
               </span>
             </Link>
-            <a
-              href="#studio"
+            <Link
+              href="/drafts"
+              onClick={() => setIsMobileMenuOpen(false)}
+              aria-current={isDraftsActive ? "page" : undefined}
+              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                isDraftsActive
+                  ? "bg-white text-[#4a0f17] shadow-xs"
+                  : "text-[#2b1f1a] hover:bg-white/80"
+              }`}
+            >
+              <FolderHeart className="h-4 w-4 text-[#cf493e]" />
+              <span>My Saved Drafts</span>
+            </Link>
+            <Link
+              href="/#studio"
               onClick={() => setIsMobileMenuOpen(false)}
               className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
             >
               Quick Personalize Studio
-            </a>
-            <a
-              href="#how-it-works"
+            </Link>
+            <Link
+              href="/#how-it-works"
               onClick={() => setIsMobileMenuOpen(false)}
               className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
             >
               How It Works
-            </a>
-            <a
+            </Link>
+            <Link
               href="/#faq"
               onClick={() => setIsMobileMenuOpen(false)}
               className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
             >
               FAQ
-            </a>
-            <a
+            </Link>
+            <Link
               href="/#contact"
               onClick={() => setIsMobileMenuOpen(false)}
               className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
             >
               Contact
-            </a>
+            </Link>
           </div>
 
           {/* Compact, Uniform Template Catalogue */}

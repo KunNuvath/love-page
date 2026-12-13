@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 import QueryProvider from "@/src/providers/QueryProvider";
 import { AuthProvider } from "@/src/context/AuthContext";
+import { PreferencesProvider } from "@/src/context/PreferencesContext";
 import AuthModal from "@/src/components/AuthModal";
 import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
 import "./globals.css";
@@ -136,22 +137,24 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataJsonLd) }}
         />
         <QueryProvider>
-          <AuthProvider>
-            <AudioVisibilityGuard />
-            {children}
-            <AuthModal />
-            <Toaster
-              position="bottom-center"
-              richColors
-              closeButton
-              toastOptions={{
-                style: {
-                  borderRadius: "14px",
-                  fontFamily: "var(--font-sans), system-ui, sans-serif",
-                },
-              }}
-            />
-          </AuthProvider>
+          <PreferencesProvider>
+            <AuthProvider>
+              <AudioVisibilityGuard />
+              {children}
+              <AuthModal />
+              <Toaster
+                position="bottom-center"
+                richColors
+                closeButton
+                toastOptions={{
+                  style: {
+                    borderRadius: "14px",
+                    fontFamily: "var(--font-sans), system-ui, sans-serif",
+                  },
+                }}
+              />
+            </AuthProvider>
+          </PreferencesProvider>
         </QueryProvider>
         <Analytics />
         <SpeedInsights />

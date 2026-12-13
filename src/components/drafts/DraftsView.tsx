@@ -1,0 +1,429 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Camera,
+  FolderHeart,
+  Image as ImageIcon,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import Navbar from "@/src/components/Navbar";
+import { useScrollMemory } from "@/src/context/PreferencesContext";
+import { getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+
+interface SavedDraftCard {
+  id: string;
+  templateName: string;
+  category: "Scrapbook" | "3D Flipbook" | "Photo Booth";
+  customTitle: string;
+  href: string;
+  previewImage: string | null;
+  photoCount: number;
+  accentBg: string;
+  storageKeys: string[];
+}
+
+function extractFirstImageUrl(obj: unknown): { first: string | null; count: number } {
+  const urls: string[] = [];
+  const visit = (val: unknown) => {
+    if (!val) return;
+    if (typeof val === "string") {
+      if (
+        (val.startsWith("http://") ||
+          val.startsWith("https://") ||
+          val.startsWith("data:image/") ||
+          val.startsWith("/photos/")) &&
+        !/\.(mp3|wav|m4a|ogg|aac)(\?|$)/i.test(val)
+      ) {
+        urls.push(val);
+      }
+      return;
+    }
+    if (Array.isArray(val)) {
+      for (const item of val) visit(item);
+      return;
+    }
+    if (typeof val === "object") {
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        if (k === "song" || k === "albumArt") continue;
+        visit(v);
+      }
+    }
+  };
+  visit(obj);
+  return { first: urls[0] || null, count: urls.length };
+}
+
+function scanSavedDrafts(): SavedDraftCard[] {
+  if (typeof window === "undefined") return [];
+  const drafts: SavedDraftCard[] = [];
+
+  try {
+    // 1. Vol. 01 · Retro Polaroid Scrapbook
+    const polaroidRaw = localStorage.getItem("custom_love_page_config");
+    const polaroidPhotoKeys: string[] = [];
+    let polaroidFirstPhoto: string | null = null;
+    for (let i = 1; i <= 6; i++) {
+      const k = `polaroid_photo_${i}`;
+      const v = localStorage.getItem(k);
+      if (v) {
+        polaroidPhotoKeys.push(k);
+        if (!polaroidFirstPhoto) polaroidFirstPhoto = v;
+      }
+    }
+    if (polaroidRaw || polaroidPhotoKeys.length > 0) {
+      let parsed: Record<string, unknown> = {};
+      try {
+        if (polaroidRaw) parsed = JSON.parse(polaroidRaw);
+      } catch {}
+      const found = extractFirstImageUrl(parsed);
+      drafts.push({
+        id: "polaroid-scrapbook",
+        templateName: "Retro Polaroid Scrapbook",
+        category: "Scrapbook",
+        customTitle:
+          typeof parsed.title === "string" && parsed.title.trim()
+            ? parsed.title.trim()
+            : "Polaroid Scrapbook Draft",
+        href: "/scrapbook",
+        previewImage: polaroidFirstPhoto || found.first,
+        photoCount: Math.max(polaroidPhotoKeys.length, found.count),
+        accentBg: "#f5e6d8",
+        storageKeys: ["custom_love_page_config", ...polaroidPhotoKeys],
+      });
+    }
+
+    // 2. Vol. 02 · Our Little Book
+    const bookKeys: string[] = [];
+    let bookFirstPhoto: string | null = null;
+    let bookPhotoCount = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("little_book_")) {
+        bookKeys.push(key);
+        if (key.startsWith("little_book_photo_")) {
+          const val = localStorage.getItem(key);
+          if (val) {
+            bookPhotoCount++;
+            if (!bookFirstPhoto) bookFirstPhoto = val;
+          }
+        }
+      }
+    }
+    if (bookKeys.length > 0) {
+      const bookTitle = localStorage.getItem("little_book_title") || "Our Little Book Draft";
+      drafts.push({
+        id: "little-book",
+        templateName: "Our Little Book",
+        category: "3D Flipbook",
+        customTitle: bookTitle,
+        href: "/book",
+        previewImage: bookFirstPhoto,
+        photoCount: bookPhotoCount,
+        accentBg: "#efe1d0",
+        storageKeys: bookKeys,
+      });
+    }
+
+    // 3. Premium 3D Templates
+    const jsonDraftSpecs: {
+      id: string;
+      key: string;
+      name: string;
+      category: "Scrapbook" | "3D Flipbook";
+      href: string;
+      accentBg: string;
+    }[] = [
+      {
+        id: "adventure-scrapbook",
+        key: "lovepage_adventure_draft_v1",
+        name: "Our Little Adventure",
+        category: "Scrapbook",
+        href: "/adventure",
+        accentBg: "#e8dcc8",
+      },
+      {
+        id: "family-album",
+        key: "lovepage_album_draft_v1",
+        name: "Scrapbook Album (9p)",
+        category: "3D Flipbook",
+        href: "/album",
+        accentBg: "#e9d8cc",
+      },
+      {
+        id: "love-flipbook",
+        key: "lovepage_flipbook_draft_v1",
+        name: "Love Flipbook (16p)",
+        category: "3D Flipbook",
+        href: "/flipbook",
+        accentBg: "#4a1b1f",
+      },
+      {
+        id: "love-story",
+        key: "lovepage_love_story_draft_v1",
+        name: "Love Story (12p)",
+        category: "3D Flipbook",
+        href: "/love-story",
+        accentBg: "#eadfd2",
+      },
+      {
+        id: "anniversary-velvet",
+        key: "lovepage_anniversary_draft_v1",
+        name: "1 Year With You (Velvet)",
+        category: "3D Flipbook",
+        href: "/anniversary",
+        accentBg: "#521420",
+      },
+      {
+        id: "ten-things",
+        key: "lovepage_ten_things_draft_v1",
+        name: "10 Things I Love About You",
+        category: "3D Flipbook",
+        href: "/ten-things",
+        accentBg: "#f2e1d5",
+      },
+    ];
+
+    for (const spec of jsonDraftSpecs) {
+      const raw = localStorage.getItem(spec.key);
+      if (!raw) continue;
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(raw);
+      } catch {}
+      const found = extractFirstImageUrl(parsed);
+      const titleCandidate =
+        (typeof parsed.title === "string" && parsed.title.trim()) ||
+        (typeof parsed.coverTitle === "string" && parsed.coverTitle.trim()) ||
+        (typeof parsed.coupleName === "string" && parsed.coupleName.trim()) ||
+        spec.name;
+      drafts.push({
+        id: spec.id,
+        templateName: spec.name,
+        category: spec.category,
+        customTitle: titleCandidate,
+        href: spec.href,
+        previewImage: found.first,
+        photoCount: found.count,
+        accentBg: spec.accentBg,
+        storageKeys: [spec.key],
+      });
+    }
+
+    // 4. Photo Booth Strips (Vol. 01 – Vol. 08)
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith("lovepage_photobooth_")) continue;
+      const tplId = key.replace("lovepage_photobooth_", "");
+      const tpl = getPhotoBoothTemplate(tplId);
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      let parsed: { photos?: string[]; texts?: Record<string, string> } = {};
+      try {
+        parsed = JSON.parse(raw);
+      } catch {}
+      const photos = Array.isArray(parsed.photos) ? parsed.photos.filter(Boolean) : [];
+      const firstText = parsed.texts
+        ? Object.values(parsed.texts).find((v) => typeof v === "string" && v.trim())
+        : null;
+      drafts.push({
+        id: key,
+        templateName: tpl ? `Photo Booth · ${tpl.name}` : `Photo Booth · ${tplId}`,
+        category: "Photo Booth",
+        customTitle: firstText
+          ? firstText.split("\n")[0].slice(0, 48)
+          : tpl?.name || "Photo Strip Draft",
+        href: `/photo-booth/${tplId}`,
+        previewImage: photos[0] || null,
+        photoCount: photos.length,
+        accentBg: tpl?.cardBg || "#2c2220",
+        storageKeys: [key],
+      });
+    }
+  } catch {}
+
+  return drafts;
+}
+
+export default function DraftsView() {
+  useScrollMemory("drafts");
+  const [drafts, setDrafts] = useState<SavedDraftCard[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setDrafts(scanSavedDrafts());
+    setLoaded(true);
+  }, []);
+
+  const handleDeleteDraft = (item: SavedDraftCard) => {
+    try {
+      for (const key of item.storageKeys) {
+        localStorage.removeItem(key);
+      }
+    } catch {}
+    setDrafts((prev) => prev.filter((d) => d.id !== item.id));
+    toast.success(`Removed draft for "${item.templateName}"`);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col">
+      <Navbar />
+
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6e5c50] hover:text-[#4a0f17] transition-colors mb-2"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Home</span>
+            </Link>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#2b1f1a] tracking-tight flex items-center gap-2.5">
+              <FolderHeart className="h-7 w-7 text-[#cf493e]" />
+              <span>My Saved Drafts</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#6e5c50] mt-1">
+              Every template you customize is automatically saved here so you can preview and continue anytime.
+            </p>
+          </div>
+
+          <Link
+            href="/templates"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-xs font-bold shadow-xs transition-colors"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#f7d56a]" />
+            <span>Browse All Templates</span>
+          </Link>
+        </div>
+
+        {/* Saved Draft Cards Grid */}
+        {!loaded ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-3xl bg-white border border-[#e6d6c5] overflow-hidden shadow-xs"
+              >
+                <div className="aspect-[16/10] w-full bg-[#e8d9cb] animate-pulse" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 w-44 rounded-lg bg-[#e6d6c5]/80 animate-pulse" />
+                  <div className="h-9 w-full rounded-full bg-[#e6d6c5]/70 animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : drafts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {drafts.map((draft) => (
+              <div
+                key={draft.id}
+                className="group flex flex-col rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.08)] overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(80,40,30,0.14)] transition-all"
+              >
+                {/* Preview Thumbnail */}
+                <Link
+                  href={draft.href}
+                  className="relative aspect-[16/10] w-full overflow-hidden flex items-center justify-center"
+                  style={{ backgroundColor: draft.accentBg }}
+                >
+                  {draft.previewImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={draft.previewImage}
+                      alt={draft.templateName}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-1.5 text-[#5a483e]/70">
+                      {draft.category === "Photo Booth" ? (
+                        <Camera className="h-8 w-8" />
+                      ) : (
+                        <BookOpen className="h-8 w-8" />
+                      )}
+                      <span className="text-[11px] font-semibold">Saved Template Preview</span>
+                    </div>
+                  )}
+
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider text-[#2b1f1a] shadow-xs">
+                    {draft.category}
+                  </span>
+
+                  {draft.photoCount > 0 && (
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-semibold backdrop-blur-xs">
+                      <ImageIcon className="h-3 w-3" />
+                      {draft.photoCount} {draft.photoCount === 1 ? "photo" : "photos"}
+                    </span>
+                  )}
+                </Link>
+
+                {/* Details + Actions */}
+                <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#cf493e] truncate">
+                      {draft.templateName}
+                    </p>
+                    <h2 className="text-base font-extrabold text-[#2b1f1a] truncate mt-0.5">
+                      {draft.customTitle}
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={draft.href}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-xs font-bold transition-colors"
+                    >
+                      <span>Continue Editing</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDraft(draft)}
+                      aria-label={`Delete draft for ${draft.templateName}`}
+                      title="Delete saved draft"
+                      className="p-2.5 rounded-full border border-[#e5d7c4] text-[#7d6a5d] hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="max-w-lg mx-auto rounded-3xl bg-[#faf4ea] border border-[#e5d7c4] p-8 sm:p-10 text-center space-y-3 shadow-xs">
+            <div className="mx-auto h-12 w-12 rounded-2xl bg-[#cf493e]/10 text-[#cf493e] flex items-center justify-center">
+              <FolderHeart className="h-6 w-6" />
+            </div>
+            <h2 className="text-lg font-extrabold text-[#2b1f1a]">No saved drafts yet</h2>
+            <p className="text-xs sm:text-sm text-[#6e5c50] leading-relaxed">
+              Open any Scrapbook, 3D Flipbook, or Photo Booth strip and add a photo or edit text — your preview draft will automatically appear here.
+            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                href="/templates"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-xs font-bold transition-colors"
+              >
+                <span>Explore Templates</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/photo-booth"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-[#faf4ea] text-[#cf493e] border border-[#e5d7c4] text-xs font-bold transition-colors"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                <span>Photo Booth</span>
+              </Link>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
