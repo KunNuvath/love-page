@@ -102,6 +102,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   const audioRef = useRef<HTMLAudioElement>(null);
   const targetIndexRef = useRef<number>(0);
   const hydratedRef = useRef(false);
+  const dirtyRef = useRef(false);
 
   useStopAudioOnLeave(audioRef, () => setIsPreviewPlaying(false));
 
@@ -128,9 +129,9 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId]);
 
-  // Persist draft locally
+  // Persist draft locally ONLY after the user actually edits photos, text, or song
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!hydratedRef.current || !dirtyRef.current) return;
     try {
       localStorage.setItem(storageKey(templateId), JSON.stringify(state));
     } catch {
@@ -175,6 +176,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         initialQuality: 0.85,
       });
       const dataUrl = await imageCompression.getDataUrlFromFile(compressed);
+      dirtyRef.current = true;
       setState((prev) => {
         const photos = [...prev.photos];
         photos[index] = dataUrl;
@@ -190,15 +192,16 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   };
 
   const handleTextChange = useCallback((key: string, value: string) => {
-    setState((prev) =>
-      prev.texts[key] === value
-        ? prev
-        : { ...prev, texts: { ...prev.texts, [key]: value } }
-    );
+    setState((prev) => {
+      if (prev.texts[key] === value) return prev;
+      dirtyRef.current = true;
+      return { ...prev, texts: { ...prev.texts, [key]: value } };
+    });
     setShareUrl(null);
   }, []);
 
   const handleSongSelect = (track: PhotoBoothSong) => {
+    dirtyRef.current = true;
     setState((prev) => ({ ...prev, song: track }));
     setShareUrl(null);
     toast.success(`Added "${track.title}"`);
@@ -207,6 +210,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   const handleRemoveSong = () => {
     if (audioRef.current) audioRef.current.pause();
     setIsPreviewPlaying(false);
+    dirtyRef.current = true;
     setState((prev) => ({ ...prev, song: null }));
     setShareUrl(null);
   };
@@ -229,6 +233,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     if (audioRef.current) audioRef.current.pause();
     setIsPreviewPlaying(false);
     setShareUrl(null);
+    dirtyRef.current = false;
     setState(getDefaultPhotoBoothState(template));
     try {
       localStorage.removeItem(storageKey(templateId));

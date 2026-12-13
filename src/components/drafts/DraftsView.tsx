@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
 
 interface SavedDraftCard {
   id: string;
@@ -216,7 +216,8 @@ function scanSavedDrafts(): SavedDraftCard[] {
       });
     }
 
-    // 4. Photo Booth Strips (Vol. 01 – Vol. 08)
+    // 4. Photo Booth Strips (Vol. 01 – Vol. 08) — ONLY include if the user actually customized it
+    const staleKeys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith("lovepage_photobooth_")) continue;
@@ -224,14 +225,34 @@ function scanSavedDrafts(): SavedDraftCard[] {
       const tpl = getPhotoBoothTemplate(tplId);
       const raw = localStorage.getItem(key);
       if (!raw) continue;
-      let parsed: { photos?: string[]; texts?: Record<string, string> } = {};
+      let parsed: { photos?: string[]; texts?: Record<string, string>; song?: unknown } = {};
       try {
         parsed = JSON.parse(raw);
-      } catch {}
+      } catch {
+        continue;
+      }
+
       const photos = Array.isArray(parsed.photos) ? parsed.photos.filter(Boolean) : [];
+      if (tpl) {
+        const defaults = getDefaultPhotoBoothState(tpl);
+        const hasCustomPhoto = photos.some((p, idx) => p !== defaults.photos[idx]);
+        const hasCustomText = tpl.textFields.some(
+          (f) =>
+            typeof parsed.texts?.[f.key] === "string" &&
+            parsed.texts[f.key].trim() !== f.defaultValue.trim()
+        );
+        const hasSong = Boolean(parsed.song);
+        if (!hasCustomPhoto && !hasCustomText && !hasSong) {
+          staleKeys.push(key);
+          continue;
+        }
+      }
+
       const firstText = parsed.texts
         ? Object.values(parsed.texts).find((v) => typeof v === "string" && v.trim())
         : null;
+      const customPreview =
+        (tpl && photos.find((p, idx) => p !== tpl.defaultPhotos[idx])) || photos[0] || null;
       drafts.push({
         id: key,
         templateName: tpl ? `Photo Booth · ${tpl.name}` : `Photo Booth · ${tplId}`,
@@ -240,11 +261,14 @@ function scanSavedDrafts(): SavedDraftCard[] {
           ? firstText.split("\n")[0].slice(0, 48)
           : tpl?.name || "Photo Strip Draft",
         href: `/photo-booth/${tplId}`,
-        previewImage: photos[0] || null,
+        previewImage: customPreview,
         photoCount: photos.length,
         accentBg: tpl?.cardBg || "#2c2220",
         storageKeys: [key],
       });
+    }
+    for (const k of staleKeys) {
+      localStorage.removeItem(k);
     }
   } catch {}
 
