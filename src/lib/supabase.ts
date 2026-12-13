@@ -258,33 +258,47 @@ export async function uploadImage(
   file: File,
   meta?: { templateType?: string; slotName?: string }
 ): Promise<string> {
-  try {
-    const optimizedFile = await compressImageFile(file);
-    const formData = new FormData();
-    formData.append("file", optimizedFile);
-    if (meta?.templateType) formData.append("templateType", meta.templateType);
-    if (meta?.slotName) formData.append("slotName", meta.slotName);
+  const optimizedFile = await compressImageFile(file);
 
-    const authHeaders = await getAuthHeaders();
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      headers: authHeaders,
-      body: formData,
-    });
+  // Try uploading up to 2 times so a brief mobile network hiccup never drops a photo
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const formData = new FormData();
+      formData.append("file", optimizedFile);
+      if (meta?.templateType) formData.append("templateType", meta.templateType);
+      if (meta?.slotName) formData.append("slotName", meta.slotName);
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.url) return data.url;
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: authHeaders,
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.url) return data.url;
+      }
+
+      if (attempt === 0 && (res.status >= 500 || res.status === 429)) {
+        await new Promise((r) => setTimeout(r, 650));
+        continue;
+      }
+      break;
+    } catch (err) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 650));
+        continue;
+      }
+      console.warn("uploadImage via API failed, falling back to compressed base64:", err);
     }
-  } catch (err) {
-    console.warn("uploadImage via API failed, falling back to base64:", err);
   }
 
-  // Last-resort: base64 data URL (only works for the creator's own view)
+  // Last-resort: compressed base64 data URL (much smaller than raw camera file so localStorage doesn't overflow)
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result as string);
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(optimizedFile);
   });
 }
 

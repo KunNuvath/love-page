@@ -517,12 +517,31 @@ export default function AnniversaryFlipbook({
           </Link>
 
           {!readOnly && (
+            <Link
+              href="/"
+              className="hidden xs:inline-flex items-center px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/65 text-[#f7f1df] border border-white/25 text-xs sm:text-sm font-semibold transition-all active:scale-95"
+            >
+              Home
+            </Link>
+          )}
+
+          {!readOnly && (
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 border border-white/25 text-[11px] font-bold text-[#eee6b6]">
               <Layers className="h-3.5 w-3.5" />
               <span>Vol. 07 • 1 Year With You ($7.99)</span>
             </span>
           )}
         </div>
+
+        {readOnly && (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#eee6b6] hover:bg-[#f7f1df] text-[#2a1510] text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Make Yours</span>
+          </Link>
+        )}
 
         {!readOnly && (
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">

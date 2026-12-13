@@ -275,6 +275,52 @@ function scanSavedDrafts(): SavedDraftCard[] {
   return drafts;
 }
 
+function DraftThumbnail({
+  src,
+  alt,
+  category,
+}: {
+  src: string | null;
+  alt: string;
+  category: SavedDraftCard["category"];
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="flex flex-col items-center gap-1.5 text-[#5a483e]/75">
+        {category === "Photo Booth" ? (
+          <Camera className="h-8 w-8" />
+        ) : (
+          <BookOpen className="h-8 w-8" />
+        )}
+        <span className="text-[11px] font-semibold">Saved Template Preview</span>
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={(e) => {
+        const el = e.currentTarget;
+        if (!el.dataset.retried && src.startsWith("http")) {
+          el.dataset.retried = "1";
+          const sep = src.includes("?") ? "&" : "?";
+          el.src = `${src}${sep}r=${Date.now()}`;
+          return;
+        }
+        setFailed(true);
+      }}
+      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+    />
+  );
+}
+
 export default function DraftsView() {
   useScrollMemory("drafts");
   const [drafts, setDrafts] = useState<SavedDraftCard[]>([]);
@@ -357,23 +403,11 @@ export default function DraftsView() {
                   className="relative aspect-[16/10] w-full overflow-hidden flex items-center justify-center"
                   style={{ backgroundColor: draft.accentBg }}
                 >
-                  {draft.previewImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={draft.previewImage}
-                      alt={draft.templateName}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center gap-1.5 text-[#5a483e]/70">
-                      {draft.category === "Photo Booth" ? (
-                        <Camera className="h-8 w-8" />
-                      ) : (
-                        <BookOpen className="h-8 w-8" />
-                      )}
-                      <span className="text-[11px] font-semibold">Saved Template Preview</span>
-                    </div>
-                  )}
+                  <DraftThumbnail
+                    src={draft.previewImage}
+                    alt={draft.templateName}
+                    category={draft.category}
+                  />
 
                   <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider text-[#2b1f1a] shadow-xs">
                     {draft.category}

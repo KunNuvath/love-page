@@ -6,15 +6,14 @@
   --tan: #d9c4a8;
   --butter: #f6e9a6;
   --ink: #2b1a14;
-  /* Full-screen flipbook sizing (~1:1.38 page ratio, fills viewport cleanly) */
-  --pw: min(46.5vw, calc((100dvh - 132px) / 1.38), 540px);
+  /* Full-screen flipbook sizing using 100svh so opening a mobile keyboard never shrinks the book */
+  --pw: min(46.5vw, calc((100svh - 132px) / 1.38), 540px);
   --ph: calc(var(--pw) * 1.38);
   --script: var(--font-tt-script), "Great Vibes", "Snell Roundhand", cursive;
   --sans: var(--font-tt-sans), "Quicksand", "Trebuchet MS", sans-serif;
   --bold: var(--font-tt-bold), "Poppins", "Arial Black", sans-serif;
 
-  min-height: 100dvh;
-  height: 100dvh;
+  min-height: 100svh;
   width: 100%;
   font-family: var(--sans);
   color: var(--ink);
@@ -25,7 +24,8 @@
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top, 0px)) 12px
     max(12px, env(safe-area-inset-bottom, 0px));
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: auto;
   position: relative;
   background: #1a1210 url("/ten-things/bg-knit.jpg") center / cover no-repeat;
   user-select: none;
@@ -33,7 +33,7 @@
 }
 
 .rootReadOnly {
-  --pw: min(47.5vw, calc((100dvh - 96px) / 1.38), 580px);
+  --pw: min(47.5vw, calc((100svh - 96px) / 1.38), 580px);
 }
 
 .root *,
@@ -93,7 +93,7 @@
 
 @media (max-width: 640px) {
   .root {
-    --pw: min(46.5vw, calc((100dvh - 154px) / 1.38), 540px);
+    --pw: min(46.5vw, calc((100svh - 154px) / 1.38), 540px);
     padding-left: 8px;
     padding-right: 8px;
   }

@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    --kb-offset: 0px;
+    --vv-height: 100dvh;
     --background: 14 55% 90%;
     --foreground: 20 20% 20%;
 
@@ -62,13 +64,21 @@
     scroll-behavior: auto !important;
   }
 
-  /* Prevent iOS Safari aggressive auto-zoom on input focus */
-  @media screen and (max-width: 767px) {
+  /* Prevent iOS Safari aggressive auto-zoom on input focus & keep inputs clear of navbar/keyboard */
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    scroll-margin-top: 84px;
+    scroll-margin-bottom: 140px;
+  }
 
-    input[type="text"],
-    input[type="email"],
-    input[type="password"],
-    input[type="search"],
+  html[data-kb-open="true"] body {
+    padding-bottom: var(--kb-offset, 0px);
+  }
+
+  @media screen and (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
     textarea,
     select {
       font-size: 16px !important;

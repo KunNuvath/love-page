@@ -60,13 +60,17 @@ export default function ShareModal({
   const isDark = theme === "cutting-mat";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/65 backdrop-blur-xs animate-fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/65 backdrop-blur-xs animate-fade-in"
+      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
+    >
       <div
-        className={`relative w-full max-w-md rounded-3xl p-4.5 xs:p-6 sm:p-8 shadow-2xl border text-center transition-all max-h-[92dvh] overflow-y-auto ${
+        className={`relative w-full max-w-md rounded-3xl p-4.5 xs:p-6 sm:p-8 shadow-2xl border text-center transition-all overflow-y-auto overscroll-contain ${
           isDark
             ? "bg-[#183d31] text-white border-white/20"
             : "bg-[#faf6ee] text-[#362e2b] border-[#e4d6c4]"
         }`}
+        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
       >
         <button
           onClick={onClose}

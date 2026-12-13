@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-[#fbf4ec] text-[#2d221e]">
       <Navbar />
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 pb-20">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-20">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#cf493e] hover:underline mb-6"
@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
                 <strong>Scrapbook Content:</strong> Photos, captions, notes, and music selections that you voluntarily upload to create your digital keepsake page.
               </li>
               <li>
-                <strong>Billing &amp; Transaction Data:</strong> Payments for Premium templates are processed securely by our Merchant of Record, <strong>Paddle.com</strong>. We do not store your credit card numbers or full financial details on our servers.
+                <strong>Billing &amp; Transaction Data:</strong> Payments for Premium templates are processed securely via <strong>ABA PayWay (ABA Bank)</strong>. We do not store your credit card numbers or full financial details on our servers.
               </li>
             </ul>
           </section>

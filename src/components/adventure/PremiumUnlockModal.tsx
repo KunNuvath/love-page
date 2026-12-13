@@ -257,10 +257,12 @@ export default function PremiumUnlockModal({
       aria-modal="true"
       aria-label="Unlock Premium Scrapbook"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-[#141d33]/80 backdrop-blur-sm"
+      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-2xl bg-[#fbf6ea] text-[#1d2742] border-2 border-[#1d2742] shadow-[8px_8px_0_#1d2742] p-5 sm:p-7 max-h-[92dvh] overflow-y-auto"
+        className="relative w-full max-w-md rounded-2xl bg-[#fbf6ea] text-[#1d2742] border-2 border-[#1d2742] shadow-[8px_8px_0_#1d2742] p-5 sm:p-7 overflow-y-auto overscroll-contain"
+        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
         onClick={(e) => e.stopPropagation()}
       >
         <button

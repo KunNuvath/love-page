@@ -410,17 +410,27 @@ export default function ScrapbookAlbum({
             className={`${pillBtn} bg-white/80 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-2xs`}
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#8aa67c]" />
-            <span className="hidden xs:inline">Back</span>
+            <span>{readOnly ? "LovePage" : "Home"}</span>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-            <Link
-              href="/templates"
-              className={`${pillBtn} bg-white/80 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-2xs`}
-            >
-              <Layers className="h-3.5 w-3.5 text-[#eab7aa]" />
-              <span>Templates</span>
-            </Link>
+            {readOnly ? (
+              <Link
+                href="/"
+                className={`${pillBtn} bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-md`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#e9c46a]" />
+                <span>Make Yours</span>
+              </Link>
+            ) : (
+              <Link
+                href="/templates"
+                className={`${pillBtn} bg-white/80 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-2xs`}
+              >
+                <Layers className="h-3.5 w-3.5 text-[#eab7aa]" />
+                <span>Templates</span>
+              </Link>
+            )}
 
             {!readOnly && (
               <>

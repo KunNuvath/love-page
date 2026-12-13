@@ -62,11 +62,11 @@
 .wrap {
   container-type: inline-size;
   position: relative;
-  width: min(94vw, calc((100dvh - 195px) * 1.5), 1000px);
+  width: min(94vw, calc((100svh - 195px) * 1.5), 1000px);
 }
 
 .wrapReadOnly {
-  width: min(95vw, calc((100dvh - 140px) * 1.5), 1040px);
+  width: min(95vw, calc((100svh - 140px) * 1.5), 1040px);
 }
 
 .wrap::after {

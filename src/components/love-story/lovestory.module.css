@@ -31,7 +31,7 @@
 }
 
 .book {
-  height: min(calc(100dvh - 180px), calc(90vw * 16 / 9), 760px);
+  height: min(calc(100svh - 180px), calc(90vw * 16 / 9), 760px);
   max-width: 92vw;
   aspect-ratio: 9 / 16;
   position: relative;
@@ -42,7 +42,7 @@
 }
 
 .bookReadOnly {
-  height: min(calc(100dvh - 125px), calc(92vw * 16 / 9), 820px);
+  height: min(calc(100svh - 125px), calc(92vw * 16 / 9), 820px);
 }
 
 .leaf {

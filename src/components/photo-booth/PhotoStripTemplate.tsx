@@ -30,6 +30,16 @@ export function ScaledFrame({
     const el = outerRef.current;
     if (!el) return;
     const measure = () => {
+      // Do not shrink/jump the photo strip while a mobile virtual keyboard is open for typing
+      if (typeof document !== "undefined") {
+        const active = document.activeElement;
+        if (
+          document.documentElement.dataset.kbOpen === "true" ||
+          (active instanceof HTMLElement && active.isContentEditable)
+        ) {
+          return;
+        }
+      }
       const w = el.clientWidth;
       if (!w) return;
       let next = Math.min(maxScale, w / width);
@@ -153,13 +163,21 @@ function PhotoSlot({
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      key={src}
       src={src}
       alt={`Photo ${index + 1}`}
       loading="lazy"
       decoding="async"
       draggable={false}
       onError={(e) => {
-        e.currentTarget.style.opacity = "0";
+        const el = e.currentTarget;
+        if (!el.dataset.retried && src.startsWith("http")) {
+          el.dataset.retried = "1";
+          const sep = src.includes("?") ? "&" : "?";
+          el.src = `${src}${sep}r=${Date.now()}`;
+          return;
+        }
+        el.style.opacity = "0";
       }}
       onLoad={(e) => {
         e.currentTarget.style.opacity = "1";

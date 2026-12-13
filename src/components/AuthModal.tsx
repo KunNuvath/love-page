@@ -574,9 +574,11 @@ export default function AuthModal() {
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
     >
       <div
-        className="relative w-full max-w-md rounded-3xl p-5 sm:p-8 shadow-2xl border text-center transition-all bg-[#faf6ee] text-[#362e2b] border-[#e4d6c4] max-h-[92dvh] overflow-y-auto"
+        className="relative w-full max-w-md rounded-3xl p-5 sm:p-8 shadow-2xl border text-center transition-all bg-[#faf6ee] text-[#362e2b] border-[#e4d6c4] overflow-y-auto overscroll-contain"
+        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Subtle Decorative Airmail Stamp in Corner */}

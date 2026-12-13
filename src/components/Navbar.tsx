@@ -23,17 +23,6 @@ interface NavbarProps {
   onLaunchTemplate?: (tier?: "all" | "free" | "premium") => void;
 }
 
-const MOBILE_TEMPLATES = [
-  { name: "Polaroid Scrapbook", vol: "Vol. 01", href: "/scrapbook", price: "Free", premium: false },
-  { name: "Our Little Book", vol: "Vol. 02", href: "/book", price: "Free", premium: false },
-  { name: "Our Little Adventure", vol: "Vol. 03", href: "/adventure", price: "$4.99", premium: true },
-  { name: "Scrapbook Album (9p)", vol: "Vol. 04", href: "/album", price: "$4.99", premium: true },
-  { name: "Love Story (12p)", vol: "Vol. 06", href: "/love-story", price: "$5.99", premium: true },
-  { name: "10 Things I Love About You", vol: "Vol. 08", href: "/ten-things", price: "$6.00", premium: true },
-  { name: "1 Year With You (Velvet)", vol: "Vol. 07", href: "/anniversary", price: "$7.99", premium: true },
-  { name: "Love Flipbook (16p)", vol: "Vol. 05", href: "/flipbook", price: "$9.99", premium: true },
-];
-
 export default function Navbar({ onLaunchTemplate }: NavbarProps) {
   const pathname = usePathname() || "/";
   const { user, openAuthModal, signOut } = useAuth();
@@ -462,137 +451,125 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
         </div>
       </div>
 
-      {/* ── Clean Mobile Navigation Drawer ─────────────────────── */}
+      {/* ── Clean, Zero-Clutter Mobile Navigation Drawer ──────── */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-[#e4d5c0] bg-[#faf4ea]/98 backdrop-blur-xl px-4 py-4 shadow-xl animate-fade-down max-h-[82dvh] overflow-y-auto pb-safe">
-          {/* Primary Section Links */}
-          <div className="flex flex-col gap-0.5 mb-4">
+        <div className="md:hidden border-t border-[#e4d5c0] bg-[#faf4ea]/98 backdrop-blur-xl px-4 py-4 shadow-xl animate-fade-down pb-safe">
+          {/* 3 Clear Primary Destinations (Thumb-friendly, zero scrolling) */}
+          <div className="space-y-2 mb-3.5">
             <Link
               href="/templates"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-current={isTemplatesActive ? "page" : undefined}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all active:scale-[0.99] ${
                 isTemplatesActive
-                  ? "bg-white text-[#4a0f17] shadow-xs"
-                  : "text-[#2b1f1a] hover:bg-white/80"
+                  ? "bg-white border-[#4a0f17]/25 shadow-xs"
+                  : "bg-white/75 border-[#e6d7c3] hover:bg-white"
               }`}
             >
-              <span className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#4a0f17]" />
-                <span>All Templates &amp; Pricing</span>
-              </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
-                8
-              </span>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-xl bg-[#4a0f17]/10 text-[#4a0f17] flex items-center justify-center shrink-0">
+                  <Layers className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#2b1f1a] leading-tight">Templates</p>
+                  <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
+                    8 scrapbooks &amp; 3D flipbooks
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#9a8576] shrink-0" />
             </Link>
+
             <Link
               href="/photo-booth"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-current={isPhotoBoothActive ? "page" : undefined}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all active:scale-[0.99] ${
                 isPhotoBoothActive
-                  ? "bg-white text-[#cf493e] shadow-xs"
-                  : "text-[#2b1f1a] hover:bg-white/80"
+                  ? "bg-white border-[#cf493e]/30 shadow-xs"
+                  : "bg-white/75 border-[#e6d7c3] hover:bg-white"
               }`}
             >
-              <span className="flex items-center gap-2">
-                <Camera className="h-4 w-4 text-[#cf493e]" />
-                <span>Photo Booth Strips</span>
-              </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                8
-              </span>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-xl bg-[#cf493e]/10 text-[#cf493e] flex items-center justify-center shrink-0">
+                  <Camera className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#2b1f1a] leading-tight">Photo Booth</p>
+                  <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
+                    8 free vintage photo strips
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#9a8576] shrink-0" />
             </Link>
+
             <Link
               href="/drafts"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-current={isDraftsActive ? "page" : undefined}
-              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all active:scale-[0.99] ${
                 isDraftsActive
-                  ? "bg-white text-[#4a0f17] shadow-xs"
-                  : "text-[#2b1f1a] hover:bg-white/80"
+                  ? "bg-white border-[#4a0f17]/25 shadow-xs"
+                  : "bg-white/75 border-[#e6d7c3] hover:bg-white"
               }`}
             >
-              <FolderHeart className="h-4 w-4 text-[#cf493e]" />
-              <span>My Saved Drafts</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-xl bg-[#f7d56a]/30 text-[#4a0f17] flex items-center justify-center shrink-0">
+                  <FolderHeart className="h-4 w-4 text-[#cf493e]" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#2b1f1a] leading-tight">My Drafts</p>
+                  <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
+                    Continue your saved previews
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#9a8576] shrink-0" />
             </Link>
+          </div>
+
+          {/* Compact 3-Link Helper Bar */}
+          <div className="grid grid-cols-3 gap-2 mb-3.5">
             <Link
-              href="/#studio"
+              href="/#collection"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
+              className="py-2 rounded-xl bg-white/60 hover:bg-white border border-[#e6d7c3]/80 text-center text-xs font-semibold text-[#5a483e] transition-colors"
             >
-              Quick Personalize Studio
-            </Link>
-            <Link
-              href="/#how-it-works"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
-            >
-              How It Works
+              Pricing
             </Link>
             <Link
               href="/#faq"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
+              className="py-2 rounded-xl bg-white/60 hover:bg-white border border-[#e6d7c3]/80 text-center text-xs font-semibold text-[#5a483e] transition-colors"
             >
               FAQ
             </Link>
             <Link
               href="/#contact"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-[#5a483e] hover:bg-white/80 transition-colors"
+              className="py-2 rounded-xl bg-white/60 hover:bg-white border border-[#e6d7c3]/80 text-center text-xs font-semibold text-[#5a483e] transition-colors"
             >
               Contact
             </Link>
           </div>
 
-          {/* Compact, Uniform Template Catalogue */}
-          <div className="pt-3 border-t border-[#e6d7c3] mb-4">
-            <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-[#8c786a]">
-              Templates
-            </div>
-            <div className="divide-y divide-[#ede1d2] rounded-2xl bg-white/80 border border-[#e6d7c3] overflow-hidden">
-              {MOBILE_TEMPLATES.map((tpl) => (
-                <Link
-                  key={tpl.href}
-                  href={tpl.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between px-3.5 py-2.5 hover:bg-[#faf4ea] transition-colors"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-mono text-[#9a8576] shrink-0">
-                      {tpl.vol}
-                    </span>
-                    <span className="text-xs font-semibold text-[#2b1f1a] truncate">
-                      {tpl.name}
-                    </span>
-                  </div>
-                  <span
-                    className={`shrink-0 ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
-                      tpl.premium
-                        ? "bg-[#4a0f17]/10 text-[#4a0f17]"
-                        : "bg-emerald-700/10 text-emerald-800"
-                    }`}
-                  >
-                    {tpl.premium && <Crown className="h-2.5 w-2.5 text-[#c9a24a]" />}
-                    <span>{tpl.price}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Account & Primary CTA */}
-          <div className="pt-3 border-t border-[#e6d7c3] space-y-2.5">
+          {/* Account Action */}
+          <div className="pt-3 border-t border-[#e6d7c3]">
             {user ? (
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/80 border border-[#e6d7c3]">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2b1f1a] truncate">
-                    {user.user_metadata?.name || "Member"}
-                  </p>
-                  <p className="text-[10px] text-[#7d6a5d] font-mono truncate">
-                    {user.email}
-                  </p>
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/85 border border-[#e6d7c3]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-8 w-8 rounded-full bg-[#4a0f17] text-[#f2e7d0] flex items-center justify-center text-xs font-bold shrink-0">
+                    {displayLabel[0]?.toUpperCase() || "U"}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#2b1f1a] truncate">
+                      {displayLabel}
+                    </p>
+                    <p className="text-[10px] text-[#7d6a5d] font-mono truncate">
+                      {user.email}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -600,7 +577,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     setIsMobileMenuOpen(false);
                     await signOut();
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                  className="px-3 py-1.5 rounded-full text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer shrink-0"
                 >
                   Sign Out
                 </button>
@@ -612,51 +589,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   setIsMobileMenuOpen(false);
                   openAuthModal();
                 }}
-                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#faf4ea] text-[#3d2f27] border border-[#dfd0bc] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-3 px-4 rounded-2xl bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
               >
-                <UserIcon className="h-3.5 w-3.5 text-[#4a0f17]" />
+                <UserIcon className="h-4 w-4" />
                 <span>Sign In / Create Account</span>
               </button>
-            )}
-
-            {onLaunchTemplate ? (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleLaunchClick("free")}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  <span>Free Templates</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleLaunchClick("premium")}
-                  className="py-2.5 px-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-1.5 border border-[#c9a24a]/45 shadow-sm transition-all cursor-pointer"
-                >
-                  <Crown className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
-                  <span>Premium ($4.99+)</span>
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/templates?tier=free"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
-                >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  <span>Free Templates</span>
-                </Link>
-                <Link
-                  href="/templates?tier=premium"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-xl bg-[#4a0f17] hover:bg-[#5f1520] text-[#f4ecdc] font-semibold text-xs flex items-center justify-center gap-1.5 border border-[#c9a24a]/45 shadow-sm transition-all"
-                >
-                  <Crown className="h-3.5 w-3.5 text-[#e5c678] shrink-0" />
-                  <span>Premium ($4.99+)</span>
-                </Link>
-              </div>
             )}
           </div>
         </div>

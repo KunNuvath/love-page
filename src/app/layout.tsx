@@ -8,6 +8,7 @@ import { AuthProvider } from "@/src/context/AuthContext";
 import { PreferencesProvider } from "@/src/context/PreferencesContext";
 import AuthModal from "@/src/components/AuthModal";
 import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
+import MobileKeyboardGuard from "@/src/components/MobileKeyboardGuard";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -140,6 +141,7 @@ export default function RootLayout({
           <PreferencesProvider>
             <AuthProvider>
               <AudioVisibilityGuard />
+              <MobileKeyboardGuard />
               {children}
               <AuthModal />
               <Toaster

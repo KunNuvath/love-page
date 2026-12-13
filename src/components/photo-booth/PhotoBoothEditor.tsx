@@ -29,7 +29,7 @@ import {
   type PhotoBoothTemplateId,
 } from "@/src/lib/photo-booth";
 import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
-import { getAuthHeaders } from "@/src/lib/supabase";
+import { getAuthHeaders, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 const storageKey = (id: string) => `lovepage_photobooth_${id}`;
@@ -166,26 +166,22 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     const index = targetIndexRef.current;
     setUploadingIndex(index);
     try {
-      const { default: imageCompression } = await import("browser-image-compression");
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 0.2,
-        maxWidthOrHeight: 900,
-        useWebWorker: true,
-        preserveExif: false,
-        fileType: "image/jpeg",
-        initialQuality: 0.85,
+      // Upload directly to Supabase Storage so localStorage stores a tiny permanent URL
+      // instead of a large base64 blob (prevents QuotaExceededError across multiple templates)
+      const photoUrl = await uploadImage(file, {
+        templateType: `photo-booth-${templateId}`,
+        slotName: `slot-${index + 1}`,
       });
-      const dataUrl = await imageCompression.getDataUrlFromFile(compressed);
       dirtyRef.current = true;
       setState((prev) => {
         const photos = [...prev.photos];
-        photos[index] = dataUrl;
+        photos[index] = photoUrl;
         return { ...prev, photos };
       });
       setShareUrl(null);
       toast.success(`Photo ${index + 1} updated`);
     } catch {
-      toast.error("Could not read that photo. Please try another one.");
+      toast.error("Could not upload that photo. Please try another one.");
     } finally {
       setUploadingIndex(null);
     }
@@ -317,19 +313,29 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   return (
     <div
       ref={rootRef}
-      className="h-[100dvh] w-full overflow-hidden overscroll-none touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col items-center justify-between gap-2"
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom), var(--kb-offset, 0px))" }}
+      className="min-h-[100svh] sm:h-[100dvh] w-full overflow-x-clip overflow-y-auto sm:overflow-hidden overscroll-y-contain touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col items-center justify-between gap-2"
     >
       <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFile} />
 
       {/* Compact Top Bar */}
       <div className="w-full max-w-2xl flex items-center justify-between gap-2 shrink-0">
-        <Link
-          href="/photo-booth"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95 shrink-0"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>All strips</span>
-        </Link>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            href="/photo-booth"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Strips</span>
+          </Link>
+          <Link
+            href="/"
+            className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-full text-xs font-black tracking-[-0.04em] text-white/85 hover:text-white transition-colors"
+            aria-label="LovePage Home"
+          >
+            lovepage<span className="text-[#cf493e]">.</span>
+          </Link>
+        </div>
 
         <div className="min-w-0 text-center px-1">
           <h1 className="text-xs sm:text-sm font-bold text-white truncate">
@@ -446,10 +452,12 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           aria-modal="true"
           aria-label="Share Photo Strip"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
+          style={{ paddingBottom: "var(--kb-offset, 0px)" }}
           onClick={() => setIsShareOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1d1d22] border-t sm:border border-white/12 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-white shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1d1d22] border-t sm:border border-white/12 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-white shadow-2xl space-y-4 overflow-y-auto overscroll-contain"
+            style={{ maxHeight: "min(88dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

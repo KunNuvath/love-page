@@ -309,8 +309,7 @@ export default function ShareView({ page, config: rawConfig }: Props) {
           className="pointer-events-auto flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/95 text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:bg-white hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium backdrop-blur-sm group active:scale-95 shrink-0"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:-translate-x-0.5 text-[#cf493e]" />
-          <span className="hidden xs:inline">Back</span>
-          <span className="hidden sm:inline"> to Home</span>
+          <span>LovePage</span>
         </Link>
 
         {/* Music Control + Share Pill in Top Bar */}

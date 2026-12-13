@@ -640,12 +640,31 @@ export default function LoveStoryBook({
           </Link>
 
           {!readOnly && (
+            <Link
+              href="/"
+              className="hidden xs:inline-flex items-center px-3 py-1.5 rounded-full bg-[#f2e7d0]/10 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/20 text-xs sm:text-sm font-semibold transition-all active:scale-95"
+            >
+              Home
+            </Link>
+          )}
+
+          {!readOnly && (
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/10 border border-[#c9a24a]/35 text-[11px] font-bold text-[#c9a24a]">
               <Layers className="h-3.5 w-3.5" />
               <span>Vol. 06 • Love Story (12 Pages)</span>
             </span>
           )}
         </div>
+
+        {readOnly && (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c9a24a] hover:bg-[#d8b45c] text-[#2a1510] text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Make Yours</span>
+          </Link>
+        )}
 
         {!readOnly && (
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">

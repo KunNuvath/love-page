@@ -63,6 +63,7 @@ export default function GuestbookDrawer({
             ? "bg-[#1f493b] text-white border-l border-white/20"
             : "bg-[#faf6ee] text-[#362e2b] border-l border-[#e4d6c4]"
         }`}
+        style={{ paddingBottom: "var(--kb-offset, 0px)" }}
       >
         {/* Header */}
         <div className="p-5 border-b border-white/15 flex items-center justify-between">

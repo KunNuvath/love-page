@@ -16,9 +16,12 @@ import {
   Compass,
   Newspaper,
   Camera,
+  Images,
 } from "lucide-react";
-import BrandLogo from "@/src/components/BrandLogo";
 import Navbar from "@/src/components/Navbar";
+import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
+import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
+import { PHOTO_BOOTH_TEMPLATES, getDefaultPhotoBoothState } from "@/src/lib/photo-booth";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
@@ -33,10 +36,10 @@ export default function TemplatesPage() {
   useScrollMemory("templates");
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
-  const [activeCategory, setActiveCategory] = useState<"all" | "free" | "premium">("all");
+  const [activeCategory, setActiveCategory] = useState<"all" | "free" | "premium" | "photo-booth">("all");
   const [modalTemplate, setModalTemplate] = useState<string | null>(null);
 
-  const selectCategory = (next: "all" | "free" | "premium") => {
+  const selectCategory = (next: "all" | "free" | "premium" | "photo-booth") => {
     setActiveCategory(next);
     const params = new URLSearchParams(
       typeof window !== "undefined" ? window.location.search : ""
@@ -57,14 +60,14 @@ export default function TemplatesPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const tier = new URLSearchParams(window.location.search).get("tier");
-      if (tier === "free" || tier === "premium" || tier === "all") {
+      if (tier === "free" || tier === "premium" || tier === "all" || tier === "photo-booth") {
         setActiveCategory(tier);
       }
     }
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col">
+    <div className={`${photoBoothFontVars} min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col`}>
       <Navbar />
 
       <main className="flex-1 w-full py-10 px-4 sm:px-6 flex flex-col items-center">
@@ -117,13 +120,22 @@ export default function TemplatesPage() {
               <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a]" />
               <span>Premium Category (6)</span>
             </button>
-            <Link
-              href="/photo-booth"
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
+            <button
+              type="button"
+              onClick={() => selectCategory("photo-booth")}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeCategory === "photo-booth"
+                  ? "bg-[#cf493e] text-white shadow-xs"
+                  : "text-[#cf493e] hover:bg-[#cf493e]/10"
+              }`}
             >
-              <Camera className="h-3.5 w-3.5 text-[#cf493e]" />
+              <Camera
+                className={`h-3.5 w-3.5 ${
+                  activeCategory === "photo-booth" ? "text-white" : "text-[#cf493e]"
+                }`}
+              />
               <span>Photo Booth (8)</span>
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -990,7 +1002,65 @@ export default function TemplatesPage() {
         </div>
       )}
 
-      {/* Footer Legal Links for Paddle Compliance */}
+      {/* ═══════════════════════════════════════════════════════════
+          3. PHOTO BOOTH COLLECTION (Vol. 01 – Vol. 08 — Inline Tab)
+      ═══════════════════════════════════════════════════════════ */}
+      {activeCategory === "photo-booth" && (
+        <div className="w-full max-w-6xl mb-12">
+          <div className="flex items-center justify-between mb-5 px-1">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2">
+              <Camera className="h-5 w-5 text-[#cf493e]" />
+              <span>Photo Booth Strips</span>
+            </h2>
+            <span className="text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full">
+              8 Strips • 100% Free
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {PHOTO_BOOTH_TEMPLATES.map((t) => (
+              <Link
+                key={t.id}
+                href={`/photo-booth/${t.id}`}
+                className="group flex flex-col rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.08)] overflow-hidden hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(80,40,30,0.16)] transition-all duration-200"
+              >
+                <div
+                  className="relative flex items-center justify-center px-4 py-6 h-[320px]"
+                  style={{ backgroundColor: t.cardBg }}
+                >
+                  <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/90 text-[10px] font-bold tracking-wider text-[#2d221e]">
+                    VOL. {t.vol}
+                  </span>
+                  <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/35 text-[10px] font-semibold text-white">
+                    {t.ratio}
+                  </span>
+                  <div className="w-full pointer-events-none" aria-hidden="true">
+                    <ScaledFrame width={t.width} height={t.height} maxScale={0.56} maxHeight={276}>
+                      <PhotoStripTemplate template={t} state={getDefaultPhotoBoothState(t)} />
+                    </ScaledFrame>
+                  </div>
+                </div>
+                <div className="flex flex-col flex-1 p-4 sm:p-5">
+                  <h3 className="text-lg font-extrabold text-[#2d221e] mb-1">{t.name}</h3>
+                  <p className="text-xs text-[#6e5d52] leading-relaxed mb-4 flex-1">{t.tagline}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8c786a]">
+                      <Images className="h-3.5 w-3.5" />
+                      {t.photoCount} photos
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all">
+                      <span>Use this strip</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Footer Legal Links */}
       <div className="w-full max-w-5xl mt-4 pt-6 border-t border-[#e2d0bf] flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-[#7e6d60]">
         <Link href="/terms" className="hover:text-[#cf493e] transition-colors">
           Terms of Service

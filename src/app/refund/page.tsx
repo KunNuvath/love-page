@@ -13,7 +13,7 @@ export default function RefundPolicyPage() {
     <div className="min-h-screen bg-[#fbf4ec] text-[#2d221e]">
       <Navbar />
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 pb-20">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-20">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#cf493e] hover:underline mb-6"
@@ -46,7 +46,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-3 text-sm text-[#4a3f38] leading-relaxed">
             <h2 className="text-lg font-bold text-[#2d221e]">2. How to Request a Refund</h2>
             <p>
-              Our order process is conducted by our online reseller and Merchant of Record, <strong>Paddle.com</strong>, which handles all billing inquiries and returns. To request a refund within 14 days of purchase, you can either:
+              Payments on LovePage are processed securely through <strong>ABA PayWay (ABA Bank)</strong>. To request a refund within 14 days of purchase:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
@@ -54,10 +54,14 @@ export default function RefundPolicyPage() {
                 <a href="mailto:support@lovepage.site" className="text-[#cf493e] font-semibold underline">
                   support@lovepage.site
                 </a>{" "}
-                with the email address used at checkout or your Paddle receipt number, or
+                with the email address used at checkout and your ABA PayWay transaction ID / receipt.
               </li>
               <li>
-                Use the buyer support link included in your email receipt from <strong>Paddle.com</strong> (<a href="https://paddle.net" target="_blank" rel="noopener noreferrer" className="text-[#cf493e] underline">https://paddle.net</a>).
+                Or reach out via our{" "}
+                <Link href="/#contact" className="text-[#cf493e] font-semibold underline">
+                  Contact form
+                </Link>{" "}
+                and we will process your refund promptly.
               </li>
             </ul>
           </section>
@@ -65,7 +69,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-3 text-sm text-[#4a3f38] leading-relaxed">
             <h2 className="text-lg font-bold text-[#2d221e]">3. Processing Time</h2>
             <p>
-              Once approved, refunds are issued back to your original payment method (Visa, Mastercard, Apple Pay, Google Pay, or PayPal) and typically appear on your statement within 3 to 5 business days.
+              Once approved, refunds are issued back to your original payment method (ABA KHQR, ABA Bank account, Visa, Mastercard, JCB, or UnionPay) and typically appear within 3 to 7 business days depending on your bank.
             </p>
           </section>
 

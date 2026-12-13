@@ -228,9 +228,13 @@ export default function SongSearchPicker({
       />
 
       {/* Clean Modern Modal */}
-      <div className="fixed inset-0 z-[61] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none font-sans">
+      <div
+        className="fixed inset-0 z-[61] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none font-sans"
+        style={{ paddingBottom: "var(--kb-offset, 0px)" }}
+      >
         <div
-          className="pointer-events-auto w-full max-w-md bg-white text-neutral-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-neutral-200/80 flex flex-col overflow-hidden max-h-[86dvh] pb-[env(safe-area-inset-bottom)] sm:pb-0"
+          className="pointer-events-auto w-full max-w-md bg-white text-neutral-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-neutral-200/80 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
+          style={{ maxHeight: "min(86dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

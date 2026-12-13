@@ -558,6 +558,7 @@ function EditSidebar({
         className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#faf7ef] border-l border-[#dfd4c5] shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
+        style={{ paddingBottom: "var(--kb-offset, 0px)" }}
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#dfd4c5] bg-[#f4eee1]">
@@ -1048,12 +1049,11 @@ function LovePageContent() {
         {/* Left: Back to Home Link */}
         <Link
           href="/"
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium group active:scale-95 shrink-0"
-          title="Back to Landing Page"
+          className="pointer-events-auto flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium group active:scale-95 shrink-0"
+          title="Back to Home"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:-translate-x-0.5 text-[#cf493e] shrink-0" />
-          <span className="hidden xs:inline">Back</span>
-          <span className="hidden sm:inline"> to Home</span>
+          <span>Home</span>
         </Link>
 
         {/* Right: Quick Vibe Switcher, Share Link & Edit Buttons */}

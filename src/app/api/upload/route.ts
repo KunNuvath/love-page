@@ -20,9 +20,9 @@ function sanitizePathSegment(val: string | null | undefined, fallback: string): 
 }
 
 export async function POST(request: Request) {
-  // Rate limit uploads per IP (60 files per minute supports 38-photo batch uploads smoothly while blocking abuse)
+  // Rate limit uploads per IP (180 files/min supports creating 2–3 full photo books back-to-back smoothly)
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`upload:${ip}`, { limit: 60, windowMs: 60_000 });
+  const rl = checkRateLimit(`upload:${ip}`, { limit: 180, windowMs: 60_000 });
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many uploads right now. Please wait a moment and try again." },

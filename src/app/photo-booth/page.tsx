@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Camera, Images } from "lucide-react";
+import { ArrowRight, Camera, Crown, Images } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
@@ -34,6 +34,36 @@ export default function PhotoBoothGalleryPage() {
             Eight hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
             right on the strip.
           </p>
+
+          {/* Identical Unified Collection Filter Bar */}
+          <div className="mt-6 inline-flex items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1 flex-wrap justify-center">
+            <Link
+              href="/templates"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#68584f] hover:text-[#2d221e] transition-all"
+            >
+              All Templates (8)
+            </Link>
+            <Link
+              href="/templates?tier=free"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#68584f] hover:text-emerald-700 transition-all"
+            >
+              Free Collection (2)
+            </Link>
+            <Link
+              href="/templates?tier=premium"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 text-[#1d2742] hover:bg-[#f7d56a]/25 transition-all"
+            >
+              <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a]" />
+              <span>Premium Category (6)</span>
+            </Link>
+            <span
+              aria-current="page"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-[#cf493e] text-white shadow-xs"
+            >
+              <Camera className="h-3.5 w-3.5 text-white" />
+              <span>Photo Booth (8)</span>
+            </span>
+          </div>
         </div>
 
       {/* Gallery grid */}

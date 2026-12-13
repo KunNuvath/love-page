@@ -12,12 +12,14 @@ import {
   Crown,
   Compass,
   Camera,
+  Images,
 } from "lucide-react";
+import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
 
 interface TemplateChooserModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: "all" | "free" | "premium";
+  initialTab?: "all" | "free" | "premium" | "photo-booth";
 }
 
 export default function TemplateChooserModal({
@@ -26,7 +28,7 @@ export default function TemplateChooserModal({
   initialTab = "all",
 }: TemplateChooserModalProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = useState<"all" | "free" | "premium">(initialTab);
+  const [activeTab, setActiveTab] = useState<"all" | "free" | "premium" | "photo-booth">(initialTab);
 
   useEffect(() => {
     if (isOpen) {
@@ -145,14 +147,22 @@ export default function TemplateChooserModal({
                 <Crown className="h-3 w-3 text-[#c9a24a] fill-[#c9a24a]" />
                 <span>Premium (6)</span>
               </button>
-              <Link
-                href="/photo-booth"
-                onClick={onClose}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all text-[#cf493e] hover:bg-[#cf493e]/10"
+              <button
+                type="button"
+                onClick={() => setActiveTab("photo-booth")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  activeTab === "photo-booth"
+                    ? "bg-[#cf493e] text-white shadow-xs"
+                    : "text-[#cf493e] hover:bg-[#cf493e]/10"
+                }`}
               >
-                <Camera className="h-3 w-3 text-[#cf493e]" />
+                <Camera
+                  className={`h-3 w-3 ${
+                    activeTab === "photo-booth" ? "text-white" : "text-[#cf493e]"
+                  }`}
+                />
                 <span>Photo Booth (8)</span>
-              </Link>
+              </button>
             </div>
 
             <Link
@@ -456,6 +466,42 @@ export default function TemplateChooserModal({
             </Link>
           </div>
           </div>
+          )}
+
+          {/* PHOTO BOOTH STRIPS (Inline Tab — No Jarring Page Jump) */}
+          {activeTab === "photo-booth" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-2">
+              {PHOTO_BOOTH_TEMPLATES.map((tpl) => (
+                <Link
+                  key={tpl.id}
+                  href={`/photo-booth/${tpl.id}`}
+                  onClick={onClose}
+                  className="group flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#e5d6c5] hover:border-[#cf493e]/45 hover:shadow-md transition-all"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="h-12 w-10 rounded-xl shrink-0 flex items-center justify-center text-[10px] font-bold text-white/90 shadow-xs"
+                      style={{ backgroundColor: tpl.cardBg }}
+                    >
+                      {tpl.vol}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-[#2d221e] group-hover:text-[#cf493e] truncate transition-colors">
+                        {tpl.name}
+                      </p>
+                      <p className="text-[11px] text-[#7e6d60] line-clamp-1 mt-0.5">
+                        {tpl.tagline}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 mt-1">
+                        <Images className="h-3 w-3" />
+                        <span>{tpl.photoCount} photos • {tpl.ratio} • Free</span>
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0" />
+                </Link>
+              ))}
+            </div>
           )}
         </div>
 

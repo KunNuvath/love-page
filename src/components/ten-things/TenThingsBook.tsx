@@ -512,10 +512,15 @@ export default function TenThingsBook({
       {/* ── Top Bar ── */}
       <div className={styles.topBar}>
         <div className={styles.topBarGroup}>
-          <Link href="/templates" className={styles.pillBtn}>
+          <Link href={readOnly ? "/" : "/templates"} className={styles.pillBtn}>
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Templates</span>
+            <span>{readOnly ? "LovePage" : "Templates"}</span>
           </Link>
+          {!readOnly && (
+            <Link href="/" className={`${styles.pillBtn} hidden xs:inline-flex`}>
+              <span>Home</span>
+            </Link>
+          )}
           <span className={`${styles.pillBtn} hidden sm:inline-flex`} style={{ cursor: "default" }}>
             <Sparkles className="h-3.5 w-3.5 text-[#f6e9b8]" />
             <span>10 Things I Love About You</span>
@@ -526,6 +531,15 @@ export default function TenThingsBook({
             )}
           </span>
         </div>
+
+        {readOnly && (
+          <div className={styles.topBarGroup}>
+            <Link href="/" className={styles.pillBtn}>
+              <Sparkles className="h-3.5 w-3.5 text-[#f6e9b8]" />
+              <span>Make Yours</span>
+            </Link>
+          </div>
+        )}
 
         {!readOnly && (
           <div className={styles.topBarGroup}>

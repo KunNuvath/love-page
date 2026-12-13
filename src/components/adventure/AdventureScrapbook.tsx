@@ -346,14 +346,24 @@ export default function AdventureScrapbook({
             </button>
           )}
 
-          <Link
-            href="/templates"
-            className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
-          >
-            <Layers className="h-3.5 w-3.5 text-[#f7d56a] shrink-0" />
-            <span className="hidden sm:inline">Switch Template</span>
-            <span className="sm:hidden">Templates</span>
-          </Link>
+          {readOnly ? (
+            <Link
+              href="/"
+              className={`${pillBtn} bg-[#f7d56a] hover:bg-[#efc74c] text-[#1d2742] border-2 border-[#1d2742] font-bold shadow-[2px_2px_0_#1d2742]`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#e5533d] shrink-0" />
+              <span>Make Yours</span>
+            </Link>
+          ) : (
+            <Link
+              href="/templates"
+              className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
+            >
+              <Layers className="h-3.5 w-3.5 text-[#f7d56a] shrink-0" />
+              <span className="hidden sm:inline">Switch Template</span>
+              <span className="sm:hidden">Templates</span>
+            </Link>
+          )}
 
           {!readOnly && (
             <>

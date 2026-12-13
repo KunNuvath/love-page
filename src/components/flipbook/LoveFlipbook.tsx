@@ -125,12 +125,24 @@ export default function LoveFlipbook({
   // Fit book synchronously before first paint so Preview opens with zero layout jump
   const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
   useIsoLayoutEffect(() => {
+    let lastWidth = 0;
     const updateFit = () => {
       const containerW =
         stageWrapRef.current?.clientWidth ||
         Math.max(280, document.documentElement.clientWidth - 24);
       const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = window.visualViewport?.height || window.innerHeight;
+      // Freeze flipbook scale while the mobile virtual keyboard is open (unless orientation/width changed)
+      const active = document.activeElement;
+      const isEditing =
+        active instanceof HTMLElement &&
+        (active.isContentEditable || active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+      const kbOpen = document.documentElement.dataset.kbOpen === "true";
+      if ((kbOpen || isEditing) && lastWidth > 0 && Math.abs(vw - lastWidth) < 20) {
+        return;
+      }
+      lastWidth = vw;
+
+      const vh = window.innerHeight;
       const sidePad = vw < 640 ? 8 : 24;
       const topReserve = readOnly ? (vw < 640 ? 150 : 140) : vw < 640 ? 230 : 195;
       const availW = Math.max(260, containerW - sidePad);
@@ -969,16 +981,18 @@ export default function LoveFlipbook({
             className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#cf493e]" />
-            <span className="hidden xs:inline">Back</span>
+            <span>{readOnly ? "LovePage" : "Home"}</span>
           </Link>
 
-          <Link
-            href="/templates"
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all active:scale-95"
-          >
-            <Layers className="h-3.5 w-3.5 text-[#b56c4b]" />
-            <span>Templates</span>
-          </Link>
+          {!readOnly && (
+            <Link
+              href="/templates"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all active:scale-95"
+            >
+              <Layers className="h-3.5 w-3.5 text-[#b56c4b]" />
+              <span>Templates</span>
+            </Link>
+          )}
 
           {!readOnly && (
             <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4a281b] text-[#faf4e6] text-[11px] font-bold">
@@ -987,6 +1001,16 @@ export default function LoveFlipbook({
             </span>
           )}
         </div>
+
+        {readOnly && (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-full bg-[#4a281b] hover:bg-[#351a0f] text-[#faf4e6] text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#e6c26a]" />
+            <span>Make Yours</span>
+          </Link>
+        )}
 
         {!readOnly && (
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">

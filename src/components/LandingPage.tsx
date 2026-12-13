@@ -760,13 +760,13 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Uniform Editorial Gallery Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          {/* Mobile: Smooth Horizontal Snap Carousel (no messy vertical wall) | Tablet/Desktop: Editorial Grid */}
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {filteredTemplates.map((tpl) => (
               <Link
                 key={tpl.id}
                 href={tpl.href}
-                className="group rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                className="group w-[80vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
               >
                 {/* Authentic Material Stage Preview */}
                 <div className="aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2]">
@@ -809,6 +809,14 @@ export default function LandingPage() {
                 </div>
               </Link>
             ))}
+          </div>
+
+          {/* Mobile Swipe Hint + Full Gallery Link */}
+          <div className="mt-3 sm:hidden flex items-center justify-between text-[11px] font-semibold text-[#7d6a5d] px-1">
+            <span>Swipe left or right to browse →</span>
+            <Link href="/templates" className="text-[#4a0f17] underline underline-offset-2">
+              View all ({filteredTemplates.length})
+            </Link>
           </div>
 
           {/* Transparent Pricing Summary Bar */}
@@ -1221,29 +1229,34 @@ export default function LandingPage() {
                   </Link>
                 </li>
                 <li>
-                  <a href="#collection" className="hover:text-[#4a0f17] transition-colors">
+                  <Link href="/photo-booth" className="hover:text-[#4a0f17] transition-colors">
+                    Photo Booth (8)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/drafts" className="hover:text-[#4a0f17] transition-colors">
+                    My Saved Drafts
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/#collection" className="hover:text-[#4a0f17] transition-colors">
                     Pricing
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#studio" className="hover:text-[#4a0f17] transition-colors">
-                    Quick Studio
-                  </a>
-                </li>
-                <li>
-                  <a href="#how-it-works" className="hover:text-[#4a0f17] transition-colors">
+                  <Link href="/#how-it-works" className="hover:text-[#4a0f17] transition-colors">
                     How It Works
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/#faq" className="hover:text-[#4a0f17] transition-colors">
+                  <Link href="/#faq" className="hover:text-[#4a0f17] transition-colors">
                     FAQ
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/#contact" className="hover:text-[#4a0f17] transition-colors">
+                  <Link href="/#contact" className="hover:text-[#4a0f17] transition-colors">
                     Contact
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
