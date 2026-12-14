@@ -33,6 +33,14 @@ export function getOrCreateGuestId(): string {
   }
 }
 
+/** Clear the browser guest ID (called on sign-out so a different user never shares a guest folder). */
+export function resetGuestId(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(GUEST_ID_STORAGE_KEY);
+  } catch {}
+}
+
 /** Return Authorization + Guest ID headers so every upload and save is cleanly isolated per user. */
 export async function getAuthHeaders(): Promise<Record<string, string>> {
   if (typeof window === "undefined") return {};
@@ -141,9 +149,10 @@ export async function updateLovePage(
   slugOrId: string,
   data: Partial<Pick<LovePage, "title" | "message" | "image_url">>
 ): Promise<LovePage> {
+  const authHeaders = await getAuthHeaders();
   const res = await fetch(`/api/love-page/${slugOrId}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders },
     body: JSON.stringify(data),
   });
 

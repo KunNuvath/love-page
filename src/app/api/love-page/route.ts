@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import {
   extractPhotoUrls,
   insertTrackedLovePage,
@@ -44,33 +45,42 @@ export async function POST(request: Request) {
       body.type || config?.type || parsedMsg?.type
     );
 
-    let messagePayload = typeof message === "string" ? message : "";
-    if (config && typeof config === "object") {
-      messagePayload = JSON.stringify({
-        type: templateType,
-        ...config,
-        title,
-      });
-    } else if (!messagePayload) {
-      messagePayload = JSON.stringify({
-        type: templateType,
-        title,
-        message: "",
-      });
-    }
+    const rawPayloadObj =
+      config && typeof config === "object"
+        ? { type: templateType, ...config, title }
+        : parsedMsg || { type: templateType, title, message: typeof message === "string" ? message : "" };
 
-    const photoUrls = extractPhotoUrls(config || parsedMsg || { image_url });
+    const rawPhotoUrls = extractPhotoUrls(
+      config || parsedMsg || { image_url }
+    );
     const slug = generateSlug();
+
+    const finalized = await finalizeTemplateInUserFolder({
+      owner,
+      templateType,
+      slug,
+      title,
+      payload: rawPayloadObj,
+      photoUrls: rawPhotoUrls,
+    });
+
+    const messagePayload = JSON.stringify(finalized.payload);
+    const coverImageUrl =
+      (image_url && finalized.photoUrls[0] && image_url.includes("/guests/")
+        ? finalized.photoUrls[0]
+        : image_url) ||
+      finalized.photoUrls[0] ||
+      null;
 
     const { data: page, error } = await insertTrackedLovePage({
       slug,
       title,
       message: messagePayload,
-      image_url: image_url || photoUrls[0] || null,
+      image_url: coverImageUrl,
       template_type: templateType,
       user_id: owner.userId,
       user_email: owner.dbOwnerLabel,
-      photo_urls: photoUrls,
+      photo_urls: finalized.photoUrls,
     });
 
     if (error || !page) {
@@ -81,12 +91,16 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      page,
-      slug: page.slug,
-      shareUrl: `/p/${page.slug}`,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        page,
+        slug: page.slug,
+        shareUrl: `/p/${page.slug}`,
+        storageFolder: finalized.storageFolder,
+      },
+      owner.setGuestCookie ? { headers: { "Set-Cookie": owner.setGuestCookie } } : undefined
+    );
   } catch (error: unknown) {
     console.error("API /api/love-page error:", error);
     return NextResponse.json(

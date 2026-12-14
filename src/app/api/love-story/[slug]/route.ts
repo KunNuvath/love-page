@@ -6,7 +6,8 @@ import {
 } from "@/src/lib/love-story";
 import { loadLoveStory } from "@/src/lib/love-story-server";
 import { tokensMatch } from "@/src/lib/album-server";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, updateTrackedLovePage } from "@/src/lib/db-tracking";
 import { invalidateLovePageCache } from "@/src/lib/page-cache";
 
@@ -16,7 +17,7 @@ export async function PUT(
   request: Request,
   { params }: { params: { slug: string } }
 ) {
-  const user = await getUserFromRequest(request).catch(() => null);
+  const owner = await resolveRequestOwner(request);
   const loaded = await loadLoveStory(params.slug);
   if (!loaded) {
     return NextResponse.json({ error: "Love Story not found." }, { status: 404 });
@@ -44,17 +45,26 @@ export async function PUT(
   };
 
   const title = (data.texts["p1-ttl"] || "Our Love Story").replace(/\s+/g, " ").trim();
-  const coverUrl = getLoveStoryCover(data);
-  const photoUrls = extractPhotoUrls(data.photos);
+
+  const finalized = await finalizeTemplateInUserFolder({
+    owner,
+    templateType: "love-story",
+    slug: loaded.page.slug,
+    title,
+    payload: stored,
+    photoUrls: extractPhotoUrls(data.photos),
+  });
+
+  const coverUrl = getLoveStoryCover(finalized.payload);
 
   const { error } = await updateTrackedLovePage({
     slug: loaded.page.slug,
     title,
-    message: JSON.stringify(stored),
+    message: JSON.stringify(finalized.payload),
     image_url: coverUrl,
-    photo_urls: photoUrls,
-    user_id: user?.id || null,
-    user_email: user?.email || null,
+    photo_urls: finalized.photoUrls,
+    user_id: owner.userId || null,
+    user_email: owner.kind === "user" ? owner.dbOwnerLabel : null,
   });
 
   if (error) {

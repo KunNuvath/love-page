@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import type { User } from "@supabase/supabase-js";
 import { getAdminClient } from "@/src/lib/supabase-admin";
+import { buildUserFolderKey } from "@/src/lib/user-storage";
 
 export interface RequestOwner {
   kind: "user" | "guest";
@@ -16,18 +17,6 @@ export interface RequestOwner {
 }
 
 const GUEST_ID_RE = /^[a-z0-9_-]{6,36}$/i;
-
-function sanitizeEmailSlug(email: string | null | undefined): string {
-  if (!email) return "user";
-  const slug = email
-    .toLowerCase()
-    .replace(/@/g, "-")
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 36);
-  return slug || "user";
-}
 
 function readCookie(request: Request, name: string): string | null {
   const raw = request.headers.get("cookie") || "";
@@ -64,14 +53,12 @@ export async function getUserFromRequest(request: Request): Promise<User | null>
 export async function resolveRequestOwner(request: Request): Promise<RequestOwner> {
   const user = await getUserFromRequest(request).catch(() => null);
   if (user) {
-    const emailSlug = sanitizeEmailSlug(user.email);
-    const shortId = user.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase();
     return {
       kind: "user",
       user,
       userId: user.id,
       guestId: null,
-      folder: `users/${emailSlug}__${shortId}`,
+      folder: buildUserFolderKey(user.email, user.id),
       dbOwnerLabel: user.email || user.id,
       setGuestCookie: null,
     };

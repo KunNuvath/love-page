@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { User, Session, AuthError } from "@supabase/supabase-js";
-import { supabase } from "@/src/lib/supabase";
+import { supabase, getOrCreateGuestId, resetGuestId } from "@/src/lib/supabase";
 
 interface AuthModalOptions {
   title?: string;
@@ -138,6 +138,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [applyOrGateSession]);
 
+  // Immediately provision the signed-in user's personal Gmail folder in Supabase Storage
+  // and link any guest uploads from before sign-in to their own isolated account.
+  useEffect(() => {
+    if (!user?.id || !session?.access_token || typeof window === "undefined") return;
+    const initKey = `lp_folder_init_${user.id}`;
+    try {
+      if (sessionStorage.getItem(initKey) === "1") return;
+      sessionStorage.setItem(initKey, "1");
+    } catch {}
+
+    const guestId = getOrCreateGuestId();
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${session.access_token}`,
+    };
+    if (guestId) {
+      headers["x-lovepage-guest-id"] = guestId;
+    }
+
+    fetch("/api/storage/init-user", {
+      method: "POST",
+      headers,
+    })
+      .then((res) => {
+        if (!res.ok) {
+          try {
+            sessionStorage.removeItem(initKey);
+          } catch {}
+        } else {
+          queryClient.invalidateQueries({ queryKey: ["user-templates"] });
+        }
+      })
+      .catch(() => {
+        try {
+          sessionStorage.removeItem(initKey);
+        } catch {}
+      });
+  }, [user?.id, session?.access_token, queryClient]);
+
   const completeGoogleOtp = useCallback(() => {
     try {
       localStorage.removeItem(GOOGLE_OTP_PENDING_KEY);
@@ -251,7 +289,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       try {
         localStorage.removeItem(GOOGLE_OTP_PENDING_KEY);
+        if (user?.id) {
+          sessionStorage.removeItem(`lp_folder_init_${user.id}`);
+        }
       } catch {}
+      // Reset browser guest ID on sign-out so another user signing up on the same device
+      // never inherits the previous user's guest folder or session.
+      resetGuestId();
       pendingGoogleSessionRef.current = null;
       setPendingGoogleEmail(null);
       setPendingGoogleName("");
@@ -259,6 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setSession(null);
       queryClient.removeQueries({ queryKey: ["paddle-checkout"] });
+      queryClient.removeQueries({ queryKey: ["user-templates"] });
       queryClient.invalidateQueries({ queryKey: ["template-access"] });
     } catch (err) {
       console.error("Error signing out:", err);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { SLOT_ORDER, sanitizeAdventure } from "@/src/lib/adventure";
 import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
@@ -22,19 +23,31 @@ export async function POST(request: Request) {
   }
 
   const data = sanitizeAdventure(raw);
-  const coverPhoto = SLOT_ORDER.map((s) => data.photos[s]).find(Boolean) || null;
-  const photoUrls = extractPhotoUrls(data.photos);
-
   const slug = generateSlug();
-  const { data: page, error } = await insertTrackedLovePage({
+
+  const finalized = await finalizeTemplateInUserFolder({
+    owner,
+    templateType: "adventure-scrapbook",
     slug,
     title: data.title,
-    message: JSON.stringify(data),
+    payload: data,
+    photoUrls: extractPhotoUrls(data.photos),
+  });
+
+  const coverPhoto =
+    SLOT_ORDER.map((s) => finalized.payload.photos[s]).find(Boolean) ||
+    finalized.photoUrls[0] ||
+    null;
+
+  const { data: page, error } = await insertTrackedLovePage({
+    slug,
+    title: finalized.payload.title,
+    message: JSON.stringify(finalized.payload),
     image_url: coverPhoto,
     template_type: "adventure-scrapbook",
     user_id: owner.userId,
     user_email: owner.dbOwnerLabel,
-    photo_urls: photoUrls,
+    photo_urls: finalized.photoUrls,
   });
 
   if (error || !page) {
@@ -45,11 +58,15 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
-    success: true,
-    page,
-    id: page.slug,
-    slug: page.slug,
-    shareUrl: `/adventure/${page.slug}`,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      page,
+      id: page.slug,
+      slug: page.slug,
+      shareUrl: `/adventure/${page.slug}`,
+      storageFolder: finalized.storageFolder,
+    },
+    owner.setGuestCookie ? { headers: { "Set-Cookie": owner.setGuestCookie } } : undefined
+  );
 }

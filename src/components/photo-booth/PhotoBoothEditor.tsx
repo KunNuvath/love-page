@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -85,6 +85,7 @@ async function uploadDataUrlIfNeeded(
 }
 
 export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoothTemplateId }) {
+  const queryClient = useQueryClient();
   const template = getPhotoBoothTemplate(templateId)!;
   const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
@@ -291,6 +292,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     },
     onSuccess: (url) => {
       setShareUrl(url);
+      queryClient.invalidateQueries({ queryKey: ["user-templates"] });
       toast.success("Share link ready!");
     },
     onError: (err) => {

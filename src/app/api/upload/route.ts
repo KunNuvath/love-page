@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { resolveRequestOwner } from "@/src/lib/server-auth";
 import { recordUserUpload } from "@/src/lib/db-tracking";
+import { normalizeTemplateFolder, STORAGE_BUCKET } from "@/src/lib/user-storage";
 import {
   checkRateLimit,
   detectAllowedMediaSignature,
@@ -11,10 +12,10 @@ import { base64UploadSchema } from "@/src/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-const BUCKET = "love-page-images";
+const BUCKET = STORAGE_BUCKET;
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB hard cap to protect serverless memory
 
-function sanitizePathSegment(val: string | null | undefined, fallback: string): string {
+function sanitizeTemplateTag(val: string | null | undefined, fallback: string): string {
   const clean = (val || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
   return clean || fallback;
 }
@@ -42,10 +43,9 @@ export async function POST(request: Request) {
     if (reqContentType.includes("multipart/form-data")) {
       const formData = await request.formData();
       const file = formData.get("file") as File | null;
-      const templateType = sanitizePathSegment(
-        (formData.get("templateType") as string | null) || null,
-        "general"
-      );
+      const rawTemplate = (formData.get("templateType") as string | null) || null;
+      const templateType = sanitizeTemplateTag(rawTemplate, "general");
+      const templateFolder = normalizeTemplateFolder(rawTemplate, "general");
       const slotName = (formData.get("slotName") as string | null)?.slice(0, 80) || null;
 
       if (!file) {
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       }
 
       const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
-      const storagePath = `${owner.folder}/${templateType}/${baseFilename}`;
+      const storagePath = `${owner.folder}/${templateFolder}/${baseFilename}`;
 
       try {
         const { error: uploadError } = await adminClient.storage
@@ -134,7 +134,8 @@ export async function POST(request: Request) {
     }
 
     const { base64, templateType: rawTemplateType, slotName } = parsed.data;
-    const templateType = sanitizePathSegment(rawTemplateType, "general");
+    const templateType = sanitizeTemplateTag(rawTemplateType, "general");
+    const templateFolder = normalizeTemplateFolder(rawTemplateType, "general");
 
     const match = base64.match(/^data:image\/[a-zA-Z0-9-.+]+;base64,(.+)$/);
     if (!match) {
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
     }
 
     const baseFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${verified.ext}`;
-    const storagePath = `${owner.folder}/${templateType}/${baseFilename}`;
+    const storagePath = `${owner.folder}/${templateFolder}/${baseFilename}`;
 
     try {
       const { error: uploadError } = await adminClient.storage

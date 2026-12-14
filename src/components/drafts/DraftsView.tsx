@@ -2,20 +2,43 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Camera,
+  Check,
+  Cloud,
+  Copy,
+  ExternalLink,
   FolderHeart,
   Image as ImageIcon,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
+import { useAuth } from "@/src/context/AuthContext";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
+import { getAuthHeaders } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+
+interface CloudTemplateCard {
+  id: string;
+  slug: string;
+  title: string;
+  templateType: string;
+  templateFolder: string;
+  templateName: string;
+  category: "Scrapbook" | "3D Flipbook" | "Photo Booth";
+  publicUrl: string;
+  editorHref: string;
+  previewImage: string | null;
+  photoCount: number;
+  accentBg: string;
+  createdAt: string;
+}
 
 interface SavedDraftCard {
   id: string;
@@ -323,13 +346,54 @@ function DraftThumbnail({
 
 export default function DraftsView() {
   useScrollMemory("drafts");
+  const { user } = useAuth();
   const [drafts, setDrafts] = useState<SavedDraftCard[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   useEffect(() => {
     setDrafts(scanSavedDrafts());
     setLoaded(true);
   }, []);
+
+  const { data: cloudData, isLoading: isCloudLoading } = useQuery<{
+    email: string | null;
+    templates: CloudTemplateCard[];
+  }>({
+    queryKey: ["user-templates", user?.id ?? "guest"],
+    enabled: Boolean(user?.id),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch("/api/user/templates", {
+        headers: authHeaders,
+        cache: "no-store",
+      });
+      if (!res.ok) return { email: user?.email ?? null, templates: [] };
+      const json = await res.json();
+      return {
+        email: json.email ?? user?.email ?? null,
+        templates: Array.isArray(json.templates) ? json.templates : [],
+      };
+    },
+  });
+
+  const cloudTemplates = cloudData?.templates ?? [];
+
+  const handleCopyShareLink = async (item: CloudTemplateCard) => {
+    try {
+      const fullUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}${item.publicUrl}`
+          : item.publicUrl;
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedSlug(item.slug);
+      toast.success("Share link copied!");
+      setTimeout(() => setCopiedSlug((cur) => (cur === item.slug ? null : cur)), 2000);
+    } catch {
+      toast.error("Could not copy link.");
+    }
+  };
 
   const handleDeleteDraft = (item: SavedDraftCard) => {
     try {
@@ -340,6 +404,8 @@ export default function DraftsView() {
     setDrafts((prev) => prev.filter((d) => d.id !== item.id));
     toast.success(`Removed draft for "${item.templateName}"`);
   };
+
+  const hasAnyContent = drafts.length > 0 || cloudTemplates.length > 0;
 
   return (
     <div className="min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col">
@@ -374,7 +440,121 @@ export default function DraftsView() {
           </Link>
         </div>
 
+        {/* Cloud-Saved Account Templates (Strictly Isolated Per Signed-In User) */}
+        {user && (isCloudLoading || cloudTemplates.length > 0) && (
+          <section className="mb-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Cloud className="h-4 w-4 text-[#cf493e]" />
+                <h2 className="text-base sm:text-lg font-extrabold text-[#2b1f1a]">
+                  Saved to Your Account
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#e6d6c5] text-[11px] font-semibold text-[#6e5c50]">
+                  {user.email}
+                </span>
+              </div>
+              {cloudTemplates.length > 0 && (
+                <span className="text-xs font-semibold text-[#7d6a5d]">
+                  {cloudTemplates.length} {cloudTemplates.length === 1 ? "template" : "templates"}
+                </span>
+              )}
+            </div>
+
+            {isCloudLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-3xl bg-white border border-[#e6d6c5] overflow-hidden shadow-xs"
+                  >
+                    <div className="aspect-[16/10] w-full bg-[#e8d9cb] animate-pulse" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 w-44 rounded-lg bg-[#e6d6c5]/80 animate-pulse" />
+                      <div className="h-9 w-full rounded-full bg-[#e6d6c5]/70 animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                {cloudTemplates.map((item) => (
+                  <div
+                    key={item.id}
+                    className="group flex flex-col rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.08)] overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(80,40,30,0.14)] transition-all"
+                  >
+                    <Link
+                      href={item.publicUrl}
+                      className="relative aspect-[16/10] w-full overflow-hidden flex items-center justify-center"
+                      style={{ backgroundColor: item.accentBg }}
+                    >
+                      <DraftThumbnail
+                        src={item.previewImage}
+                        alt={item.templateName}
+                        category={item.category}
+                      />
+
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider text-[#2b1f1a] shadow-xs">
+                        {item.category}
+                      </span>
+
+                      {item.photoCount > 0 && (
+                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-semibold backdrop-blur-xs">
+                          <ImageIcon className="h-3 w-3" />
+                          {item.photoCount} {item.photoCount === 1 ? "photo" : "photos"}
+                        </span>
+                      )}
+                    </Link>
+
+                    <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#cf493e] truncate">
+                          {item.templateName}
+                        </p>
+                        <h3 className="text-base font-extrabold text-[#2b1f1a] truncate mt-0.5">
+                          {item.title}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={item.publicUrl}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-xs font-bold transition-colors"
+                        >
+                          <span>Open Link</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyShareLink(item)}
+                          aria-label={`Copy share link for ${item.title}`}
+                          title="Copy share link"
+                          className="p-2.5 rounded-full border border-[#e5d7c4] text-[#5a483e] hover:text-[#4a0f17] hover:border-[#4a0f17]/30 hover:bg-[#faf4ea] transition-colors cursor-pointer shrink-0"
+                        >
+                          {copiedSlug === item.slug ? (
+                            <Check className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Saved Draft Cards Grid */}
+        {drafts.length > 0 && cloudTemplates.length > 0 && (
+          <div className="flex items-center gap-2 mb-4">
+            <FolderHeart className="h-4 w-4 text-[#7d6a5d]" />
+            <h2 className="text-base sm:text-lg font-extrabold text-[#2b1f1a]">
+              In-Progress Drafts (This Device)
+            </h2>
+          </div>
+        )}
+
         {!loaded ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -454,7 +634,7 @@ export default function DraftsView() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : !hasAnyContent && !isCloudLoading ? (
           <div className="max-w-lg mx-auto rounded-3xl bg-[#faf4ea] border border-[#e5d7c4] p-8 sm:p-10 text-center space-y-3 shadow-xs">
             <div className="mx-auto h-12 w-12 rounded-2xl bg-[#cf493e]/10 text-[#cf493e] flex items-center justify-center">
               <FolderHeart className="h-6 w-6" />
@@ -480,7 +660,7 @@ export default function DraftsView() {
               </Link>
             </div>
           </div>
-        )}
+        ) : null}
       </main>
     </div>
   );

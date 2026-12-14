@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
+import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { extractPhotoUrls, updateTrackedLovePage } from "@/src/lib/db-tracking";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +53,7 @@ export async function PATCH(
   { params }: { params: { slug: string } }
 ) {
   const adminClient = getAdminClient();
+  const owner = await resolveRequestOwner(request);
   try {
     const { slug } = params;
     const body = await request.json();
@@ -65,31 +69,57 @@ export async function PATCH(
       return NextResponse.json({ error: "Love page not found" }, { status: 404 });
     }
 
+    let parsedExisting: Record<string, unknown> = {};
+    try {
+      parsedExisting = JSON.parse(existingPage.message || "{}");
+    } catch {}
+
+    let nextPayloadObj: Record<string, unknown> = parsedExisting;
     let updatedMessage = body.message;
-    if (body.config) {
-      let existingConfig = {};
+    if (body.config && typeof body.config === "object") {
+      nextPayloadObj = { ...parsedExisting, ...body.config };
+      updatedMessage = JSON.stringify(nextPayloadObj);
+    } else if (typeof body.message === "string" && body.message.trim().startsWith("{")) {
       try {
-        existingConfig = JSON.parse(existingPage.message);
+        nextPayloadObj = JSON.parse(body.message);
       } catch {}
-      const mergedConfig = {
-        ...existingConfig,
-        ...body.config,
-      };
-      updatedMessage = JSON.stringify(mergedConfig);
     }
 
-    const now = new Date().toISOString();
-    const { data: updated, error: updateError } = await adminClient
-      .from("love_pages")
-      .update({
-        title: body.title ?? existingPage.title,
-        message: updatedMessage ?? existingPage.message,
-        image_url: body.image_url !== undefined ? body.image_url : existingPage.image_url,
-        updated_at: now,
-      })
-      .eq("id", existingPage.id)
-      .select()
-      .single();
+    const templateType =
+      (typeof existingPage.template_type === "string" && existingPage.template_type) ||
+      (typeof nextPayloadObj.type === "string" && nextPayloadObj.type) ||
+      "polaroid-scrapbook";
+    const nextTitle = body.title ?? existingPage.title;
+    const rawPhotoUrls = extractPhotoUrls(nextPayloadObj);
+
+    const finalized = await finalizeTemplateInUserFolder({
+      owner,
+      templateType,
+      slug,
+      title: nextTitle,
+      payload: nextPayloadObj,
+      photoUrls: rawPhotoUrls,
+    });
+
+    const finalMessage =
+      body.config || (typeof updatedMessage === "string" && updatedMessage.trim().startsWith("{"))
+        ? JSON.stringify(finalized.payload)
+        : (updatedMessage ?? existingPage.message);
+
+    const nextImageUrl =
+      body.image_url !== undefined
+        ? body.image_url
+        : finalized.photoUrls[0] || existingPage.image_url;
+
+    const { error: updateError } = await updateTrackedLovePage({
+      slug: existingPage.slug,
+      title: nextTitle,
+      message: finalMessage,
+      image_url: nextImageUrl,
+      photo_urls: finalized.photoUrls,
+      user_id: owner.userId || null,
+      user_email: owner.kind === "user" ? owner.dbOwnerLabel : null,
+    });
 
     if (updateError) {
       console.error("PATCH update error:", updateError);
@@ -98,6 +128,12 @@ export async function PATCH(
         { status: 500 }
       );
     }
+
+    const { data: updated } = await adminClient
+      .from("love_pages")
+      .select("*")
+      .eq("slug", existingPage.slug)
+      .single();
 
     return NextResponse.json({
       success: true,

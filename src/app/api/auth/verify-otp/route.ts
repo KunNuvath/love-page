@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { verifyOtpToken } from "@/src/lib/otp-token";
+import { ensureUserStorageFolder } from "@/src/lib/user-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -45,11 +46,19 @@ async function activateAndSetPassword(
     if (updateError) {
       return { success: false, error: updateError.message };
     }
+    await ensureUserStorageFolder({
+      id: existingUser.id,
+      email: normalizedEmail,
+      user_metadata: {
+        ...existingUser.user_metadata,
+        name: displayName || existingUser.user_metadata?.name || "",
+      },
+    });
     return { success: true };
   }
 
   // Create brand new confirmed user
-  const { error: createError } = await adminClient.auth.admin.createUser({
+  const { data: createdData, error: createError } = await adminClient.auth.admin.createUser({
     email: normalizedEmail,
     password,
     email_confirm: true,
@@ -63,6 +72,10 @@ async function activateAndSetPassword(
 
   if (createError) {
     return { success: false, error: createError.message };
+  }
+
+  if (createdData?.user) {
+    await ensureUserStorageFolder(createdData.user);
   }
 
   return { success: true };
@@ -125,6 +138,7 @@ export async function POST(request: Request) {
               email_verified: true,
             },
           });
+          await ensureUserStorageFolder(existingUser);
         }
       } catch (err) {
         console.warn("Could not update Google OTP metadata:", err);

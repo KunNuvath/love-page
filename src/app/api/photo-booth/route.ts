@@ -5,6 +5,7 @@ import {
 } from "@/src/lib/photo-booth";
 import { generateShortSlug } from "@/src/lib/album-server";
 import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 import { checkRateLimit, getClientIp } from "@/src/lib/security";
 
@@ -39,23 +40,33 @@ export async function POST(request: Request) {
 
   const template = getPhotoBoothTemplate(sanitized.templateId)!;
   const slug = generateShortSlug(8);
-  const stored = {
+  const title = `${template.name} Photo Strip`;
+  const templateType = `photo-booth-${template.id}` as const;
+  const rawStored = {
     type: "photo-booth" as const,
     ...sanitized,
   };
 
-  const photoUrls = extractPhotoUrls(sanitized.photos);
-  const coverUrl = photoUrls[0] || null;
+  const finalized = await finalizeTemplateInUserFolder({
+    owner,
+    templateType,
+    slug,
+    title,
+    payload: rawStored,
+    photoUrls: extractPhotoUrls(sanitized.photos),
+  });
+
+  const coverUrl = finalized.photoUrls[0] || null;
 
   const { data: page, error } = await insertTrackedLovePage({
     slug,
-    title: `${template.name} Photo Strip`,
-    message: JSON.stringify(stored),
+    title,
+    message: JSON.stringify(finalized.payload),
     image_url: coverUrl,
-    template_type: `photo-booth-${template.id}`,
+    template_type: templateType,
     user_id: owner.userId,
     user_email: owner.dbOwnerLabel,
-    photo_urls: photoUrls,
+    photo_urls: finalized.photoUrls,
   });
 
   if (error || !page) {
@@ -66,9 +77,13 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
-    success: true,
-    slug: page.slug,
-    publicUrl: `/photo-booth/s/${page.slug}`,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      slug: page.slug,
+      publicUrl: `/photo-booth/s/${page.slug}`,
+      storageFolder: finalized.storageFolder,
+    },
+    owner.setGuestCookie ? { headers: { "Set-Cookie": owner.setGuestCookie } } : undefined
+  );
 }

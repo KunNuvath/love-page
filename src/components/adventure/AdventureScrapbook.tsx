@@ -16,7 +16,7 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import { supabase, uploadImage } from "@/src/lib/supabase";
+import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
@@ -216,14 +216,11 @@ export default function AdventureScrapbook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
-      }
+      const authHeaders = await getAuthHeaders();
 
       const res = await fetch("/api/adventure", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify(data),
       });
 

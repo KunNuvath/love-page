@@ -10,6 +10,7 @@ import {
   hashToken,
 } from "@/src/lib/album-server";
 import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
@@ -33,18 +34,27 @@ export async function POST(request: Request) {
 
   const slug = generateShortSlug(8);
   const title = data.texts["p3-title"] || data.texts["p1-title"] || "Love Flipbook";
-  const coverUrl = getFlipbookCover(data);
-  const photoUrls = extractPhotoUrls(data.photos);
+
+  const finalized = await finalizeTemplateInUserFolder({
+    owner,
+    templateType: "love-flipbook",
+    slug,
+    title,
+    payload: stored,
+    photoUrls: extractPhotoUrls(data.photos),
+  });
+
+  const coverUrl = getFlipbookCover(finalized.payload);
 
   const { data: page, error } = await insertTrackedLovePage({
     slug,
     title,
-    message: JSON.stringify(stored),
+    message: JSON.stringify(finalized.payload),
     image_url: coverUrl,
     template_type: "love-flipbook",
     user_id: owner.userId,
     user_email: owner.dbOwnerLabel,
-    photo_urls: photoUrls,
+    photo_urls: finalized.photoUrls,
   });
 
   if (error || !page) {
@@ -55,11 +65,15 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
-    success: true,
-    slug: page.slug,
-    editToken,
-    publicUrl: `/flipbook/${page.slug}`,
-    editUrl: `/flipbook/${page.slug}?edit=${editToken}`,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      slug: page.slug,
+      editToken,
+      publicUrl: `/flipbook/${page.slug}`,
+      editUrl: `/flipbook/${page.slug}?edit=${editToken}`,
+      storageFolder: finalized.storageFolder,
+    },
+    owner.setGuestCookie ? { headers: { "Set-Cookie": owner.setGuestCookie } } : undefined
+  );
 }

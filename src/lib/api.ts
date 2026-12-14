@@ -77,9 +77,10 @@ export async function apiSearchMusicTracks(
  * Save or create a new love page via API
  */
 export async function apiCreateLovePage(payload: LovePagePayload) {
+  const authHeaders = await getAuthHeaders();
   const res = await fetch("/api/love-page", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -109,9 +110,10 @@ export async function apiGetLovePage(slug: string) {
  * Update an existing love page by slug
  */
 export async function apiUpdateLovePage(slug: string, payload: Partial<LovePagePayload>) {
+  const authHeaders = await getAuthHeaders();
   const res = await fetch(`/api/love-page/${slug}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
