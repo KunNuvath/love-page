@@ -190,7 +190,7 @@ const OCCASIONS = [
     id: "anniversary",
     label: "Anniversary",
     title: "To My Forever Partner",
-    recipient: "My Love",
+    recipient: "Lina",
     sender: "Miguel",
     songTitle: "Miguel - Sure Thing",
     songSrc: "/music/miguel-sure-thing.mp3",
@@ -519,7 +519,7 @@ export default function LandingPage() {
   const [heroSlide, setHeroSlide] = useState<number>(0);
 
   // Quick Personalization Studio State
-  const [partnerName, setPartnerName] = useState("My Love");
+  const [partnerName, setPartnerName] = useState("Lina");
   const [yourName, setYourName] = useState("Miguel");
   const [selectedOccasion, setSelectedOccasion] = useState(OCCASIONS[0]);
   const [customTopic, setCustomTopic] = useState("To My Forever Partner");
@@ -557,7 +557,7 @@ export default function LandingPage() {
 
   const handleLaunchCustomScrapbook = () => {
     const params = new URLSearchParams({
-      to: partnerName.trim() || "My Love",
+      to: partnerName.trim() || "Lina",
       from: yourName.trim() || "With Love",
       topic: customTopic.trim() || "To My Love",
       msg: customMessage.trim(),
@@ -938,7 +938,7 @@ export default function LandingPage() {
                     type="text"
                     value={partnerName}
                     onChange={(e) => setPartnerName(e.target.value)}
-                    placeholder="e.g. My Love"
+                    placeholder="e.g. Lina"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#dfd0bc] bg-[#faf6ef]/60 text-[#221712] text-base sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#4a0f17]/20 focus:border-[#4a0f17]/40"
                   />
                 </div>
@@ -1038,7 +1038,7 @@ export default function LandingPage() {
                       Live Draft Preview
                     </span>
                     <span className="font-handwriting text-2xl text-[#221712]">
-                      For {partnerName || "My Love"}
+                      For {partnerName || "Lina"}
                     </span>
                   </div>
                   <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-[#4a0f17]/8 text-[#4a0f17]">
@@ -1048,7 +1048,7 @@ export default function LandingPage() {
 
                 <div className="p-5 rounded-xl bg-white border border-[#eadfd0] mb-4">
                   <h4 className="font-handwriting text-xl text-[#221712] mb-2">
-                    {customTopic || "To My Love"}, {partnerName || "My Love"}
+                    {customTopic || "To My Love"}, {partnerName || "Lina"}
                   </h4>
                   <p className="text-xs sm:text-[13px] text-[#5c4a3e] leading-relaxed whitespace-pre-line line-clamp-5">
                     {customMessage || "I love you with all my heart."}

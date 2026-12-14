@@ -187,7 +187,7 @@ export default function AiLetterModal({
               </label>
               <input
                 type="text"
-                placeholder="e.g. My Love"
+                placeholder="e.g. Lina"
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-xs sm:text-sm bg-white border border-[#d8cbba] focus:ring-2 focus:ring-[#cf493e] focus:outline-hidden"
