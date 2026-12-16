@@ -6,7 +6,8 @@ export type PhotoBoothTemplateId =
   | "christmas-booth"
   | "vintage-stamp"
   | "memories-strip"
-  | "woven-polaroids";
+  | "woven-polaroids"
+  | "travel-notebook";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -205,6 +206,24 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     ],
     textFields: [],
     cardBg: "#3c2012",
+  },
+  {
+    id: "travel-notebook",
+    vol: "09",
+    name: "Travel Notebook",
+    tagline: "Cold-press cotton travel collage with tilted Polaroids, Nazar charm, 3D Turkish coffee, sesame simit & doodles.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 2,
+    defaultPhotos: [
+      u("photo-1524231757912-21f4fe3a7200", 640),
+      u("photo-1541432901042-2d8bd64b4a9b", 640),
+    ],
+    textFields: [
+      { key: "caption", label: "Caption", defaultValue: "my travel\nnotebook" },
+    ],
+    cardBg: "#3b3730",
   },
 ];
 

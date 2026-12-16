@@ -3,6 +3,7 @@ import {
   Fraunces,
   IBM_Plex_Mono,
   Inter,
+  La_Belle_Aurore,
   Mrs_Saint_Delafield,
   Playfair_Display,
   Sacramento,
@@ -55,4 +56,11 @@ export const interPb = Inter({
   display: "swap",
 });
 
-export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable}`;
+export const laBelleAurorePb = La_Belle_Aurore({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-pb-aurore",
+  display: "swap",
+});
+
+export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable}`;

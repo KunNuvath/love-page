@@ -414,7 +414,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         Photo Booth
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                        8 Strips
+                        9 Strips
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">

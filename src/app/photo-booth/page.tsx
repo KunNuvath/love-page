@@ -31,7 +31,7 @@ export default function PhotoBoothGalleryPage() {
             Choose Your Photo Strip
           </h1>
           <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
-            Eight hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
+            Nine hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
             right on the strip.
           </p>
 
@@ -61,7 +61,7 @@ export default function PhotoBoothGalleryPage() {
               className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-[#cf493e] text-white shadow-xs"
             >
               <Camera className="h-3.5 w-3.5 text-white" />
-              <span>Photo Booth (8)</span>
+              <span>Photo Booth (9)</span>
             </span>
           </div>
         </div>

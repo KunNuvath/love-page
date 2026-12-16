@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PhotoBoothState, PhotoBoothTemplate } from "@/src/lib/photo-booth";
+import { getTravelNotebookCanvases } from "@/src/lib/travel-notebook-assets";
 import s from "./photobooth.module.css";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1115,6 +1116,236 @@ function WovenPolaroidsTemplate({
   );
 }
 
+/* ═══ 09 · Turkish Travel Notebook Collage ═══ */
+function TravelNotebookTemplate({
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  const pid = useId().replace(/:/g, "");
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const scrapRef = useRef<HTMLCanvasElement>(null);
+  const tapeRef = useRef<HTMLCanvasElement>(null);
+  const coffeeRef = useRef<HTMLCanvasElement>(null);
+  const simitRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const paint = () => {
+      if (cancelled) return;
+      const assets = getTravelNotebookCanvases();
+      const pairs: [HTMLCanvasElement | null, HTMLCanvasElement][] = [
+        [bgRef.current, assets.bg],
+        [scrapRef.current, assets.scrap],
+        [tapeRef.current, assets.tape],
+        [coffeeRef.current, assets.coffee],
+        [simitRef.current, assets.simit],
+      ];
+      for (const [target, source] of pairs) {
+        if (!target) continue;
+        target.width = source.width;
+        target.height = source.height;
+        const ctx = target.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, target.width, target.height);
+          ctx.drawImage(source, 0, 0);
+        }
+      }
+    };
+    const raf = requestAnimationFrame(paint);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <div className={`${s.tpl} ${s.travelNotebook}`}>
+      {/* Layer 1: Cold-Press Cotton Paper & Dappled Sunlight */}
+      <canvas ref={bgRef} className={s.tnBgCanvas} width={540} height={960} aria-hidden="true" />
+
+      {/* Layer 2: Torn Lined Notebook Scrap + Ink Doodles */}
+      <div className={s.tnScrap} aria-hidden="true">
+        <canvas ref={scrapRef} className={s.tnScrapCanvas} width={280} height={380} />
+        <svg className={s.tnDoodleScribble} viewBox="0 0 96 80" fill="none">
+          <path
+            d="M16 14 L56 6 L14 28 L68 17 L18 43 L76 31 L24 57 L72 47 L36 66"
+            stroke="#141412"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <svg className={s.tnDoodleHearts} viewBox="0 0 112 88" fill="none">
+          <path
+            d="M35 74 C24 58, 11 45, 11 33 C11 23, 20 19, 27 25 C31 28, 34 32, 36 36 C38 30, 43 22, 50 22 C58 22, 62 30, 58 41 C53 53, 42 63, 35 74 Z"
+            stroke="#141412"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M77 38 C71 30, 66 24, 67 17 C68 11, 75 10, 79 15 C82 12, 89 12, 93 17 C97 22, 92 30, 77 38 Z"
+            stroke="#141412"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M78 73 C72 64, 66 57, 67 51 C68 45, 74 45, 78 50 C81 46, 88 46, 91 51 C94 56, 87 64, 78 73 Z"
+            stroke="#141412"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      {/* Layer 3: Polaroid #1 (Top-Left) */}
+      <div className={s.tnPolaroid1}>
+        <div className={s.tnPhoto1Wrap}>
+          <PhotoSlot
+            src={state.photos[0] || ""}
+            index={0}
+            editable={editable}
+            onPhotoClick={onPhotoClick}
+          />
+        </div>
+      </div>
+
+      {/* Layer 4: Semi-Translucent Masking Tape */}
+      <canvas ref={tapeRef} className={s.tnTape} width={180} height={48} aria-hidden="true" />
+
+      {/* Layer 5: Curved Dashed Flight Path & Airplane */}
+      <svg className={s.tnPlaneWrap} viewBox="0 0 180 140" fill="none" aria-hidden="true">
+        <path
+          d="M0 124 C54 124, 102 98, 134 48"
+          stroke="#141412"
+          strokeWidth="2.6"
+          strokeDasharray="9 8"
+          strokeLinecap="round"
+        />
+        <g transform="translate(146, 28) rotate(22)">
+          <path
+            d="M0 -19 C2 -19, 3.5 -14, 3.5 -6 L19 3 L19 7 L3.5 2 L3.5 11 L9 15 L9 18 L0 15.5 L-9 18 L-9 15 L-3.5 11 L-3.5 2 L-19 7 L-19 3 L-3.5 -6 C-3.5 -14, -2 -19, 0 -19 Z"
+            fill="#141412"
+          />
+        </g>
+      </svg>
+
+      {/* Layer 6: Hanging Nazar (Turkish Evil Eye) Charm */}
+      <svg className={s.tnNazar} viewBox="0 0 80 196" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id={`tnNazarGlass-${pid}`} cx="38%" cy="34%" r="62%">
+            <stop offset="0%" stopColor="#3782d9" />
+            <stop offset="55%" stopColor="#1f66b8" />
+            <stop offset="100%" stopColor="#134585" />
+          </radialGradient>
+        </defs>
+        <path d="M36 0 L39 38 M44 0 L41 38" stroke="#141412" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M39 38 L40 50" stroke="#141412" strokeWidth="2.6" />
+        <circle cx="40" cy="38" r="4.6" fill="#1f66b8" stroke="#141412" strokeWidth="1.5" />
+        <circle cx="40" cy="78" r="29" fill={`url(#tnNazarGlass-${pid})`} />
+        <path d="M21 65 A23 23 0 0 1 42 54" stroke="rgba(255,255,255,0.38)" strokeWidth="3" strokeLinecap="round" />
+        <path
+          d="M40 60 C51 66, 57 76, 55 85 C53 93, 46 97, 40 97 C34 97, 27 93, 25 85 C23 76, 29 66, 40 60 Z"
+          fill="#f5f4ef"
+        />
+        <circle cx="40" cy="81" r="9.5" fill="#9bc9ea" />
+        <circle cx="40" cy="81" r="5.6" fill="#10151c" />
+        <circle cx="38" cy="79" r="1.5" fill="#ffffff" opacity="0.9" />
+        <path d="M40 107 L40 132" stroke="#141412" strokeWidth="2.4" />
+        <path
+          d="M40 114 C31 108, 27 118, 35 121 C40 123, 40 126, 34 129"
+          stroke="#141412"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M40 114 C49 108, 53 118, 45 121 C40 123, 40 126, 46 129"
+          stroke="#141412"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <circle cx="40" cy="132" r="3.4" fill="#141412" />
+        <g stroke="#141412" strokeWidth="1.9" strokeLinecap="round">
+          <line x1="38" y1="134" x2="20" y2="184" />
+          <line x1="39" y1="134" x2="27" y2="189" />
+          <line x1="40" y1="134" x2="34" y2="192" />
+          <line x1="40" y1="134" x2="41" y2="193" />
+          <line x1="41" y1="134" x2="48" y2="191" />
+          <line x1="42" y1="134" x2="55" y2="186" />
+          <line x1="43" y1="134" x2="62" y2="178" />
+        </g>
+      </svg>
+
+      {/* Layer 7: Hand-Drawn Vintage Camera Doodle */}
+      <svg className={s.tnCamera} viewBox="0 0 120 135" fill="none" aria-hidden="true">
+        <g stroke="#141412" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 40 C36 22, 74 8, 86 16 C96 22, 82 44, 66 54" />
+          <path d="M22 45 C42 28, 72 17, 81 22 C88 26, 76 42, 64 51" />
+          <g transform="translate(52, 86) rotate(-8)">
+            <rect x="-42" y="-26" width="84" height="52" rx="8" />
+            <path d="M-24 -26 L-18 -34 L4 -34 L10 -26" />
+            <rect x="18" y="-31" width="12" height="5" rx="1.5" />
+            <rect x="18" y="-18" width="14" height="9" rx="2" />
+            <circle cx="-4" cy="2" r="18" />
+            <circle cx="-4" cy="2" r="12.5" />
+            <circle cx="-4" cy="2" r="6" fill="#141412" />
+            <path d="M-9 -2 A6 6 0 0 1 -1 -4" stroke="#ffffff" strokeWidth="2" />
+          </g>
+        </g>
+      </svg>
+
+      {/* Layer 8: Polaroid #2 (Bottom-Right) */}
+      <div className={s.tnPolaroid2}>
+        <div className={s.tnPhoto2Wrap}>
+          <PhotoSlot
+            src={state.photos[1] || ""}
+            index={1}
+            editable={editable}
+            onPhotoClick={onPhotoClick}
+          />
+        </div>
+      </div>
+
+      {/* Layer 9: 3D Turkish Coffee Cup, Ornate Saucer & Powdered Lokum */}
+      <canvas ref={coffeeRef} className={s.tnCoffeeCanvas} width={480} height={480} aria-hidden="true" />
+
+      {/* Layer 10: 3D Braided Sesame Simit */}
+      <canvas ref={simitRef} className={s.tnSimitCanvas} width={480} height={480} aria-hidden="true" />
+
+      {/* Layer 11: Editable Handwritten Caption */}
+      <EditableText
+        className={s.tnCaption}
+        label="Caption"
+        value={state.texts.caption ?? "my travel\nnotebook"}
+        editable={editable}
+        onChange={(v) => onTextChange?.("caption", v)}
+      />
+
+      {/* Layer 12: Hand-Drawn Rolling Suitcase Doodle */}
+      <svg className={s.tnSuitcase} viewBox="0 0 112 200" fill="none" aria-hidden="true">
+        <g stroke="#141412" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M36 52 L36 14 C36 10, 40 8, 44 8 L76 8 C80 8, 84 10, 84 14 L84 52" />
+          <path d="M44 52 L44 16 L76 16 L76 52" />
+          <rect x="40" y="6" width="40" height="8" rx="3" fill="#e6e6dd" />
+          <path d="M22 54 L96 54 C102 54, 106 58, 106 64 L106 168 C106 174, 102 178, 96 178 L22 178 C16 178, 12 174, 12 168 L12 64 C12 58, 16 54, 22 54 Z" />
+          <path d="M28 54 L28 178" />
+          <path d="M46 66 C44 100, 44 134, 46 166" strokeWidth="1.9" />
+          <path d="M64 66 C62 100, 62 134, 64 166" strokeWidth="1.9" />
+          <path d="M82 66 C80 100, 80 134, 82 166" strokeWidth="1.9" />
+          <circle cx="24" cy="186" r="6.8" fill="#141412" />
+          <circle cx="24" cy="186" r="2.2" fill="#e6e6dd" stroke="none" />
+          <circle cx="72" cy="188" r="6.8" fill="#141412" />
+          <circle cx="72" cy="188" r="2.2" fill="#e6e6dd" stroke="none" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   switch (props.template.id) {
     case "denim-lace":
@@ -1133,6 +1364,8 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       return <MemoriesStripTemplate {...props} />;
     case "woven-polaroids":
       return <WovenPolaroidsTemplate {...props} />;
+    case "travel-notebook":
+      return <TravelNotebookTemplate {...props} />;
     default:
       return null;
   }

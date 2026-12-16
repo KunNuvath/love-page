@@ -161,7 +161,7 @@ export default function TemplateChooserModal({
                     activeTab === "photo-booth" ? "text-white" : "text-[#cf493e]"
                   }`}
                 />
-                <span>Photo Booth (8)</span>
+                <span>Photo Booth (9)</span>
               </button>
             </div>
 

@@ -134,7 +134,7 @@ export default function TemplatesPage() {
                   activeCategory === "photo-booth" ? "text-white" : "text-[#cf493e]"
                 }`}
               />
-              <span>Photo Booth (8)</span>
+              <span>Photo Booth (9)</span>
             </button>
           </div>
         </div>
@@ -1013,7 +1013,7 @@ export default function TemplatesPage() {
               <span>Photo Booth Strips</span>
             </h2>
             <span className="text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full">
-              8 Strips • 100% Free
+              9 Strips • 100% Free
             </span>
           </div>
 

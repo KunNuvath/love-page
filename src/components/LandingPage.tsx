@@ -1230,7 +1230,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/photo-booth" className="hover:text-[#4a0f17] transition-colors">
-                    Photo Booth (8)
+                    Photo Booth (9)
                   </Link>
                 </li>
                 <li>

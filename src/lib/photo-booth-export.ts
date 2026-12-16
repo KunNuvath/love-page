@@ -1,6 +1,7 @@
 "use client";
 
 import type { PhotoBoothState, PhotoBoothTemplate } from "./photo-booth";
+import { getTravelNotebookCanvases } from "./travel-notebook-assets";
 
 const DENIM_DOTS: [number, number, number][] = [
   [16, 126, 14], [56, 262, 15], [88, 52, 14], [186, 4, 14], [172, 250, 14], [276, 260, 14],
@@ -1174,6 +1175,162 @@ export async function renderPhotoStripToBlob(
       await drawCorner(startX - 1, cy + cardH + 1, 1, -1);
       await drawCorner(startX + cardW + 1, cy + cardH + 1, -1, -1);
     }
+  } else if (template.id === "travel-notebook") {
+    const assets = getTravelNotebookCanvases();
+    const auroreFamily = resolveLoadedFontFamily("--font-pb-aurore", '"La Belle Aurore", cursive', scopeEl);
+    await ensureFontsLoaded([`400 20px ${auroreFamily}`]);
+
+    // Layer 1: Cold-Press Cotton Paper & Dappled Sunlight
+    ctx.fillStyle = "#e6e6dd";
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(assets.bg, 0, 0, W, H);
+
+    // Layer 2: Torn Lined Notebook Scrap + Ink Doodles (left 55%, top 22.5%, w 41%, h 32.5%, rot 7.2deg)
+    const scrapX = W * 0.55;
+    const scrapY = H * 0.225;
+    const scrapW = W * 0.41;
+    const scrapH = H * 0.325;
+    const scribbleSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 80" fill="none"><path d="M16 14 L56 6 L14 28 L68 17 L18 43 L76 31 L24 57 L72 47 L36 66" stroke="#141412" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const heartsSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 88" fill="none"><path d="M35 74 C24 58, 11 45, 11 33 C11 23, 20 19, 27 25 C31 28, 34 32, 36 36 C38 30, 43 22, 50 22 C58 22, 62 30, 58 41 C53 53, 42 63, 35 74 Z" stroke="#141412" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M77 38 C71 30, 66 24, 67 17 C68 11, 75 10, 79 15 C82 12, 89 12, 93 17 C97 22, 92 30, 77 38 Z" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 73 C72 64, 66 57, 67 51 C68 45, 74 45, 78 50 C81 46, 88 46, 91 51 C94 56, 87 64, 78 73 Z" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+    ctx.save();
+    ctx.translate(scrapX + scrapW / 2, scrapY + scrapH / 2);
+    ctx.rotate((7.2 * Math.PI) / 180);
+    ctx.save();
+    ctx.shadowColor = "rgba(30, 28, 22, 0.16)";
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 6;
+    ctx.drawImage(assets.scrap, -scrapW / 2, -scrapH / 2, scrapW, scrapH);
+    ctx.restore();
+    const scribW = scrapW * 0.39;
+    await drawSvgMarkup(ctx, scribbleSvg, -scrapW / 2 + scrapW * 0.24, -scrapH / 2 + scrapH * 0.1, scribW, scribW * (80 / 96));
+    const hrtW = scrapW * 0.44;
+    await drawSvgMarkup(ctx, heartsSvg, -scrapW / 2 + scrapW * 0.26, -scrapH / 2 + scrapH * 0.56, hrtW, hrtW * (88 / 112));
+    ctx.restore();
+
+    // Layer 3: Polaroid #1 (left 8.5%, top 16.5%, w 53.5%, padding 2.2% 2.2% 16.5% 2.2%, rot -4.1deg)
+    const p1W = W * 0.535;
+    const p1PadSide = W * 0.022;
+    const p1PadTop = W * 0.022;
+    const p1PadBot = W * 0.165;
+    const p1PhotoW = p1W - p1PadSide * 2;
+    const p1PhotoH = p1PhotoW * 1.07;
+    const p1H = p1PadTop + p1PhotoH + p1PadBot;
+    const p1X = W * 0.085;
+    const p1Y = H * 0.165;
+
+    ctx.save();
+    ctx.translate(p1X + p1W / 2, p1Y + p1H / 2);
+    ctx.rotate((-4.1 * Math.PI) / 180);
+    ctx.save();
+    ctx.shadowColor = "rgba(30, 28, 22, 0.16)";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    const g1 = ctx.createLinearGradient(-p1W / 2, -p1H / 2, p1W / 2, p1H / 2);
+    g1.addColorStop(0, "#faf9f5");
+    g1.addColorStop(0.62, "#f7f6f2");
+    g1.addColorStop(1, "#eeede7");
+    ctx.fillStyle = g1;
+    ctx.fillRect(-p1W / 2, -p1H / 2, p1W, p1H);
+    ctx.restore();
+    drawCover(ctx, images[0], -p1W / 2 + p1PadSide, -p1H / 2 + p1PadTop, p1PhotoW, p1PhotoH, { fallbackBg: "#cfd2d4" });
+    ctx.restore();
+
+    // Layer 4: Semi-Translucent Masking Tape (left 27%, top 14.8%, w 17.5%, h 3.3%, rot -0.8deg)
+    const tapeX = W * 0.27;
+    const tapeY = H * 0.148;
+    const tapeW = W * 0.175;
+    const tapeH = H * 0.033;
+    ctx.save();
+    ctx.translate(tapeX + tapeW / 2, tapeY + tapeH / 2);
+    ctx.rotate((-0.8 * Math.PI) / 180);
+    ctx.shadowColor = "rgba(42, 36, 26, 0.16)";
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.drawImage(assets.tape, -tapeW / 2, -tapeH / 2, tapeW, tapeH);
+    ctx.restore();
+
+    // Layer 5: Curved Dashed Flight Path & Airplane
+    const planeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" fill="none"><path d="M0 124 C54 124, 102 98, 134 48" stroke="#141412" stroke-width="2.6" stroke-dasharray="9 8" stroke-linecap="round"/><g transform="translate(146, 28) rotate(22)"><path d="M0 -19 C2 -19, 3.5 -14, 3.5 -6 L19 3 L19 7 L3.5 2 L3.5 11 L9 15 L9 18 L0 15.5 L-9 18 L-9 15 L-3.5 11 L-3.5 2 L-19 7 L-19 3 L-3.5 -6 C-3.5 -14, -2 -19, 0 -19 Z" fill="#141412"/></g></svg>`;
+    await drawSvgMarkup(ctx, planeSvg, 0, H * 0.09, W * 0.32, H * 0.16);
+
+    // Layer 6: Hanging Nazar Charm
+    const nazarSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 196" fill="none"><defs><radialGradient id="ng" cx="38%" cy="34%" r="62%"><stop offset="0%" stop-color="#3782d9"/><stop offset="55%" stop-color="#1f66b8"/><stop offset="100%" stop-color="#134585"/></radialGradient></defs><path d="M36 0 L39 38 M44 0 L41 38" stroke="#141412" stroke-width="2.4" stroke-linecap="round"/><path d="M39 38 L40 50" stroke="#141412" stroke-width="2.6"/><circle cx="40" cy="38" r="4.6" fill="#1f66b8" stroke="#141412" stroke-width="1.5"/><circle cx="40" cy="78" r="29" fill="url(#ng)"/><path d="M21 65 A23 23 0 0 1 42 54" stroke="rgba(255,255,255,0.38)" stroke-width="3" stroke-linecap="round"/><path d="M40 60 C51 66, 57 76, 55 85 C53 93, 46 97, 40 97 C34 97, 27 93, 25 85 C23 76, 29 66, 40 60 Z" fill="#f5f4ef"/><circle cx="40" cy="81" r="9.5" fill="#9bc9ea"/><circle cx="40" cy="81" r="5.6" fill="#10151c"/><circle cx="38" cy="79" r="1.5" fill="#ffffff" opacity="0.9"/><path d="M40 107 L40 132" stroke="#141412" stroke-width="2.4"/><path d="M40 114 C31 108, 27 118, 35 121 C40 123, 40 126, 34 129" stroke="#141412" stroke-width="2.2" stroke-linecap="round"/><path d="M40 114 C49 108, 53 118, 45 121 C40 123, 40 126, 46 129" stroke="#141412" stroke-width="2.2" stroke-linecap="round"/><circle cx="40" cy="132" r="3.4" fill="#141412"/><g stroke="#141412" stroke-width="1.9" stroke-linecap="round"><line x1="38" y1="134" x2="20" y2="184"/><line x1="39" y1="134" x2="27" y2="189"/><line x1="40" y1="134" x2="34" y2="192"/><line x1="40" y1="134" x2="41" y2="193"/><line x1="41" y1="134" x2="48" y2="191"/><line x1="42" y1="134" x2="55" y2="186"/><line x1="43" y1="134" x2="62" y2="178"/></g></svg>`;
+    ctx.save();
+    ctx.shadowColor = "rgba(20, 24, 30, 0.22)";
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 3;
+    await drawSvgMarkup(ctx, nazarSvg, W * 0.405, 0, W * 0.125, H * 0.21);
+    ctx.restore();
+
+    // Layer 7: Hand-Drawn Vintage Camera Doodle
+    const camSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 135" fill="none"><g stroke="#141412" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 40 C36 22, 74 8, 86 16 C96 22, 82 44, 66 54"/><path d="M22 45 C42 28, 72 17, 81 22 C88 26, 76 42, 64 51"/><g transform="translate(52, 86) rotate(-8)"><rect x="-42" y="-26" width="84" height="52" rx="8"/><path d="M-24 -26 L-18 -34 L4 -34 L10 -26"/><rect x="18" y="-31" width="12" height="5" rx="1.5"/><rect x="18" y="-18" width="14" height="9" rx="2"/><circle cx="-4" cy="2" r="18"/><circle cx="-4" cy="2" r="12.5"/><circle cx="-4" cy="2" r="6" fill="#141412"/><path d="M-9 -2 A6 6 0 0 1 -1 -4" stroke="#ffffff" stroke-width="2"/></g></g></svg>`;
+    const camW = W * 0.205;
+    const camH = camW * (135 / 120);
+    const camX = -W * 0.035;
+    const camY = H * 0.385;
+    ctx.save();
+    ctx.translate(camX + camW / 2, camY + camH / 2);
+    ctx.rotate((-27 * Math.PI) / 180);
+    await drawSvgMarkup(ctx, camSvg, -camW / 2, -camH / 2, camW, camH);
+    ctx.restore();
+
+    // Layer 8: Polaroid #2 (left 27%, top 51.2%, w 69%, padding 3.4% 3.4% 9.5% 3.4%, rot 6.1deg)
+    const p2W = W * 0.69;
+    const p2PadSide = W * 0.034;
+    const p2PadTop = W * 0.034;
+    const p2PadBot = W * 0.095;
+    const p2PhotoW = p2W - p2PadSide * 2;
+    const p2PhotoH = p2PhotoW / 1.04;
+    const p2H = p2PadTop + p2PhotoH + p2PadBot;
+    const p2X = W * 0.27;
+    const p2Y = H * 0.512;
+
+    ctx.save();
+    ctx.translate(p2X + p2W / 2, p2Y + p2H / 2);
+    ctx.rotate((6.1 * Math.PI) / 180);
+    ctx.save();
+    ctx.shadowColor = "rgba(28, 26, 20, 0.20)";
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 14;
+    const g2 = ctx.createLinearGradient(-p2W / 2, -p2H / 2, p2W / 2, p2H / 2);
+    g2.addColorStop(0, "#faf9f5");
+    g2.addColorStop(0.62, "#f7f6f2");
+    g2.addColorStop(1, "#eeede7");
+    ctx.fillStyle = g2;
+    ctx.fillRect(-p2W / 2, -p2H / 2, p2W, p2H);
+    ctx.restore();
+    drawCover(ctx, images[1], -p2W / 2 + p2PadSide, -p2H / 2 + p2PadTop, p2PhotoW, p2PhotoH, { fallbackBg: "#cfd2d4" });
+    ctx.restore();
+
+    // Layer 9: 3D Turkish Coffee Cup, Ornate Saucer & Powdered Lokum (right -6%, top 4.5%, w 35%)
+    const coffeeSize = W * 0.35;
+    ctx.drawImage(assets.coffee, W - coffeeSize + W * 0.06, H * 0.045, coffeeSize, coffeeSize);
+
+    // Layer 10: 3D Braided Sesame Simit (left -14.5%, top 61.5%, w 37%)
+    const simitSize = W * 0.37;
+    ctx.drawImage(assets.simit, -W * 0.145, H * 0.615, simitSize, simitSize);
+
+    // Layer 11: Handwritten Caption (left 8.5%, top 86.2%, rot -1.5deg, max-width 172px)
+    const captionText = state.texts.caption ?? "my travel\nnotebook";
+    ctx.save();
+    ctx.font = `400 20px ${auroreFamily}`;
+    setCanvasLetterSpacing(ctx, 0.2);
+    ctx.fillStyle = "#181816";
+    const capX = W * 0.085;
+    const capY = H * 0.862;
+    ctx.translate(capX, capY);
+    ctx.rotate((-1.5 * Math.PI) / 180);
+    drawMultilineText(ctx, captionText, 0, 0, 20.8, "left", 162, "top");
+    ctx.restore();
+
+    // Layer 12: Hand-Drawn Rolling Suitcase Doodle (right -2.5%, bottom -0.5%, w 22.5%, h 28.5%)
+    const suitcaseSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 200" fill="none"><g stroke="#141412" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 52 L36 14 C36 10, 40 8, 44 8 L76 8 C80 8, 84 10, 84 14 L84 52"/><path d="M44 52 L44 16 L76 16 L76 52"/><rect x="40" y="6" width="40" height="8" rx="3" fill="#e6e6dd"/><path d="M22 54 L96 54 C102 54, 106 58, 106 64 L106 168 C106 174, 102 178, 96 178 L22 178 C16 178, 12 174, 12 168 L12 64 C12 58, 16 54, 22 54 Z"/><path d="M28 54 L28 178"/><path d="M46 66 C44 100, 44 134, 46 166" stroke-width="1.9"/><path d="M64 66 C62 100, 62 134, 64 166" stroke-width="1.9"/><path d="M82 66 C80 100, 80 134, 82 166" stroke-width="1.9"/><circle cx="24" cy="186" r="6.8" fill="#141412"/><circle cx="24" cy="186" r="2.2" fill="#e6e6dd" stroke="none"/><circle cx="72" cy="188" r="6.8" fill="#141412"/><circle cx="72" cy="188" r="2.2" fill="#e6e6dd" stroke="none"/></g></svg>`;
+    const suitW = W * 0.225;
+    const suitH = H * 0.285;
+    await drawSvgMarkup(ctx, suitcaseSvg, W - suitW + W * 0.025, H - suitH + H * 0.005, suitW, suitH);
   }
 
   return new Promise((resolve, reject) => {

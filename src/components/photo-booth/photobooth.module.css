@@ -925,6 +925,8 @@
 }
 
 .wpPhotoWrap .slot {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   background: #d8d2c8;
@@ -971,4 +973,230 @@
   bottom: -1px;
   right: -1px;
   transform: scale(-1, -1);
+}
+
+/* ═══ 09 · TURKISH TRAVEL NOTEBOOK COLLAGE ══════════════════════ */
+.travelNotebook {
+  width: 360px;
+  height: 640px;
+  background-color: #e6e6dd;
+  font-family: var(--font-pb-sans), var(--font-sans), sans-serif;
+}
+
+.tnBgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tnScrap {
+  position: absolute;
+  left: 55%;
+  top: 22.5%;
+  width: 41%;
+  height: 32.5%;
+  transform: rotate(7.2deg);
+  transform-origin: center center;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(2px 6px 9px rgba(30, 28, 22, 0.16));
+}
+
+.tnScrapCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tnDoodleScribble {
+  position: absolute;
+  top: 10%;
+  left: 24%;
+  width: 39%;
+  height: auto;
+}
+
+.tnDoodleHearts {
+  position: absolute;
+  top: 56%;
+  left: 26%;
+  width: 44%;
+  height: auto;
+}
+
+.tnPolaroid1 {
+  position: absolute;
+  left: 8.5%;
+  top: 16.5%;
+  width: 53.5%;
+  transform: rotate(-4.1deg);
+  transform-origin: center center;
+  z-index: 3;
+  box-sizing: border-box;
+  background-color: #f7f6f2;
+  background-image: linear-gradient(165deg, #faf9f5 0%, #f7f6f2 62%, #eeede7 100%);
+  padding: 2.2% 2.2% 16.5% 2.2%;
+  box-shadow: 0 10px 24px rgba(30, 28, 22, 0.16), 0 2px 6px rgba(30, 28, 22, 0.1);
+}
+
+.tnPolaroid2 {
+  position: absolute;
+  left: 27%;
+  top: 51.2%;
+  width: 69%;
+  transform: rotate(6.1deg);
+  transform-origin: center center;
+  z-index: 8;
+  box-sizing: border-box;
+  background-color: #f7f6f2;
+  background-image: linear-gradient(165deg, #faf9f5 0%, #f7f6f2 62%, #eeede7 100%);
+  padding: 3.4% 3.4% 9.5% 3.4%;
+  box-shadow: 0 14px 30px rgba(28, 26, 20, 0.2), 0 3px 8px rgba(28, 26, 20, 0.12);
+}
+
+.tnPhoto1Wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.07;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #cfd2d4;
+  z-index: 2;
+}
+
+.tnPhoto2Wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.04 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #cfd2d4;
+  z-index: 2;
+}
+
+.tnPhoto1Wrap .slot,
+.tnPhoto2Wrap .slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #cfd2d4;
+}
+
+.tnTape {
+  position: absolute;
+  left: 27%;
+  top: 14.8%;
+  width: 17.5%;
+  height: 3.3%;
+  transform: rotate(-0.8deg);
+  z-index: 4;
+  pointer-events: none;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(42, 36, 26, 0.16));
+}
+
+.tnPlaneWrap {
+  position: absolute;
+  left: 0%;
+  top: 9%;
+  width: 32%;
+  height: 16%;
+  z-index: 5;
+  pointer-events: none;
+  display: block;
+}
+
+.tnNazar {
+  position: absolute;
+  left: 40.5%;
+  top: 0%;
+  width: 12.5%;
+  height: 21%;
+  z-index: 6;
+  pointer-events: none;
+  display: block;
+  filter: drop-shadow(1px 3px 4px rgba(20, 24, 30, 0.22));
+}
+
+.tnCamera {
+  position: absolute;
+  left: -3.5%;
+  top: 38.5%;
+  width: 20.5%;
+  height: auto;
+  transform: rotate(-27deg);
+  z-index: 7;
+  pointer-events: none;
+  display: block;
+}
+
+.tnCoffeeCanvas {
+  position: absolute;
+  right: -6%;
+  top: 4.5%;
+  width: 35%;
+  aspect-ratio: 1 / 1;
+  display: block;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.tnSimitCanvas {
+  position: absolute;
+  left: -14.5%;
+  top: 61.5%;
+  width: 37%;
+  aspect-ratio: 1 / 1;
+  display: block;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.tnCaption {
+  position: absolute;
+  left: 8.5%;
+  top: 86.2%;
+  z-index: 15;
+  color: #181816;
+  font-family: var(--font-pb-aurore), "La Belle Aurore", cursive;
+  font-size: 20px;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  transform: rotate(-1.5deg);
+  transform-origin: top left;
+  text-align: left;
+  max-width: 172px;
+  min-width: 56px;
+  overflow-wrap: break-word;
+  padding: 2px 5px;
+  margin: -2px -5px;
+}
+
+@media (hover: hover) {
+  .tnCaption.textEditable:hover {
+    box-shadow: 0 0 0 1px rgba(24, 24, 22, 0.28);
+  }
+}
+
+.tnCaption.textEditable:focus {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1.5px rgba(24, 24, 22, 0.55);
+}
+
+.tnSuitcase {
+  position: absolute;
+  right: -2.5%;
+  bottom: -0.5%;
+  width: 22.5%;
+  height: 28.5%;
+  z-index: 12;
+  pointer-events: none;
+  display: block;
 }

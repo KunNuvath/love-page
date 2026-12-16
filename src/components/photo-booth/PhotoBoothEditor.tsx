@@ -316,7 +316,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     <div
       ref={rootRef}
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom), var(--kb-offset, 0px))" }}
-      className="min-h-[100svh] sm:h-[100dvh] w-full overflow-x-clip overflow-y-auto sm:overflow-hidden overscroll-y-contain touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col items-center justify-between gap-2"
+      className="h-[100svh] sm:h-[100dvh] w-full overflow-x-clip overflow-y-auto sm:overflow-hidden overscroll-y-contain touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col items-center justify-between gap-2"
     >
       <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFile} />
 
@@ -427,12 +427,12 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           type="button"
           onClick={handleDownloadPng}
           disabled={isDownloading}
-          className="flex-1 py-2.5 px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+          className="flex-1 py-2.5 px-3 sm:px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60"
         >
           {isDownloading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
           ) : (
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 shrink-0" />
           )}
           <span>{isDownloading ? "Saving…" : "Download PNG"}</span>
         </button>
@@ -440,9 +440,9 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         <button
           type="button"
           onClick={() => setIsShareOpen(true)}
-          className="flex-1 py-2.5 px-4 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer"
+          className="flex-1 py-2.5 px-3 sm:px-4 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer"
         >
-          <Share2 className="h-4 w-4" />
+          <Share2 className="h-4 w-4 shrink-0" />
           <span>{state.song ? "Share + Song" : "Share Link"}</span>
         </button>
       </div>
