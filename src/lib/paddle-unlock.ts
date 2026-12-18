@@ -2,6 +2,7 @@ import { getAdminClient } from "@/src/lib/supabase-admin";
 import { getUnlockedTemplates, PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
 import { recordPayment } from "@/src/lib/db-tracking";
+import { STORAGE_BUCKET } from "@/src/lib/user-storage";
 
 export function getPaddleApiBase(): string {
   const env = (
@@ -91,8 +92,10 @@ export async function unlockPaddleTemplateForUser(params: {
       2
     );
     await admin.storage
-      .from("love-media")
-      .upload(`orders/paddle_${orderKey}.json`, new Blob([receipt], { type: "application/json" }), {
+      .from(STORAGE_BUCKET)
+      .upload(`orders/paddle_${orderKey}.json`, Buffer.from(receipt, "utf8"), {
+        contentType: "application/json",
+        cacheControl: "60",
         upsert: true,
       });
   } catch {}

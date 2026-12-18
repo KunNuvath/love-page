@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { getUnlockedTemplates, PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import { recordPayment } from "@/src/lib/db-tracking";
+import { STORAGE_BUCKET } from "@/src/lib/user-storage";
 
 export type AbaPaymentOption = "" | "abapay_khqr" | "cards";
 
@@ -166,6 +167,7 @@ export function buildAbaPurchaseForm(params: {
     lastname,
     email,
     type,
+    payment_option,
     return_url,
     cancel_url,
     continue_success_url,
@@ -173,7 +175,6 @@ export function buildAbaPurchaseForm(params: {
     hash,
   };
 
-  if (payment_option) fields.payment_option = payment_option;
   if (return_params) fields.return_params = return_params;
 
   return {
@@ -249,8 +250,10 @@ export async function saveAbaOrder(order: AbaPendingOrder): Promise<void> {
   const admin = getAdminClient();
   const payload = JSON.stringify(order, null, 2);
   const { error } = await admin.storage
-    .from("love-media")
-    .upload(ORDER_PATH(order.tranId), new Blob([payload], { type: "application/json" }), {
+    .from(STORAGE_BUCKET)
+    .upload(ORDER_PATH(order.tranId), Buffer.from(payload, "utf8"), {
+      contentType: "application/json",
+      cacheControl: "60",
       upsert: true,
     });
   if (error) {
@@ -260,7 +263,7 @@ export async function saveAbaOrder(order: AbaPendingOrder): Promise<void> {
 
 export async function getAbaOrder(tranId: string): Promise<AbaPendingOrder | null> {
   const admin = getAdminClient();
-  const { data, error } = await admin.storage.from("love-media").download(ORDER_PATH(tranId));
+  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(ORDER_PATH(tranId));
   if (error || !data) return null;
   try {
     const text = await data.text();
