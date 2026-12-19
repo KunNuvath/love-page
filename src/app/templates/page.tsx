@@ -301,7 +301,7 @@ export default function TemplatesPage() {
               </div>
             </div>
             <span className="px-3.5 py-1 rounded-full bg-[#1d2742] text-[#f7d56a] text-xs font-extrabold border border-[#1d2742]">
-              {isUnlocked ? "👑 Unlocked" : "$4.99 One-Time"}
+              {isUnlocked ? "✓ Owned" : "$4.99 One-Time"}
             </span>
           </div>
 
@@ -407,7 +407,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e5533d] hover:bg-[#cc442f] text-[#fbf6ea] font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Open Our Little Adventure</span>
+                      <span>Use Our Little Adventure</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -515,7 +515,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] font-bold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4 text-[#e9c46a]" />
-                      <span>Open 9-Page Scrapbook Album</span>
+                      <span>Use 9-Page Scrapbook Album</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -594,7 +594,11 @@ export default function TemplatesPage() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e6c26a]/15 border border-[#e6c26a]/40 text-[#e6c26a] text-xs font-bold uppercase tracking-wider mb-3">
                     <BookOpen className="h-3.5 w-3.5 text-[#e6c26a]" />
-                    <span>Vol. 05 • 16-Page Leather Book • $9.99</span>
+                    <span>
+                      {isFlipbookUnlocked
+                        ? "Vol. 05 • 16-Page Leather Book • Owned"
+                        : "Vol. 05 • 16-Page Leather Book • $9.99"}
+                    </span>
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-[#f4e9dc] mb-2">
@@ -633,7 +637,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e6c26a] hover:bg-[#d9b255] text-[#2a1209] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Open 16-Page Love Flipbook</span>
+                      <span>Use 16-Page Love Flipbook</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -712,7 +716,11 @@ export default function TemplatesPage() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c9a24a]/15 border border-[#c9a24a]/40 text-[#c9a24a] text-xs font-bold uppercase tracking-wider mb-3">
                     <BookOpen className="h-3.5 w-3.5 text-[#c9a24a]" />
-                    <span>Vol. 06 • 12-Page Vintage Scrapbook • $5.99</span>
+                    <span>
+                      {isLoveStoryUnlocked
+                        ? "Vol. 06 • 12-Page Vintage Scrapbook • Owned"
+                        : "Vol. 06 • 12-Page Vintage Scrapbook • $5.99"}
+                    </span>
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-[#f2e7d0] mb-2">
@@ -751,7 +759,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#c9a24a] hover:bg-[#d8b35b] text-[#2a070c] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Open Love Story</span>
+                      <span>Use Love Story</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -828,7 +836,11 @@ export default function TemplatesPage() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e5c678]/15 border border-[#e5c678]/40 text-[#e5c678] text-xs font-bold uppercase tracking-wider mb-3">
                     <BookOpen className="h-3.5 w-3.5 text-[#e5c678]" />
-                    <span>Vol. 07 • Wine-Velvet 3D Book • $7.99</span>
+                    <span>
+                      {isAnniversaryUnlocked
+                        ? "Vol. 07 • Wine-Velvet 3D Book • Owned"
+                        : "Vol. 07 • Wine-Velvet 3D Book • $7.99"}
+                    </span>
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-[#f4ecdc] mb-2">
@@ -861,7 +873,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e5c678] hover:bg-[#edd38e] text-[#2a0a0f] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Open 1 Year With You</span>
+                      <span>Use 1 Year With You</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -938,7 +950,11 @@ export default function TemplatesPage() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f6e9a6]/15 border border-[#f6e9a6]/40 text-[#f6e9a6] text-xs font-bold uppercase tracking-wider mb-3">
                     <Heart className="h-3.5 w-3.5 text-[#f6e9a6] fill-[#f6e9a6]" />
-                    <span>Vol. 08 • 10-Chapter 3D Flipbook • $6.00</span>
+                    <span>
+                      {isTenThingsUnlocked
+                        ? "Vol. 08 • 10-Chapter 3D Flipbook • Owned"
+                        : "Vol. 08 • 10-Chapter 3D Flipbook • $6.00"}
+                    </span>
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-[#f7efe0] mb-2">
@@ -971,7 +987,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#f6e9a6] hover:bg-[#faefba] text-[#4a0c10] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Open 10 Things I Love About You</span>
+                      <span>Use 10 Things I Love About You</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   ) : (

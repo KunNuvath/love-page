@@ -8,6 +8,7 @@ import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
 import {
@@ -514,6 +515,7 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
 export default function LandingPage() {
   useScrollMemory("home");
   const router = useRouter();
+  const unlockedMap = useUnlockedTemplatesMap();
 
   const [isChooserOpen, setIsChooserOpen] = useState(false);
   const [chooserInitialTab, setChooserInitialTab] = useState<"all" | "free" | "premium">("all");
@@ -764,7 +766,9 @@ export default function LandingPage() {
 
           {/* Mobile: Smooth Horizontal Snap Carousel (no messy vertical wall) | Tablet/Desktop: Editorial Grid */}
           <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {filteredTemplates.map((tpl) => (
+            {filteredTemplates.map((tpl) => {
+              const isOwned = tpl.tier === "premium" && Boolean(unlockedMap[tpl.id]);
+              return (
               <Link
                 key={tpl.id}
                 href={tpl.href}
@@ -783,13 +787,20 @@ export default function LandingPage() {
                         {tpl.vol} · {tpl.pages}
                       </span>
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                          tpl.tier === "free"
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                          tpl.tier === "free" || isOwned
                             ? "bg-emerald-700/10 text-emerald-800"
                             : "bg-[#4a0f17]/8 text-[#4a0f17]"
                         }`}
                       >
-                        {tpl.price}
+                        {isOwned ? (
+                          <>
+                            <Check className="h-3 w-3" />
+                            <span>Owned</span>
+                          </>
+                        ) : (
+                          tpl.price
+                        )}
                       </span>
                     </div>
 
@@ -803,14 +814,25 @@ export default function LandingPage() {
 
                   <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold">
                     <span className="text-[#8a7668] font-normal">{tpl.photos}</span>
-                    <span className="inline-flex items-center gap-1 text-[#4a0f17] group-hover:translate-x-0.5 transition-transform">
-                      <span>{tpl.tier === "free" ? "Create Free" : "Preview"}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${
+                        isOwned ? "text-emerald-700" : "text-[#4a0f17]"
+                      }`}
+                    >
+                      <span>
+                        {isOwned
+                          ? "Use Template"
+                          : tpl.tier === "free"
+                            ? "Create Free"
+                            : "Preview"}
+                      </span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
 
           {/* Mobile Swipe Hint + Full Gallery Link */}
@@ -827,7 +849,7 @@ export default function LandingPage() {
               <span className="font-bold text-[#221712] uppercase tracking-wider text-[11px]">
                 One-Time Pricing
               </span>
-              <span>Free: Vol. 01, 02 &amp; 10 Photo Booth Strips</span>
+              <span>Free: Vol. 01, 02 &amp; {PHOTO_BOOTH_TEMPLATES.length} Photo Booth Strips</span>
               <span className="text-[#cbb699]">•</span>
               <span>$4.99: Vol. 03 &amp; 04</span>
               <span className="text-[#cbb699]">•</span>
