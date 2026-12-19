@@ -9,8 +9,10 @@ import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
+import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
 import {
   ArrowRight,
+  Camera,
   Music,
   Check,
   ChevronDown,
@@ -179,9 +181,9 @@ const HERO_SHOWCASE = [
   {
     id: "photobooth",
     label: "Photo Booth",
-    tag: "Photo Booth • Free",
+    tag: "9 Strips • Free",
     href: "/photo-booth",
-    caption: "7 vintage photostrip templates → Download PNG or share with a song",
+    caption: "9 vintage photostrip & collage templates → Download PNG or share with a song",
   },
 ] as const;
 
@@ -825,7 +827,7 @@ export default function LandingPage() {
               <span className="font-bold text-[#221712] uppercase tracking-wider text-[11px]">
                 One-Time Pricing
               </span>
-              <span>Free: Vol. 01 &amp; 02</span>
+              <span>Free: Vol. 01, 02 &amp; 9 Photo Booth Strips</span>
               <span className="text-[#cbb699]">•</span>
               <span>$4.99: Vol. 03 &amp; 04</span>
               <span className="text-[#cbb699]">•</span>
@@ -843,6 +845,183 @@ export default function LandingPage() {
             >
               <span>Full comparison</span>
               <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          3B. PHOTO BOOTH COLLECTION (9 Free Vintage Strips & Collages)
+      ───────────────────────────────────────────────────────────── */}
+      <section
+        id="photo-booth"
+        className="pb-16 sm:pb-24 px-4 sm:px-6"
+      >
+        <div className="max-w-6xl mx-auto">
+          {/* Header Row */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2 inline-flex items-center gap-1.5">
+                <Camera className="h-3.5 w-3.5" />
+                <span>Photo Booth Collection · 9 Strips</span>
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
+                Nine vintage photostrips &amp; collages, 100% free.
+              </h2>
+              <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
+                Drop in your photos, edit captions, add a song, and download a crisp PNG or share a keepsake link instantly.
+              </p>
+            </div>
+
+            <Link
+              href="/photo-booth"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#221712] hover:bg-[#3a281f] text-[#faf6ef] text-xs font-semibold shadow-sm transition-colors self-start md:self-auto shrink-0"
+            >
+              <span>Open Full Photo Booth</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {/* Mobile: Horizontal Snap Carousel | Desktop: 3-Column Editorial Grid */}
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {PHOTO_BOOTH_TEMPLATES.map((tpl) => {
+              const previewPhotos = tpl.defaultPhotos.slice(
+                0,
+                tpl.photoCount <= 3 ? tpl.photoCount : 4
+              );
+              const isTwoUp = previewPhotos.length === 2;
+              const isThreeUp = previewPhotos.length === 3;
+
+              return (
+                <Link
+                  key={tpl.id}
+                  href={`/photo-booth/${tpl.id}`}
+                  className="group w-[78vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                >
+                  {/* Lightweight Material & Photo Strip Stage Preview */}
+                  <div
+                    className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] flex items-center justify-center p-4"
+                    style={{ backgroundColor: tpl.cardBg }}
+                  >
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.14), transparent 60%), radial-gradient(circle at 80% 85%, rgba(0,0,0,0.28), transparent 65%)",
+                      }}
+                    />
+
+                    {isTwoUp ? (
+                      <div className="relative z-10 flex items-center justify-center gap-2.5 w-full max-w-[200px]">
+                        {previewPhotos.map((src, i) => (
+                          <div
+                            key={i}
+                            className={`w-[46%] bg-[#faf7f0] p-1 pb-3 shadow-lg transition-transform duration-300 ${
+                              i === 0
+                                ? "-rotate-3 group-hover:-rotate-1"
+                                : "rotate-3 translate-y-2 group-hover:rotate-1"
+                            }`}
+                          >
+                            <div className="aspect-square overflow-hidden bg-[#d8d2c8]">
+                              <img
+                                src={src}
+                                alt={`${tpl.name} preview ${i + 1}`}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : isThreeUp ? (
+                      <div className="relative z-10 flex items-center justify-center gap-2 w-full max-w-[220px]">
+                        {previewPhotos.map((src, i) => (
+                          <div
+                            key={i}
+                            className={`w-[31%] bg-[#f7f5ee] p-1 pb-2.5 shadow-lg transition-transform duration-300 ${
+                              i === 0
+                                ? "-rotate-2"
+                                : i === 2
+                                ? "rotate-2"
+                                : "-translate-y-1"
+                            } group-hover:translate-y-0`}
+                          >
+                            <div className="aspect-[4/3] overflow-hidden bg-[#d8d2c8]">
+                              <img
+                                src={src}
+                                alt={`${tpl.name} preview ${i + 1}`}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="relative z-10 bg-[#f6f1e4] p-1.5 rounded-[3px] shadow-[0_12px_24px_rgba(0,0,0,0.4)] -rotate-1 group-hover:rotate-0 transition-transform duration-300 grid grid-cols-4 gap-1 w-full max-w-[215px]">
+                        {previewPhotos.map((src, i) => (
+                          <div
+                            key={i}
+                            className="aspect-[3/4] overflow-hidden bg-[#2b2420]"
+                          >
+                            <img
+                              src={src}
+                              alt={`${tpl.name} preview ${i + 1}`}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <span className="absolute top-2.5 left-2.5 z-10 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/45 text-[#faf6ef] backdrop-blur-xs">
+                      Vol. {tpl.vol}
+                    </span>
+                    <span className="absolute top-2.5 right-2.5 z-10 text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/45 text-[#faf6ef] backdrop-blur-xs">
+                      {tpl.ratio}
+                    </span>
+                  </div>
+
+                  {/* Uniform Card Body */}
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-[11px] font-mono text-[#8a7668]">
+                          Photo Booth · Vol. {tpl.vol}
+                        </span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-700/10 text-emerald-800">
+                          Free
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-[#221712] group-hover:text-[#4a0f17] transition-colors mb-1">
+                        {tpl.name}
+                      </h3>
+                      <p className="text-xs text-[#6a584c] leading-relaxed line-clamp-2 mb-3.5">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold">
+                      <span className="text-[#8a7668] font-normal">
+                        {tpl.photoCount} Photos · PNG &amp; Link
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#4a0f17] group-hover:translate-x-0.5 transition-transform">
+                        <span>Customize</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Mobile Swipe Hint */}
+          <div className="mt-3 sm:hidden flex items-center justify-between text-[11px] font-semibold text-[#7d6a5d] px-1">
+            <span>Swipe to browse all 9 strips →</span>
+            <Link href="/photo-booth" className="text-[#4a0f17] underline underline-offset-2">
+              Open Booth (9)
             </Link>
           </div>
         </div>

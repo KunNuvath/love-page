@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getUserFromRequest } from "@/src/lib/server-auth";
-import { PREMIUM_TEMPLATES } from "@/src/lib/premium";
+import { getUnlockedTemplates, PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import {
   buildAbaPurchaseForm,
   generateAbaTranId,
@@ -40,6 +40,17 @@ export async function POST(request: Request) {
   const template = PREMIUM_TEMPLATES[templateId];
   if (!template) {
     return NextResponse.json({ error: "Unknown template." }, { status: 400 });
+  }
+
+  // Prevent accidental double-charging if this account already owns the template
+  if (
+    user.app_metadata?.premium_all === true ||
+    getUnlockedTemplates(user).includes(templateId)
+  ) {
+    return NextResponse.json({
+      alreadyUnlocked: true,
+      templateId,
+    });
   }
 
   const config = getAbaPayWayConfig();

@@ -42,12 +42,9 @@ export function markTemplateUnlockedCache(
   templateId: string,
   userId?: string | null
 ) {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && userId) {
     try {
-      localStorage.setItem(`lovepage_unlocked_${templateId}`, "true");
-      if (userId) {
-        localStorage.setItem(`lovepage_unlocked_${templateId}_${userId}`, "true");
-      }
+      localStorage.setItem(`lovepage_unlocked_${templateId}_${userId}`, "true");
     } catch {}
   }
   queryClient.invalidateQueries({ queryKey: ["template-access"] });

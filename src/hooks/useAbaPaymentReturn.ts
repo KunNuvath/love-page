@@ -63,40 +63,55 @@ export function useAbaPaymentReturn(options: {
 
     let cancelled = false;
     const verify = async () => {
+      // Wait for Supabase session token before verifying so a slow page hydration never drops a real payment
+      let token = "";
+      for (let wait = 0; wait < 6; wait++) {
+        if (cancelled) return;
+        const { data: sessionData } = await supabase.auth.getSession().catch(() => ({
+          data: { session: null },
+        }));
+        if (sessionData.session?.access_token) {
+          token = sessionData.session.access_token;
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 350));
+      }
+
+      if (!token) {
+        // User isn't signed in yet; keep pending tx intact so once AuthContext finishes restoring they can verify
+        return;
+      }
+
       if (isExplicitReturn) {
         showToast("Confirming your ABA PayWay payment...");
       }
 
-      const maxAttempts = isExplicitReturn ? 5 : 2;
+      const maxAttempts = isExplicitReturn ? 6 : 2;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (cancelled) return;
 
         // Ask our server to verify via ABA check-transaction-2
         if (tranId) {
           try {
-            const { data: sessionData } = await supabase.auth.getSession();
-            const token = sessionData.session?.access_token;
-            if (token) {
-              const res = await fetch("/api/payments/aba-payway/verify", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ tranId }),
-              });
-              const payload = await res.json().catch(() => ({}));
-              if (res.ok && payload.approved) {
-                clearPendingTranId();
-                markTemplateUnlockedCache(queryClient, templateId, user?.id);
-                await supabase.auth.refreshSession().catch(() => {});
-                onUnlocked();
-                showToast(successMessage);
-                if (isExplicitReturn) {
-                  window.history.replaceState({}, "", cleanPath);
-                }
-                return;
+            const res = await fetch("/api/payments/aba-payway/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ tranId }),
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (res.ok && payload.approved) {
+              clearPendingTranId();
+              markTemplateUnlockedCache(queryClient, templateId, user?.id);
+              await supabase.auth.refreshSession().catch(() => {});
+              onUnlocked();
+              showToast(successMessage);
+              if (isExplicitReturn) {
+                window.history.replaceState({}, "", cleanPath);
               }
+              return;
             }
           } catch {}
         }
@@ -117,13 +132,9 @@ export function useAbaPaymentReturn(options: {
           return;
         }
 
-        if (!isExplicitReturn) {
-          // User simply closed/cancelled unpaid modal; clear stale pending record quietly
-          clearPendingTranId();
-          return;
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 1500));
         }
-
-        await new Promise((r) => setTimeout(r, 1500));
       }
 
       clearPendingTranId();

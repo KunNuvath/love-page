@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext";
 import { supabase } from "@/src/lib/supabase";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
+import { PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import { markTemplateUnlockedCache } from "@/src/hooks/useTemplateAccess";
 import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import styles from "./adventure.module.css";
@@ -23,12 +24,13 @@ import styles from "./adventure.module.css";
 type PaymentOption = "" | "abapay_khqr" | "cards";
 
 interface AbaCheckoutResponse {
-  actionUrl: string;
-  fields: Record<string, string>;
-  tranId: string;
-  amount: string;
-  currency: string;
-  environment: "sandbox" | "production";
+  alreadyUnlocked?: boolean;
+  actionUrl?: string;
+  fields?: Record<string, string>;
+  tranId?: string;
+  amount?: string;
+  currency?: string;
+  environment?: "sandbox" | "production";
 }
 
 interface PremiumUnlockModalProps {
@@ -158,6 +160,7 @@ export default function PremiumUnlockModal({
   const [showCodeBox, setShowCodeBox] = useState(false);
   const [passCode, setPassCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const canonicalPrice = PREMIUM_TEMPLATES[templateId]?.price || price;
 
   // Preload ABA PayWay Checkout 2.0 plugin as soon as the modal opens
   useEffect(() => {
@@ -190,7 +193,15 @@ export default function PremiumUnlockModal({
       });
 
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.actionUrl || !data.fields) {
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Could not connect to ABA PayWay right now. Please try again."
+        );
+      }
+      if (data.alreadyUnlocked) {
+        return { alreadyUnlocked: true } as AbaCheckoutResponse;
+      }
+      if (!data.actionUrl || !data.fields || !data.tranId) {
         throw new Error(
           data.error || "Could not connect to ABA PayWay right now. Please try again."
         );
@@ -198,6 +209,14 @@ export default function PremiumUnlockModal({
       return data as AbaCheckoutResponse;
     },
     onSuccess: async (data) => {
+      if (data.alreadyUnlocked) {
+        markTemplateUnlockedCache(queryClient, templateId, user?.id);
+        await supabase.auth.refreshSession().catch(() => {});
+        toast.success(`You already own "${templateTitle}" — unlocked!`);
+        onClose();
+        onUnlocked();
+        return;
+      }
       try {
         localStorage.setItem(
           PENDING_ABA_TX_KEY,
@@ -210,7 +229,7 @@ export default function PremiumUnlockModal({
       } catch {}
       // Open ABA PayWay Checkout 2.0 (bottom sheet on mobile / modal popup on desktop)
       onClose();
-      await openAbaPaywayCheckout(data.actionUrl, data.fields);
+      await openAbaPaywayCheckout(data.actionUrl!, data.fields!);
     },
     onError: (err) => {
       setErrorMsg(
@@ -224,15 +243,20 @@ export default function PremiumUnlockModal({
   // Redeem VIP / Gift code via TanStack useMutation
   const redeemCodeMutation = useMutation({
     mutationFn: async (code: string) => {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
+      let token = session?.access_token;
+      if (!token) {
+        const { data } = await supabase.auth.getSession();
+        token = data.session?.access_token;
+      }
+      if (!token) {
+        throw new Error("Please sign in first so your unlocked template is saved to your account.");
       }
       const res = await fetch("/api/premium/unlock", {
         method: "POST",
-        headers,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           templateId,
           method: "code",
@@ -275,11 +299,20 @@ export default function PremiumUnlockModal({
   const handleRedeemCode = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!passCode.trim()) {
+    const trimmed = passCode.trim();
+    if (!trimmed) {
       setErrorMsg("Please enter your gift or VIP code.");
       return;
     }
-    redeemCodeMutation.mutate(passCode);
+    if (!user) {
+      openAuthModal({
+        title: "Sign In to Redeem VIP Code",
+        subtitle: "Sign in so your unlocked template stays linked to your account.",
+        onSuccess: () => redeemCodeMutation.mutate(trimmed),
+      });
+      return;
+    }
+    redeemCodeMutation.mutate(trimmed);
   };
 
   const isProcessing = checkoutMutation.isPending || redeemCodeMutation.isPending;
@@ -333,7 +366,7 @@ export default function PremiumUnlockModal({
           </ul>
           <div className="text-right shrink-0 pl-3 border-l-2 border-dashed border-[#1d2742]/30">
             <span className="block text-[10px] uppercase font-bold text-[#1d2742]/70">One-Time</span>
-            <span className={`${styles.hand} text-3xl font-bold text-[#e5533d]`}>{price}</span>
+            <span className={`${styles.hand} text-3xl font-bold text-[#e5533d]`}>{canonicalPrice}</span>
           </div>
         </div>
 
@@ -401,7 +434,7 @@ export default function PremiumUnlockModal({
                 <CreditCard className="h-4 w-4" />
               )}
               <span>
-                Pay {price} with{" "}
+                Pay {canonicalPrice} with{" "}
                 {paymentOption === "abapay_khqr" ? "ABA KHQR" : "Card via ABA PayWay"}
               </span>
             </>

@@ -37,11 +37,6 @@ export async function unlockPaddleTemplateForUser(params: {
       ...userRes.user.app_metadata,
       unlocked_templates: unlocked,
     },
-    user_metadata: {
-      ...userRes.user.user_metadata,
-      is_premium: true,
-      unlocked_templates: unlocked,
-    },
   });
 
   if (updateErr) throw updateErr;
