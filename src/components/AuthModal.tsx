@@ -8,7 +8,6 @@ import {
   User as UserIcon,
   Eye,
   EyeOff,
-  Sparkles,
   Heart,
   Loader2,
   CheckCircle2,
@@ -573,438 +572,465 @@ export default function AuthModal() {
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
-      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
+      aria-label={
+        step === "verify"
+          ? "Verify Your Email"
+          : mode === "signin"
+            ? "Sign In"
+            : "Create Account"
+      }
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#140e0c]/60 backdrop-blur-sm"
+      style={{ paddingBottom: "var(--kb-offset, 0px)" }}
+      onClick={async () => {
+        if (pendingGoogleEmail) {
+          await cancelGoogleOtp();
+        }
+        closeAuthModal();
+      }}
     >
       <div
-        className="relative w-full max-w-md rounded-3xl p-5 sm:p-8 shadow-2xl border text-center transition-all bg-[#faf6ee] text-[#362e2b] border-[#e4d6c4] overflow-y-auto overscroll-contain"
-        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
+        className="relative w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.48)] overflow-y-auto overscroll-contain font-sans"
+        style={{
+          maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 16px))",
+          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Subtle Decorative Airmail Stamp in Corner */}
-        <div className="absolute top-4 left-4 hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#cf493e]/10 text-[#cf493e] text-[10px] font-bold tracking-wider uppercase pointer-events-none">
-          <Heart className="h-3 w-3 fill-[#cf493e]" />
-          <span>LovePage Account</span>
-        </div>
+        {/* Subtle Brand Top Accent */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#4a0f17] via-[#b84639] to-[#c9a24a]" />
 
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={async () => {
-            if (pendingGoogleEmail) {
-              await cancelGoogleOtp();
-            }
-            closeAuthModal();
-          }}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/5 text-[#8c786a] hover:text-[#2d221e] transition-colors cursor-pointer"
-          aria-label="Close modal"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <div className="p-5 sm:p-7">
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={async () => {
+              if (pendingGoogleEmail) {
+                await cancelGoogleOtp();
+              }
+              closeAuthModal();
+            }}
+            className="absolute top-4 right-4 h-8 w-8 rounded-full bg-[#f5eee4] hover:bg-[#ebe0d1] text-[#5e4c41] inline-flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Close modal"
+          >
+            <X className="h-4 w-4" />
+          </button>
 
-        {/* ── STEP 2: EMAIL VERIFICATION SCREEN ── */}
-        {step === "verify" ? (
-          <div className="mt-2 sm:mt-1">
-            <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-[#cf493e] text-white flex items-center justify-center shadow-[0_4px_14px_rgba(207,73,62,0.35)]">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-
-            <h3 className="font-handwriting text-3xl font-bold text-[#2d221e] mb-1">
-              Verify Your Email
-            </h3>
-            <p className="text-xs text-[#7d6b60] max-w-xs mx-auto leading-relaxed mb-3">
-              {pendingGoogleEmail
-                ? "To finish signing in with Google, please enter the 6-digit verification code sent to:"
-                : "To confirm your account is real, please enter the 6-digit verification code sent to:"}
-            </p>
-
-            {/* Target Email Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#d8c8b4] text-xs font-semibold text-[#2d221e] mb-4 shadow-2xs">
-              <Mail className="h-3.5 w-3.5 text-[#cf493e]" />
-              <span>{email.trim().toLowerCase()}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (pendingGoogleEmail) {
-                    await cancelGoogleOtp();
-                  }
-                  setStep("form");
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                }}
-                className="text-[11px] text-[#cf493e] hover:underline font-bold ml-1 cursor-pointer"
-              >
-                Change
-              </button>
-            </div>
-
-            {/* Alerts / Feedback */}
-            {errorMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2 text-left animate-shake">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {successMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 text-left animate-fade-in">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>{successMsg}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              {/* 6-Digit Input Boxes */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#635349] mb-2">
-                  6-Digit Verification Code
-                </label>
-                <div className="flex items-center justify-center gap-2 sm:gap-2.5">
-                  {otpDigits.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        otpInputRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={1}
-                      value={digit}
-                      onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      onPaste={handleOtpPaste}
-                      className="w-10 h-12 sm:w-12 sm:h-14 text-center font-mono text-lg sm:text-xl font-bold rounded-xl bg-white border-2 border-[#d8c8b4] text-[#2d221e] focus:outline-none focus:border-[#cf493e] focus:ring-2 focus:ring-[#cf493e]/25 transition-all shadow-2xs"
-                    />
-                  ))}
+          {/* ── STEP 2: EMAIL VERIFICATION SCREEN ── */}
+          {step === "verify" ? (
+            <div>
+              <div className="mb-5 pr-8">
+                <div className="inline-flex items-center justify-center h-11 w-11 rounded-2xl bg-[#f7eae8] text-[#4a0f17] mb-3">
+                  <ShieldCheck className="h-5 w-5" />
                 </div>
+
+                <h3 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#221712]">
+                  Verify your email
+                </h3>
+                <p className="text-xs sm:text-[13px] text-[#6f5d51] mt-1 leading-relaxed">
+                  {pendingGoogleEmail
+                    ? "Enter the 6-digit code we sent to finish signing in with Google."
+                    : "Enter the 6-digit code we sent to confirm your account."}
+                </p>
               </div>
 
-              {deliveryMethod === "supabase" && (
-                <div className="p-2.5 rounded-xl bg-[#f3ece2] border border-[#e2d4c3] text-[11px] text-[#6e5d52] leading-relaxed text-left">
-                  💡 <strong>Tip:</strong> Check your Gmail inbox (and Spam folder). You can either enter the 6-digit code above, or click the confirmation link inside the email — this window will automatically detect it!
+              {/* Target Email Pill */}
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#f8f2ea] border border-[#e7dac9] mb-4">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Mail className="h-4 w-4 text-[#8c5a52] shrink-0" />
+                  <span className="text-xs sm:text-[13px] font-medium text-[#221712] truncate">
+                    {email.trim().toLowerCase()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (pendingGoogleEmail) {
+                      await cancelGoogleOtp();
+                    }
+                    setStep("form");
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="text-xs font-semibold text-[#4a0f17] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Change
+                </button>
+              </div>
+
+              {/* Alerts / Feedback */}
+              {errorMsg && (
+                <div className="mb-4 p-3 rounded-xl bg-[#fef2f2] border border-[#f5c2c0] text-[#9b1c1c] text-xs font-medium flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
                 </div>
               )}
 
-              {/* Verify Submit Button */}
+              {successMsg && (
+                <div className="mb-4 p-3 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] text-xs font-medium flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#16a34a] shrink-0 mt-0.5" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                {/* 6-Digit Input Boxes */}
+                <div>
+                  <label className="block text-xs font-semibold text-[#43342c] mb-2">
+                    6-digit verification code
+                  </label>
+                  <div className="grid grid-cols-6 gap-2">
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          otpInputRefs.current[idx] = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        className="w-full h-12 sm:h-[52px] text-center text-lg sm:text-xl font-bold tabular-nums rounded-xl bg-white border border-[#d9cbb8] text-[#221712] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/15 transition-all"
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {deliveryMethod === "supabase" && (
+                  <div className="p-3 rounded-xl bg-[#f8f2ea] border border-[#e7dac9] text-xs text-[#6f5d51] leading-relaxed">
+                    Check your inbox (and Spam folder). You can enter the 6-digit code above or click the link in the email.
+                  </div>
+                )}
+
+                {/* Verify Submit Button */}
+                <button
+                  type="submit"
+                  disabled={isLoading || otpDigits.join("").length < 6}
+                  className="w-full h-11 sm:h-12 rounded-xl bg-[#4a0f17] hover:bg-[#611620] disabled:opacity-55 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-8px_rgba(74,15,23,0.55)] transition-all active:scale-[0.985] cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Verifying code…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {pendingGoogleEmail ? "Verify & continue" : "Verify & create account"}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {/* Resend Code & Back Controls */}
+              <div className="mt-5 pt-4 border-t border-[#ece1d3] flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (pendingGoogleEmail) {
+                      await cancelGoogleOtp();
+                    }
+                    setStep("form");
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#6f5d51] hover:text-[#221712] transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0 || isLoading}
+                  onClick={() => requestVerificationCode(true)}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#4a0f17] hover:underline disabled:text-[#a69589] disabled:no-underline cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>
+                    {resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend code"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* ── STEP 1: SIGN IN / CREATE ACCOUNT FORM ── */
+            <div>
+              {/* Brand & Heading */}
+              <div className="pr-8 mb-5">
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-[#4a0f17] text-white">
+                    <Heart className="h-3.5 w-3.5 fill-white" />
+                  </span>
+                  <span className="text-sm font-black tracking-[-0.04em] text-[#221712]">
+                    lovepage<span className="text-[#cf493e]">.</span>
+                  </span>
+                </div>
+
+                <h3 className="text-2xl font-bold tracking-[-0.025em] text-[#221712] leading-tight">
+                  {authModalOptions.title ||
+                    (mode === "signin" ? "Welcome back" : "Create your account")}
+                </h3>
+                <p className="text-xs sm:text-[13px] text-[#6f5d51] mt-1 leading-relaxed">
+                  {authModalOptions.subtitle ||
+                    (mode === "signin"
+                      ? "Sign in to access your saved templates and share links."
+                      : "Save your creations, unlock templates, and share permanent links.")}
+                </p>
+              </div>
+
+              {/* Segmented Switcher: Sign In / Create Account */}
+              <div className="grid grid-cols-2 gap-1 p-1 bg-[#f3ece2] border border-[#e7dac9] rounded-xl mb-4">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode("signin")}
+                  className={`h-9 rounded-lg text-xs sm:text-[13px] font-semibold transition-all cursor-pointer ${
+                    mode === "signin"
+                      ? "bg-white text-[#221712] shadow-xs"
+                      : "text-[#7d6a5c] hover:text-[#221712]"
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode("signup")}
+                  className={`h-9 rounded-lg text-xs sm:text-[13px] font-semibold transition-all cursor-pointer ${
+                    mode === "signup"
+                      ? "bg-white text-[#221712] shadow-xs"
+                      : "text-[#7d6a5c] hover:text-[#221712]"
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
+
+              {/* Alerts / Feedback */}
+              {errorMsg && (
+                <div className="mb-4 p-3 rounded-xl bg-[#fef2f2] border border-[#f5c2c0] text-[#9b1c1c] text-xs font-medium flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {successMsg && (
+                <div className="mb-4 p-3 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] text-xs font-medium flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#16a34a] shrink-0 mt-0.5" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              {/* Quick 1-Tap Google Button at the Top */}
               <button
-                type="submit"
-                disabled={isLoading || otpDigits.join("").length < 6}
-                className="w-full py-3 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] disabled:opacity-60 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(207,73,62,0.35)] transition-all cursor-pointer active:scale-98"
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={isLoading}
+                className="w-full h-11 px-4 rounded-xl bg-white hover:bg-[#f9f5ef] border border-[#d9cbb8] hover:border-[#bba992] text-[#221712] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_1px_2px_rgba(34,23,18,0.05)] transition-all active:scale-[0.985] cursor-pointer disabled:opacity-60"
               >
-                {isLoading ? (
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                  />
+                </svg>
+                <span>Continue with Google</span>
+              </button>
+
+              {/* Divider */}
+              <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-[#ece1d3]" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="bg-[#fffdf9] px-3 text-[11px] font-medium text-[#8c7a6c]">
+                    or with email
+                  </span>
+                </div>
+              </div>
+
+              {/* Email & Password Form */}
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {mode === "signup" && (
+                  <div>
+                    <label
+                      htmlFor="auth-name"
+                      className="block text-xs font-semibold text-[#43342c] mb-1.5"
+                    >
+                      Name <span className="text-[#9c897c] font-normal">(optional)</span>
+                    </label>
+                    <div className="relative">
+                      <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9c897c] pointer-events-none" />
+                      <input
+                        id="auth-name"
+                        type="text"
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-sm focus:outline-none focus:ring-2 focus:ring-[#4a0f17]/15 focus:border-[#4a0f17] transition-all placeholder:text-[#a89587]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="auth-email"
+                    className="block text-xs font-semibold text-[#43342c] mb-1.5"
+                  >
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9c897c] pointer-events-none" />
+                    <input
+                      id="auth-email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@gmail.com"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-sm focus:outline-none focus:ring-2 focus:ring-[#4a0f17]/15 focus:border-[#4a0f17] transition-all placeholder:text-[#a89587]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-xs font-semibold text-[#43342c] mb-1.5"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9c897c] pointer-events-none" />
+                    <input
+                      id="auth-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === "signup" ? "Minimum 6 characters" : "Enter your password"}
+                      className="w-full h-11 pl-10 pr-11 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-sm focus:outline-none focus:ring-2 focus:ring-[#4a0f17]/15 focus:border-[#4a0f17] transition-all placeholder:text-[#a89587]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9c897c] hover:text-[#221712] transition-colors p-1.5 rounded-lg cursor-pointer"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {mode === "signup" && (
+                  <div>
+                    <label
+                      htmlFor="auth-confirm-password"
+                      className="block text-xs font-semibold text-[#43342c] mb-1.5"
+                    >
+                      Confirm password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9c897c] pointer-events-none" />
+                      <input
+                        id="auth-confirm-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter your password"
+                        className={`w-full h-11 pl-10 pr-10 rounded-xl bg-white border text-[#221712] text-sm focus:outline-none focus:ring-2 transition-all placeholder:text-[#a89587] ${
+                          confirmPassword.length > 0 && confirmPassword !== password
+                            ? "border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]/15"
+                            : "border-[#d9cbb8] focus:border-[#4a0f17] focus:ring-[#4a0f17]/15"
+                        }`}
+                      />
+                      {confirmPassword.length > 0 && confirmPassword === password && (
+                        <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16a34a] pointer-events-none" />
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Primary Email Submit Button */}
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full h-11 sm:h-12 mt-1 rounded-xl bg-[#4a0f17] hover:bg-[#611620] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-8px_rgba(74,15,23,0.55)] transition-all active:scale-[0.985] cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>
+                        {mode === "signin" ? "Signing in…" : "Sending code…"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {mode === "signin" ? "Sign in" : "Create account"}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {/* Footer Switch Prompt */}
+              <p className="mt-5 pt-4 border-t border-[#ece1d3] text-center text-xs text-[#6f5d51]">
+                {mode === "signin" ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Verifying Code...</span>
+                    New to LovePage?{" "}
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchMode("signup")}
+                      className="font-semibold text-[#4a0f17] hover:underline cursor-pointer"
+                    >
+                      Create a free account
+                    </button>
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="h-4 w-4" />
-                    <span>
-                      {pendingGoogleEmail ? "Verify & Continue with Google" : "Verify & Create Account"}
-                    </span>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchMode("signin")}
+                      className="font-semibold text-[#4a0f17] hover:underline cursor-pointer"
+                    >
+                      Sign in
+                    </button>
                   </>
                 )}
-              </button>
-            </form>
-
-            {/* Resend Code & Back Controls */}
-            <div className="mt-5 pt-4 border-t border-[#ebd8c7] flex items-center justify-between text-xs text-[#8c786a]">
-              <button
-                type="button"
-                onClick={async () => {
-                  if (pendingGoogleEmail) {
-                    await cancelGoogleOtp();
-                  }
-                  setStep("form");
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                }}
-                className="inline-flex items-center gap-1 font-semibold text-[#6e5d52] hover:text-[#2d221e] cursor-pointer"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Back</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={resendCooldown > 0 || isLoading}
-                onClick={() => requestVerificationCode(true)}
-                className="inline-flex items-center gap-1 font-bold text-[#cf493e] hover:underline disabled:text-[#b09f93] disabled:no-underline cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>
-                  {resendCooldown > 0
-                    ? `Resend code in ${resendCooldown}s`
-                    : "Resend Code"}
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* ── STEP 1: SIGN IN / CREATE ACCOUNT FORM ── */
-          <>
-            {/* Header Icon & Titles */}
-            <div className="mt-2 sm:mt-1 mb-5">
-              <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-[#cf493e] text-white flex items-center justify-center shadow-[0_4px_14px_rgba(207,73,62,0.35)]">
-                <Sparkles className="h-6 w-6" />
-              </div>
-
-              <h3 className="font-handwriting text-3xl font-bold text-[#2d221e] mb-1">
-                {authModalOptions.title ||
-                  (mode === "signin" ? "Welcome Back" : "Create Your Account")}
-              </h3>
-              <p className="text-xs text-[#7d6b60] max-w-xs mx-auto leading-relaxed">
-                {authModalOptions.subtitle ||
-                  (mode === "signin"
-                    ? "Sign in to save your love keepsake and get your shareable link."
-                    : "Use your real email (like Gmail) — we'll send a verification code to confirm your account.")}
               </p>
             </div>
-
-            {/* Tabs: Sign In / Create Account */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-black/5 rounded-2xl mb-5 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => handleSwitchMode("signin")}
-                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
-                  mode === "signin"
-                    ? "bg-white text-[#2d221e] shadow-xs font-bold"
-                    : "text-[#8c786a] hover:text-[#2d221e]"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchMode("signup")}
-                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
-                  mode === "signup"
-                    ? "bg-white text-[#2d221e] shadow-xs font-bold"
-                    : "text-[#8c786a] hover:text-[#2d221e]"
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-
-            {/* Alerts / Feedback */}
-            {errorMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2 text-left animate-shake">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {successMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 text-left animate-fade-in">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>{successMsg}</span>
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-3.5 text-left">
-              {mode === "signup" && (
-                <div>
-                  <label
-                    htmlFor="auth-name"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-[#635349] mb-1"
-                  >
-                    Your Name{" "}
-                    <span className="text-[#a89587] font-normal">(optional)</span>
-                  </label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a89587]" />
-                    <input
-                      id="auth-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Alex"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#d8c8b4] text-[#2d221e] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#cf493e]/30 focus:border-[#cf493e] transition-all placeholder:text-[#ab988a]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-[#635349] mb-1"
-                >
-                  Email Address <span className="text-[#cf493e]">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a89587]" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="yourname@gmail.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#d8c8b4] text-[#2d221e] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#cf493e]/30 focus:border-[#cf493e] transition-all placeholder:text-[#ab988a]"
-                  />
-                </div>
-                {mode === "signup" && (
-                  <p className="mt-1 text-[10px] text-[#8c786a]">
-                    Must be a real email address — a 6-digit verification code will be sent here.
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-[#635349] mb-1"
-                >
-                  Password <span className="text-[#cf493e]">*</span>
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a89587]" />
-                  <input
-                    id="auth-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "signup" ? "At least 6 characters" : "••••••••"}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-[#d8c8b4] text-[#2d221e] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#cf493e]/30 focus:border-[#cf493e] transition-all placeholder:text-[#ab988a]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a89587] hover:text-[#2d221e] transition-colors p-1"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {mode === "signup" && (
-                <div>
-                  <label
-                    htmlFor="auth-confirm-password"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-[#635349] mb-1"
-                  >
-                    Confirm Password <span className="text-[#cf493e]">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a89587]" />
-                    <input
-                      id="auth-confirm-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter your password"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#d8c8b4] text-[#2d221e] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#cf493e]/30 focus:border-[#cf493e] transition-all placeholder:text-[#ab988a]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full mt-2 py-3 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] disabled:opacity-60 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(207,73,62,0.35)] transition-all cursor-pointer active:scale-98"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>
-                      {mode === "signin"
-                        ? "Signing In..."
-                        : "Sending Verification Code..."}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span>
-                      {mode === "signin"
-                        ? "Sign In & Continue"
-                        : "Send Verification Code"}
-                    </span>
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Divider */}
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#ebd8c7]" />
-              </div>
-              <div className="relative flex justify-center text-[10px] uppercase tracking-wider text-[#9c897c]">
-                <span className="bg-[#faf6ee] px-2 font-bold">
-                  or continue with
-                </span>
-              </div>
-            </div>
-
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isLoading}
-              className="w-full py-2.5 rounded-xl bg-white hover:bg-[#f6eee7] border border-[#d8c8b4] text-[#4a3a32] text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 shadow-2xs hover:border-[#cf493e]/40"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-
-            {/* Footer switch prompt */}
-            <p className="mt-4 pt-3 border-t border-[#ebd8c7] text-xs text-[#8c786a]">
-              {mode === "signin" ? (
-                <>
-                  Don&apos;t have an account yet?{" "}
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchMode("signup")}
-                    className="font-bold text-[#cf493e] hover:underline cursor-pointer"
-                  >
-                    Create one free
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchMode("signin")}
-                    className="font-bold text-[#cf493e] hover:underline cursor-pointer"
-                  >
-                    Sign in
-                  </button>
-                </>
-              )}
-            </p>
-          </>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Crown,
+  Check,
   CheckCircle2,
   KeyRound,
   X,
@@ -12,6 +13,9 @@ import {
   Loader2,
   QrCode,
   CreditCard,
+  Lock,
+  ArrowRight,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { supabase } from "@/src/lib/supabase";
@@ -19,7 +23,6 @@ import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
 import { PREMIUM_TEMPLATES } from "@/src/lib/premium";
 import { markTemplateUnlockedCache } from "@/src/hooks/useTemplateAccess";
 import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
-import styles from "./adventure.module.css";
 
 type PaymentOption = "" | "abapay_khqr" | "cards";
 
@@ -321,171 +324,269 @@ export default function PremiumUnlockModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Unlock Premium Scrapbook"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-[#141d33]/80 backdrop-blur-sm"
-      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
+      aria-label={`Unlock ${templateTitle}`}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#140e0c]/65 backdrop-blur-sm"
+      style={{ paddingBottom: "var(--kb-offset, 0px)" }}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-2xl bg-[#fbf6ea] text-[#1d2742] border-2 border-[#1d2742] shadow-[8px_8px_0_#1d2742] p-5 sm:p-7 overflow-y-auto overscroll-contain"
-        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
+        className="relative w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.5)] overflow-y-auto overscroll-contain"
+        style={{
+          maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 16px))",
+          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-[#1d2742]/10 text-[#1d2742] transition-colors cursor-pointer"
-          aria-label="Close modal"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {/* Top Accent Strip */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#4a0f17] via-[#b84639] to-[#c9a24a]" />
 
-        {/* Header */}
-        <div className="text-center mb-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f7d56a] border-2 border-[#1d2742] text-[#1d2742] text-[11px] font-bold uppercase tracking-wider mb-2.5 shadow-[2px_2px_0_#1d2742]">
-            <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#e5533d]" />
-            <span>Premium Template</span>
-          </div>
-          <h3 className={`${styles.hand} text-3xl sm:text-4xl font-bold text-[#1d2742]`}>
-            Unlock &ldquo;{templateTitle}&rdquo;
-          </h3>
-          <p className={`${styles.type} text-xs text-[#1d2742]/75 mt-1`}>
-            One-time payment • Lifetime access • Instant unlock
-          </p>
-        </div>
-
-        {/* Summary Card */}
-        <div className="p-4 rounded-xl bg-[#d3b088]/35 border-2 border-[#1d2742] mb-4 flex items-center justify-between gap-3">
-          <ul className="text-xs text-[#1d2742] space-y-1.5">
-            {bullets.map((b, i) => (
-              <li key={i} className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#e5533d] shrink-0" />
-                <span>{b}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="text-right shrink-0 pl-3 border-l-2 border-dashed border-[#1d2742]/30">
-            <span className="block text-[10px] uppercase font-bold text-[#1d2742]/70">One-Time</span>
-            <span className={`${styles.hand} text-3xl font-bold text-[#e5533d]`}>{canonicalPrice}</span>
-          </div>
-        </div>
-
-        {/* ABA PayWay Method Selector */}
-        <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup" aria-label="Payment method">
+        <div className="p-5 sm:p-6">
+          {/* Close Button */}
           <button
             type="button"
-            role="radio"
-            aria-checked={paymentOption === "abapay_khqr"}
-            onClick={() => {
-              setPaymentOption("abapay_khqr");
-              setErrorMsg(null);
-            }}
-            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
-              paymentOption === "abapay_khqr"
-                ? "bg-[#005f87] text-white border-[#1d2742] shadow-[3px_3px_0_#1d2742]"
-                : "bg-white/80 text-[#1d2742] border-[#1d2742]/30 hover:border-[#1d2742]"
-            }`}
+            onClick={onClose}
+            className="absolute top-4 right-4 h-8 w-8 rounded-full bg-[#f5eee4] hover:bg-[#ebe0d1] text-[#5e4c41] inline-flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Close modal"
           >
-            <QrCode className="h-4 w-4 shrink-0" />
-            <span>ABA KHQR / App</span>
+            <X className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={paymentOption === "cards"}
-            onClick={() => {
-              setPaymentOption("cards");
-              setErrorMsg(null);
-            }}
-            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
-              paymentOption === "cards"
-                ? "bg-[#005f87] text-white border-[#1d2742] shadow-[3px_3px_0_#1d2742]"
-                : "bg-white/80 text-[#1d2742] border-[#1d2742]/30 hover:border-[#1d2742]"
-            }`}
-          >
-            <CreditCard className="h-4 w-4 shrink-0" />
-            <span>Visa / Mastercard</span>
-          </button>
-        </div>
 
-        {errorMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-[#e5533d]/15 border-2 border-[#e5533d] text-[#1d2742] text-xs font-bold text-center">
-            {errorMsg}
+          {/* Header */}
+          <div className="pr-8 mb-4">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f7ecd2] text-[#7a5410] text-[10.5px] font-bold uppercase tracking-[0.08em] mb-2">
+              <Crown className="h-3 w-3 text-[#c98b1b] fill-[#c98b1b]" />
+              <span>One-Time Unlock • Lifetime Access</span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[#221712] leading-tight">
+              Unlock &ldquo;{templateTitle}&rdquo;
+            </h3>
+            <p className="text-xs text-[#6f5d51] mt-1">
+              {user?.email
+                ? `Saved permanently to ${user.email}`
+                : "Sign in on the next step to link this template to your account."}
+            </p>
           </div>
-        )}
 
-        {/* Primary ABA PayWay Checkout CTA */}
-        <button
-          type="button"
-          disabled={isProcessing}
-          onClick={handlePayClick}
-          className="w-full py-3.5 px-4 rounded-xl bg-[#005f87] hover:bg-[#004c6d] text-white font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60"
-        >
-          {checkoutMutation.isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Redirecting to ABA PayWay...</span>
-            </>
-          ) : (
-            <>
-              {paymentOption === "abapay_khqr" ? (
-                <QrCode className="h-4 w-4" />
-              ) : (
-                <CreditCard className="h-4 w-4" />
-              )}
-              <span>
-                Pay {canonicalPrice} with{" "}
-                {paymentOption === "abapay_khqr" ? "ABA KHQR" : "Card via ABA PayWay"}
+          {/* Order Summary Card */}
+          <div className="rounded-2xl bg-[#f8f2ea] border border-[#e7dac9] p-4 mb-5">
+            <div className="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#e5d6c3]">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#8a7364]">
+                  Total Due Today
+                </p>
+                <p className="text-sm font-bold text-[#221712] truncate mt-0.5">
+                  {templateTitle}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="flex items-baseline justify-end gap-1">
+                  <span className="text-2xl sm:text-3xl font-black tracking-tight text-[#4a0f17] leading-none">
+                    {canonicalPrice}
+                  </span>
+                  <span className="text-[10.5px] font-bold text-[#8a7364]">USD</span>
+                </div>
+                <span className="text-[10px] font-semibold text-[#0b744d]">
+                  No subscription
+                </span>
+              </div>
+            </div>
+
+            <ul className="space-y-1.5">
+              {bullets.map((b, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-[#43342c] leading-snug">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#0f7a53] shrink-0 mt-0.5" />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Step 1: Clearly Distinct White Selectable Payment Cards */}
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6d5b4f]">
+                1. Choose payment method
               </span>
-            </>
-          )}
-        </button>
+              <span className="text-[10.5px] font-medium text-[#8a7364]">
+                Tap to select
+              </span>
+            </div>
 
-        <div className="mt-3 flex flex-col items-center gap-2">
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#1d2742]/75">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#005f87]" />
-            <span>Secured by ABA PayWay</span>
+            <div className="space-y-2.5" role="radiogroup" aria-label="Payment method">
+              {/* Option A: ABA KHQR / Mobile App */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paymentOption === "abapay_khqr"}
+                onClick={() => {
+                  setPaymentOption("abapay_khqr");
+                  setErrorMsg(null);
+                }}
+                className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                  paymentOption === "abapay_khqr"
+                    ? "bg-[#f4fbf8] border-[#0f7a53] shadow-[0_0_0_3px_rgba(15,122,83,0.12)]"
+                    : "bg-white border-[#e4d7c7] hover:border-[#cbb8a1]"
+                }`}
+              >
+                {/* Distinct Red KHQR Brand Badge */}
+                <span className="h-11 w-11 rounded-xl bg-[#e1232e] text-white inline-flex items-center justify-center shrink-0 shadow-xs">
+                  <QrCode className="h-5 w-5" />
+                </span>
+
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-extrabold text-[#221712] leading-tight">
+                      ABA KHQR / ABA App
+                    </span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#e6f5ef] text-[#0f7a53]">
+                      Fastest
+                    </span>
+                  </span>
+                  <span className="block text-[11.5px] text-[#6e5c50] mt-0.5 leading-snug">
+                    Scan QR with ABA Mobile or any banking app
+                  </span>
+                </span>
+
+                {/* Unmistakable Radio Indicator */}
+                <span
+                  aria-hidden="true"
+                  className={`h-5 w-5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
+                    paymentOption === "abapay_khqr"
+                      ? "bg-[#0f7a53] border-[#0f7a53] text-white"
+                      : "bg-white border-[#c8b9a6]"
+                  }`}
+                >
+                  {paymentOption === "abapay_khqr" && <Check className="h-3 w-3 stroke-[3]" />}
+                </span>
+              </button>
+
+              {/* Option B: Credit / Debit Card */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paymentOption === "cards"}
+                onClick={() => {
+                  setPaymentOption("cards");
+                  setErrorMsg(null);
+                }}
+                className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                  paymentOption === "cards"
+                    ? "bg-[#f4fbf8] border-[#0f7a53] shadow-[0_0_0_3px_rgba(15,122,83,0.12)]"
+                    : "bg-white border-[#e4d7c7] hover:border-[#cbb8a1]"
+                }`}
+              >
+                {/* Distinct Navy Card Brand Badge */}
+                <span className="h-11 w-11 rounded-xl bg-[#1d2742] text-white inline-flex items-center justify-center shrink-0 shadow-xs">
+                  <CreditCard className="h-5 w-5" />
+                </span>
+
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-extrabold text-[#221712] leading-tight">
+                    Credit or Debit Card
+                  </span>
+                  <span className="block text-[11.5px] text-[#6e5c50] mt-0.5 leading-snug">
+                    Visa, Mastercard, JCB, or UnionPay
+                  </span>
+                </span>
+
+                {/* Unmistakable Radio Indicator */}
+                <span
+                  aria-hidden="true"
+                  className={`h-5 w-5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
+                    paymentOption === "cards"
+                      ? "bg-[#0f7a53] border-[#0f7a53] text-white"
+                      : "bg-white border-[#c8b9a6]"
+                  }`}
+                >
+                  {paymentOption === "cards" && <Check className="h-3 w-3 stroke-[3]" />}
+                </span>
+              </button>
+            </div>
           </div>
-          <PaymentAcceptanceBadges compact />
-        </div>
 
-        {/* Optional VIP / Gift Code Drawer */}
-        <div className="mt-5 pt-4 border-t-2 border-dashed border-[#1d2742]/20 text-center">
-          {!showCodeBox ? (
+          {errorMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-[#fef2f2] border border-[#f5c2c0] text-[#9b1c1c] text-xs font-semibold text-center">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* Step 2: ONE Unmistakable Primary Checkout Action Button */}
+          <div className="pt-1">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[#6d5b4f] mb-2">
+              2. Complete payment
+            </span>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={handlePayClick}
+              className="w-full h-12 sm:h-[52px] px-5 rounded-2xl bg-[#0f7a53] hover:bg-[#0b6343] text-white font-bold text-sm sm:text-base shadow-[0_10px_24px_-8px_rgba(15,122,83,0.6)] flex items-center justify-center gap-2 transition-all active:scale-[0.985] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {checkoutMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  <span>Opening ABA PayWay…</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4 shrink-0" />
+                  <span>
+                    Pay {canonicalPrice} with{" "}
+                    {paymentOption === "abapay_khqr" ? "ABA KHQR" : "Card"}
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Trust & Acceptance Strip */}
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#6e5c50]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0f7a53] shrink-0" />
+              <span>Encrypted checkout secured by ABA PayWay</span>
+            </div>
+            <PaymentAcceptanceBadges compact />
+          </div>
+
+          {/* Subtle Optional VIP / Gift Code Drawer */}
+          <div className="mt-4 pt-3.5 border-t border-[#ece1d3]">
             <button
               type="button"
               onClick={() => {
-                setShowCodeBox(true);
+                setShowCodeBox((v) => !v);
                 setErrorMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d2742]/75 hover:text-[#e5533d] transition-colors cursor-pointer"
+              aria-expanded={showCodeBox}
+              className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-[#7d6a5c] hover:text-[#4a0f17] transition-colors cursor-pointer py-1"
             >
-              <KeyRound className="h-3.5 w-3.5" />
+              <KeyRound className="h-3.5 w-3.5 shrink-0" />
               <span>Have a VIP or Gift Code?</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                  showCodeBox ? "rotate-180" : ""
+                }`}
+              />
             </button>
-          ) : (
-            <form onSubmit={handleRedeemCode} className="space-y-2.5 text-left">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1d2742]">
-                Redeem VIP / Gift Code
-              </label>
-              <div className="flex gap-2">
+
+            {showCodeBox && (
+              <form onSubmit={handleRedeemCode} className="mt-2.5 flex gap-2">
                 <input
                   type="text"
-                  placeholder="Enter code..."
+                  placeholder="Enter VIP / gift code"
                   value={passCode}
                   onChange={(e) => setPassCode(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-lg bg-white border-2 border-[#1d2742] text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f7d56a]"
+                  className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-white border border-[#d8c8b4] text-sm font-mono uppercase tracking-wider text-[#221712] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-[#9c8a7c] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/15"
                 />
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="px-4 py-2 rounded-lg bg-[#f7d56a] hover:bg-[#efc74c] text-[#1d2742] font-bold text-xs border-2 border-[#1d2742] shadow-[2px_2px_0_#1d2742] cursor-pointer disabled:opacity-60"
+                  className="h-10 px-4 rounded-xl bg-[#221712] hover:bg-[#3a281f] text-white font-bold text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  {redeemCodeMutation.isPending ? "..." : "Apply"}
+                  {redeemCodeMutation.isPending ? "Checking…" : "Apply"}
                 </button>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>
