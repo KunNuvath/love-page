@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
-import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { requireSignedInOwner } from "@/src/lib/server-auth";
 import { recordUserUpload } from "@/src/lib/db-tracking";
 import { normalizeTemplateFolder, STORAGE_BUCKET } from "@/src/lib/user-storage";
 import {
@@ -31,11 +31,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const auth = await requireSignedInOwner(
+    request,
+    "Please sign in to upload photos to your account."
+  );
+  if (!auth.ok) return auth.response;
   const adminClient = getAdminClient();
-  const owner = await resolveRequestOwner(request);
-  const responseHeaders: Record<string, string> = owner.setGuestCookie
-    ? { "Set-Cookie": owner.setGuestCookie }
-    : {};
+  const { owner } = auth;
+  const responseHeaders: Record<string, string> = {};
 
   try {
     const reqContentType = request.headers.get("content-type") || "";

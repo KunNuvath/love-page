@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { buildUserFolderKey } from "@/src/lib/user-storage";
@@ -89,5 +90,43 @@ export async function resolveRequestOwner(request: Request): Promise<RequestOwne
     setGuestCookie: minted
       ? `lp_guest_id=${guestId}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
       : null,
+  };
+}
+
+/**
+ * Require a real signed-in Supabase user (Gmail / email account) for saving
+ * pages or uploading files so every database row and storage folder is owned
+ * by a verified account — never an anonymous guest folder.
+ */
+export async function requireSignedInOwner(
+  request: Request,
+  message = "Please sign in with your account to save and share."
+): Promise<
+  | { ok: true; user: User; owner: RequestOwner }
+  | { ok: false; response: NextResponse }
+> {
+  const user = await getUserFromRequest(request).catch(() => null);
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: message, code: "AUTH_REQUIRED" },
+        { status: 401 }
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    user,
+    owner: {
+      kind: "user",
+      user,
+      userId: user.id,
+      guestId: null,
+      folder: buildUserFolderKey(user.email, user.id),
+      dbOwnerLabel: user.email || user.id,
+      setGuestCookie: null,
+    },
   };
 }

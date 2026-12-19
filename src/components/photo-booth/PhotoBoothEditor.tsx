@@ -31,6 +31,7 @@ import {
 import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
 import { getAuthHeaders, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+import { useAuth } from "@/src/context/AuthContext";
 
 const storageKey = (id: string) => `lovepage_photobooth_${id}`;
 
@@ -86,6 +87,7 @@ async function uploadDataUrlIfNeeded(
 
 export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoothTemplateId }) {
   const queryClient = useQueryClient();
+  const { user, openAuthModal } = useAuth();
   const template = getPhotoBoothTemplate(templateId)!;
   const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
   const [uploadingSlots, setUploadingSlots] = useState<Record<number, boolean>>({});
@@ -645,7 +647,21 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
               <button
                 type="button"
                 disabled={shareMutation.isPending}
-                onClick={() => shareMutation.mutate()}
+                onClick={() => {
+                  if (!user) {
+                    setIsShareOpen(false);
+                    openAuthModal({
+                      title: "Sign In to Share",
+                      subtitle:
+                        "Sign in with your Gmail or email account to save this photo strip and create a share link.",
+                      onSuccess: () => {
+                        setIsShareOpen(true);
+                      },
+                    });
+                    return;
+                  }
+                  shareMutation.mutate();
+                }}
                 className="w-full py-3 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer disabled:opacity-60"
               >
                 {shareMutation.isPending ? (

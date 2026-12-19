@@ -4,7 +4,7 @@ import {
   sanitizePhotoBoothPayload,
 } from "@/src/lib/photo-booth";
 import { generateShortSlug } from "@/src/lib/album-server";
-import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { requireSignedInOwner } from "@/src/lib/server-auth";
 import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 import { checkRateLimit, getClientIp } from "@/src/lib/security";
@@ -24,7 +24,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const owner = await resolveRequestOwner(request);
+  const auth = await requireSignedInOwner(
+    request,
+    "Please sign in to save and share your photo strip."
+  );
+  if (!auth.ok) return auth.response;
+  const { owner } = auth;
 
   let raw: unknown;
   try {

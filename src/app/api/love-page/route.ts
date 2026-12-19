@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
-import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { requireSignedInOwner } from "@/src/lib/server-auth";
 import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import {
   extractPhotoUrls,
@@ -24,7 +24,12 @@ function detectTemplateType(raw: unknown): TemplateType {
 }
 
 export async function POST(request: Request) {
-  const owner = await resolveRequestOwner(request);
+  const auth = await requireSignedInOwner(
+    request,
+    "Please sign in to save and share your love page."
+  );
+  if (!auth.ok) return auth.response;
+  const { owner } = auth;
 
   try {
     const body = await request.json();
