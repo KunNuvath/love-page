@@ -25,12 +25,27 @@ export interface AbaPendingOrder {
   paidAt?: string;
 }
 
+function cleanEnvValue(raw: string | undefined): string {
+  return (raw || "").trim().replace(/^['"]+|['"]+$/g, "").trim();
+}
+
+/** Strip emojis & non-ASCII symbols that ABA PayWay's live banking gateway rejects in buyer name fields. */
+export function sanitizeAbaPersonName(raw: string | undefined, maxLen = 20): string {
+  if (!raw) return "";
+  return raw
+    .normalize("NFKD")
+    .replace(/[^a-zA-Z0-9\s.'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
 export function getAbaPayWayConfig(): AbaPayWayConfig | null {
-  const merchantId = (process.env.ABA_PAYWAY_MERCHANT_ID || "").trim();
-  const apiKey = (process.env.ABA_PAYWAY_API_KEY || "").trim();
+  const merchantId = cleanEnvValue(process.env.ABA_PAYWAY_MERCHANT_ID);
+  const apiKey = cleanEnvValue(process.env.ABA_PAYWAY_API_KEY);
   if (!merchantId || !apiKey) return null;
 
-  const envRaw = (process.env.ABA_PAYWAY_ENV || "production").trim().toLowerCase();
+  const envRaw = cleanEnvValue(process.env.ABA_PAYWAY_ENV || "production").toLowerCase();
   const environment: "sandbox" | "production" =
     envRaw === "sandbox" || envRaw === "test" ? "sandbox" : "production";
 
@@ -105,9 +120,9 @@ export function buildAbaPurchaseForm(params: {
     JSON.stringify([{ name: params.itemName, quantity: 1, price: parseFloat(amount) }])
   ).toString("base64");
   const shipping = "";
-  const firstname = (params.firstname || "").slice(0, 20);
-  const lastname = (params.lastname || "").slice(0, 20);
-  const email = (params.email || "").slice(0, 50);
+  const firstname = sanitizeAbaPersonName(params.firstname, 20);
+  const lastname = sanitizeAbaPersonName(params.lastname, 20);
+  const email = (params.email || "").trim().slice(0, 50);
   const phone = "";
   const type = "purchase";
   const payment_option = params.paymentOption || "";
@@ -194,6 +209,8 @@ export async function checkAbaTransaction(
   paymentStatusCode: number | null;
   amount: number | null;
   currency: string;
+  apv: string | null;
+  transactionDate: string | null;
   raw: unknown;
 }> {
   const req_time = formatAbaReqTime();
@@ -235,12 +252,20 @@ export async function checkAbaTransaction(
         ? parseFloat(amtRaw)
         : null;
 
+  const apv = typeof data.apv === "string" && data.apv.trim() ? data.apv.trim() : null;
+  const transactionDate =
+    typeof data.transaction_date === "string" && data.transaction_date.trim()
+      ? data.transaction_date.trim()
+      : null;
+
   return {
     approved,
     paymentStatus: paymentStatus || "UNKNOWN",
     paymentStatusCode,
     amount,
     currency: String(data.payment_currency ?? data.currency ?? "USD"),
+    apv,
+    transactionDate,
     raw,
   };
 }

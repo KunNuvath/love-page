@@ -74,10 +74,15 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   });
 
-  const fullName = String(
-    user.user_metadata?.full_name || user.user_metadata?.name || ""
+  const rawDisplayName = String(
+    user.user_metadata?.full_name ||
+      user.user_metadata?.display_name ||
+      user.user_metadata?.name ||
+      ""
   ).trim();
-  const [firstname = "", ...restName] = fullName ? fullName.split(/\s+/) : [];
+  const emailPrefix = (user.email || "").split("@")[0]?.replace(/[._-]+/g, " ").trim() || "Customer";
+  const effectiveName = rawDisplayName || emailPrefix;
+  const [firstname = "", ...restName] = effectiveName.split(/\s+/);
   const lastname = restName.join(" ");
 
   const { actionUrl, fields } = buildAbaPurchaseForm({

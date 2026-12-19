@@ -76,6 +76,19 @@ export async function POST(request: Request) {
       );
     }
 
+    // Verify paid amount matches expected order amount (prevents underpayment tampering)
+    const expectedAmt = parseFloat(order.amount);
+    if (
+      check.amount !== null &&
+      Number.isFinite(expectedAmt) &&
+      check.amount + 0.01 < expectedAmt
+    ) {
+      return NextResponse.json(
+        { error: "Paid amount did not match template price." },
+        { status: 400 }
+      );
+    }
+
     const unlocked = await unlockAbaTemplateForUser({
       userId: order.userId,
       templateId: order.templateId,
@@ -83,6 +96,10 @@ export async function POST(request: Request) {
       email: order.email || user.email,
       amount: check.amount ?? order.amount,
       currency: check.currency || order.currency,
+      callbackMeta: {
+        apv: check.apv || undefined,
+        transactionDate: check.transactionDate || undefined,
+      },
     });
 
     return NextResponse.json({

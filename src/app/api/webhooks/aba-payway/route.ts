@@ -121,6 +121,20 @@ export async function POST(request: Request) {
       });
     }
 
+    if (order) {
+      const expectedAmt = parseFloat(order.amount);
+      if (
+        check.amount !== null &&
+        Number.isFinite(expectedAmt) &&
+        check.amount + 0.01 < expectedAmt
+      ) {
+        return NextResponse.json(
+          { received: true, approved: false, ignored: "amount_mismatch" },
+          { status: 400 }
+        );
+      }
+    }
+
     await unlockAbaTemplateForUser({
       userId,
       templateId,
@@ -129,10 +143,10 @@ export async function POST(request: Request) {
       amount: check.amount ?? payload.total_amount ?? payload.payment_amount ?? order?.amount,
       currency: check.currency || payload.payment_currency || order?.currency || "USD",
       callbackMeta: {
-        apv: payload.apv,
+        apv: check.apv || payload.apv,
         bankRef: payload.bank_ref,
         paymentType: payload.payment_type,
-        transactionDate: payload.transaction_date,
+        transactionDate: check.transactionDate || payload.transaction_date,
       },
     });
 
