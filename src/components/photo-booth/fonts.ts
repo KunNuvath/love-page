@@ -4,6 +4,7 @@ import {
   IBM_Plex_Mono,
   Inter,
   La_Belle_Aurore,
+  Mali,
   Mrs_Saint_Delafield,
   Playfair_Display,
   Sacramento,
@@ -63,4 +64,11 @@ export const laBelleAurorePb = La_Belle_Aurore({
   display: "swap",
 });
 
-export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable}`;
+export const maliPb = Mali({
+  weight: ["600", "700"],
+  subsets: ["latin"],
+  variable: "--font-pb-mali",
+  display: "swap",
+});
+
+export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable} ${maliPb.variable}`;

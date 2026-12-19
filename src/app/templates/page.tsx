@@ -1013,7 +1013,7 @@ export default function TemplatesPage() {
               <span className="truncate">Photo Booth Strips</span>
             </h2>
             <span className="text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-              10 Strips • 100% Free
+              11 Strips • 100% Free
             </span>
           </div>
 

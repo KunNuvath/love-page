@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/woven-polaroids",
     "/photo-booth/travel-notebook",
     "/photo-booth/burgundy-scrapbook",
+    "/photo-booth/holiday-memories",
     "/terms",
     "/privacy",
     "/refund",

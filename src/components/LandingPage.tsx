@@ -181,9 +181,9 @@ const HERO_SHOWCASE = [
   {
     id: "photobooth",
     label: "Photo Booth",
-    tag: "10 Strips • Free",
+    tag: "11 Strips • Free",
     href: "/photo-booth",
-    caption: "10 vintage photostrip & collage templates → Download PNG or share with a song",
+    caption: "11 vintage photostrip & collage templates → Download PNG or share with a song",
   },
 ] as const;
 
@@ -863,7 +863,7 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2 inline-flex items-center gap-1.5">
                 <Camera className="h-3.5 w-3.5" />
-                <span>Photo Booth Collection · 10 Strips</span>
+                <span>Photo Booth Collection · 11 Strips</span>
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
                 Ten vintage photostrips &amp; collages, 100% free.

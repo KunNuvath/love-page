@@ -2,6 +2,7 @@
 
 import type { PhotoBoothState, PhotoBoothTemplate } from "./photo-booth";
 import { getTravelNotebookCanvases } from "./travel-notebook-assets";
+import { getHolidayMemoriesCanvases, HOLIDAY_MOTH_SVG } from "./holiday-memories-assets";
 
 const DENIM_DOTS: [number, number, number][] = [
   [16, 126, 14], [56, 262, 15], [88, 52, 14], [186, 4, 14], [172, 250, 14], [276, 260, 14],
@@ -270,6 +271,7 @@ export async function renderPhotoStripToBlob(
   const scriptFont = resolveLoadedFontFamily("--font-pb-script", "cursive", scopeEl);
   const frauncesFont = resolveLoadedFontFamily("--font-pb-fraunces", "Georgia, serif", scopeEl);
   const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
+  const maliFont = resolveLoadedFontFamily("--font-pb-mali", '"Mali", cursive', scopeEl);
 
   // Explicitly ensure the exact font weights for this template are loaded before Canvas draw
   const fontSpecsByTemplate: Record<string, string[]> = {
@@ -285,6 +287,7 @@ export async function renderPhotoStripToBlob(
       `700 14px ${jakartaFont}`,
       `500 6px ${monoFont}`,
     ],
+    "holiday-memories": [`700 27px ${maliFont}`, `600 23px ${maliFont}`],
   };
   await ensureFontsLoaded(fontSpecsByTemplate[template.id] ?? []);
 
@@ -1486,6 +1489,96 @@ export async function renderPhotoStripToBlob(
     // 5. Pressed flower + orange washi tape & Paper daisy
     drawCutout(flowerTape, 13.68, 431.06, 144.11, { color: "rgba(0,0,0,0.45)", blur: 2.16, ox: 1.08, oy: 1.8 });
     drawCutout(daisy, 233.53, 90.68, 103.36, { color: "rgba(0,0,0,0.5)", blur: 3.24, ox: 1.44, oy: 2.52 });
+  } else if (template.id === "holiday-memories") {
+    const assets = getHolidayMemoriesCanvases();
+
+    // 1. Painterly olive-sage striped cotton paper background
+    ctx.drawImage(assets.bg, 0, 0, W, H);
+
+    // 2. Perforated postage-stamp paper with contact shadow
+    const stX = W * 0.1075;
+    const stY = H * 0.034;
+    const stW = W * 0.785;
+    const stH = H * 0.895;
+    ctx.save();
+    ctx.shadowColor = "rgba(24, 28, 18, 0.30)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 5;
+    ctx.drawImage(assets.stamp, stX, stY, stW, stH);
+    ctx.restore();
+
+    // 3. 4 stacked photo frames
+    const padX = stW * 0.072;
+    const padTop = stW * 0.036;
+    const gap = stH * 0.023;
+    const fw = stW - padX * 2;
+    const fh = fw / 1.04;
+    for (let i = 0; i < 4; i++) {
+      const fx = stX + padX;
+      const fy = stY + padTop + i * (fh + gap);
+      drawCover(ctx, images[i], fx, fy, fw, fh, { fallbackBg: "#d8d3c8" });
+      ctx.save();
+      ctx.strokeStyle = "rgba(40, 36, 28, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
+      ctx.restore();
+    }
+
+    // 4. 4 translucent vintage botanical moths
+    const moths = [
+      { x: W * 0.105, y: H * 0.295, w: W * 0.195, deg: -14 },
+      { x: W * 0.07, y: H * 0.345, w: W * 0.18, deg: 10 },
+      { x: W * (1 - 0.085 - 0.19), y: H * 0.615, w: W * 0.19, deg: 16 },
+      { x: W * (1 - 0.062 - 0.175), y: H * 0.668, w: W * 0.175, deg: -12 },
+    ];
+    for (const m of moths) {
+      const mh = m.w * (118 / 160);
+      ctx.save();
+      ctx.translate(m.x + m.w / 2, m.y + mh / 2);
+      ctx.rotate((m.deg * Math.PI) / 180);
+      ctx.shadowColor = "rgba(24, 28, 18, 0.24)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 3;
+      await drawSvgMarkup(ctx, HOLIDAY_MOTH_SVG, -m.w / 2, -mh / 2, m.w, mh);
+      ctx.restore();
+    }
+
+    // 5. Bottom embossed envelope flap
+    const envH = H * 0.235;
+    ctx.save();
+    ctx.shadowColor = "rgba(28, 24, 18, 0.16)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = -2;
+    ctx.drawImage(assets.envelope, 0, H - envH, W, envH);
+    ctx.restore();
+
+    // 6. 3D deep-crimson wax seal
+    const sealW = W * 0.165;
+    const sealH = sealW / 0.82;
+    ctx.save();
+    ctx.shadowColor = "rgba(38, 10, 10, 0.42)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 6;
+    ctx.drawImage(assets.seal, W * 0.5 - sealW / 2, H * 0.825 - sealH / 2, sealW, sealH);
+    ctx.restore();
+
+    // 7. Editable "Holiday Memories" lettering
+    const line1 = (state.texts.line1 ?? "Holiday").trim() || "Holiday";
+    const line2 = (state.texts.line2 ?? "Memories").trim() || "Memories";
+    ctx.save();
+    ctx.fillStyle = "#5c1216";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(255, 252, 244, 0.65)";
+    ctx.shadowOffsetY = 1;
+    ctx.font = `700 27px ${maliFont}`;
+    ctx.fillText(line1, W / 2, H * 0.922);
+    ctx.font = `600 23px ${maliFont}`;
+    ctx.fillText(line2, W / 2, H * 0.952);
+    ctx.restore();
   }
 
   return new Promise((resolve, reject) => {

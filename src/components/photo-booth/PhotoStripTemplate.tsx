@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PhotoBoothState, PhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getTravelNotebookCanvases } from "@/src/lib/travel-notebook-assets";
+import { getHolidayMemoriesCanvases } from "@/src/lib/holiday-memories-assets";
 import s from "./photobooth.module.css";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1457,6 +1458,167 @@ function BurgundyScrapbookTemplate({ state, editable = false, onPhotoClick }: Te
   );
 }
 
+/* ═══ 11 · Holiday Memories Vintage Photostrip ═══ */
+function HolidayMemoriesTemplate({
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  const pid = useId().replace(/:/g, "");
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const stampRef = useRef<HTMLCanvasElement>(null);
+  const envelopeRef = useRef<HTMLCanvasElement>(null);
+  const sealRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const paint = () => {
+      if (cancelled) return;
+      const assets = getHolidayMemoriesCanvases();
+      const pairs: [HTMLCanvasElement | null, HTMLCanvasElement][] = [
+        [bgRef.current, assets.bg],
+        [stampRef.current, assets.stamp],
+        [envelopeRef.current, assets.envelope],
+        [sealRef.current, assets.seal],
+      ];
+      for (const [target, source] of pairs) {
+        if (!target) continue;
+        target.width = source.width;
+        target.height = source.height;
+        const ctx = target.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, target.width, target.height);
+          ctx.drawImage(source, 0, 0);
+        }
+      }
+    };
+    const raf = requestAnimationFrame(paint);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const line1 = state.texts.line1 ?? "Holiday";
+  const line2 = state.texts.line2 ?? "Memories";
+
+  return (
+    <div className={`${s.tpl} ${s.holidayMemories}`}>
+      {/* Shared SVG Symbol for Translucent Engraved Vintage Moth */}
+      <svg width={0} height={0} style={{ position: "absolute", visibility: "hidden" }} aria-hidden="true">
+        <defs>
+          <symbol id={`hmMothSym-${pid}`} viewBox="0 0 160 118">
+            <g fill="rgba(252, 248, 240, 0.84)" stroke="rgba(162, 152, 134, 0.65)" strokeWidth={1.05} strokeLinejoin="round">
+              <path d="M77 48 C58 22, 24 12, 10 24 C4 32, 12 52, 26 62 C40 70, 62 66, 77 56 Z" />
+              <path d="M83 48 C102 22, 136 12, 150 24 C156 32, 148 52, 134 62 C120 70, 98 66, 83 56 Z" />
+              <path d="M77 58 C56 64, 34 74, 34 90 C34 102, 48 106, 60 98 C70 90, 75 76, 78 64 Z" />
+              <path d="M83 58 C104 64, 126 74, 126 90 C126 102, 112 106, 100 98 C90 90, 85 76, 82 64 Z" />
+            </g>
+            <g fill="none" stroke="rgba(148, 138, 120, 0.52)" strokeWidth={0.85} strokeLinecap="round">
+              <path d="M74 50 C56 36, 36 28, 14 27" />
+              <path d="M74 52 C54 44, 34 42, 15 41" />
+              <path d="M74 54 C56 54, 38 56, 23 55" />
+              <path d="M50 38 C46 46, 44 54, 48 61" />
+              <path d="M32 30 C28 38, 28 48, 32 58" strokeDasharray="2 2.5" />
+              <path d="M86 50 C104 36, 124 28, 146 27" />
+              <path d="M86 52 C106 44, 126 42, 145 41" />
+              <path d="M86 54 C104 54, 122 56, 137 55" />
+              <path d="M110 38 C114 46, 116 54, 112 61" />
+              <path d="M128 30 C132 38, 132 48, 128 58" strokeDasharray="2 2.5" />
+              <path d="M74 62 C58 72, 46 82, 42 94" />
+              <path d="M75 64 C64 78, 56 88, 55 98" />
+              <path d="M86 62 C102 72, 114 82, 118 94" />
+              <path d="M85 64 C96 78, 104 88, 105 98" />
+            </g>
+            <g fill="rgba(255, 253, 248, 0.72)" stroke="rgba(148, 138, 120, 0.48)" strokeWidth={0.8}>
+              <circle cx={42} cy={44} r={5.5} />
+              <circle cx={42} cy={44} r={2.2} fill="rgba(168, 158, 140, 0.45)" />
+              <circle cx={118} cy={44} r={5.5} />
+              <circle cx={118} cy={44} r={2.2} fill="rgba(168, 158, 140, 0.45)" />
+              <circle cx={52} cy={84} r={3.6} />
+              <circle cx={108} cy={84} r={3.6} />
+            </g>
+            <g fill="rgba(236, 229, 214, 0.92)" stroke="rgba(130, 120, 104, 0.72)" strokeWidth={0.95}>
+              <ellipse cx={80} cy={45} rx={3.4} ry={5.5} />
+              <ellipse cx={80} cy={60} rx={3.0} ry={11.5} />
+              <line x1={77.5} y1={56} x2={82.5} y2={56} />
+              <line x1={77.5} y1={61} x2={82.5} y2={61} />
+              <line x1={78} y1={66} x2={82} y2={66} />
+              <path d="M78.5 39 C75 28, 70 20, 62 15" fill="none" strokeLinecap="round" />
+              <path d="M81.5 39 C85 28, 90 20, 98 15" fill="none" strokeLinecap="round" />
+            </g>
+          </symbol>
+        </defs>
+      </svg>
+
+      {/* 1. Olive-Sage Striped Cotton Paper Background */}
+      <canvas ref={bgRef} className={s.hmBgCanvas} width={390} height={1150} aria-hidden="true" />
+
+      {/* 2. Tall Perforated Postage-Stamp Photostrip */}
+      <div className={s.hmStampWrap}>
+        <canvas ref={stampRef} className={s.hmStampCanvas} width={460} height={1540} aria-hidden="true" />
+
+        {/* 3. 4 Stacked Interactive Photo Frames */}
+        <div className={s.hmSlots}>
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className={s.hmSlot}>
+              <PhotoSlot
+                src={state.photos[idx] || ""}
+                index={idx}
+                editable={editable}
+                onPhotoClick={onPhotoClick}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. 4 Translucent Vintage Moth Stickers */}
+      <svg className={`${s.hmMoth} ${s.hmMothL1}`} viewBox="0 0 160 118" aria-hidden="true">
+        <use href={`#hmMothSym-${pid}`} />
+      </svg>
+      <svg className={`${s.hmMoth} ${s.hmMothL2}`} viewBox="0 0 160 118" aria-hidden="true">
+        <use href={`#hmMothSym-${pid}`} />
+      </svg>
+      <svg className={`${s.hmMoth} ${s.hmMothR1}`} viewBox="0 0 160 118" aria-hidden="true">
+        <use href={`#hmMothSym-${pid}`} />
+      </svg>
+      <svg className={`${s.hmMoth} ${s.hmMothR2}`} viewBox="0 0 160 118" aria-hidden="true">
+        <use href={`#hmMothSym-${pid}`} />
+      </svg>
+
+      {/* 5. Bottom Vintage Embossed Envelope Flap */}
+      <canvas ref={envelopeRef} className={s.hmEnvelopeCanvas} width={540} height={374} aria-hidden="true" />
+
+      {/* 6. 3D Deep-Crimson Wax Seal */}
+      <canvas ref={sealRef} className={s.hmSealCanvas} width={240} height={292} aria-hidden="true" />
+
+      {/* 7. Editable "Holiday Memories" Lettering */}
+      <div className={s.hmCaption}>
+        <div
+          className={`${s.hmCaptionLine1} ${editable ? s.hmEditable : ""}`}
+          contentEditable={editable}
+          suppressContentEditableWarning
+          spellCheck={false}
+          onBlur={(e) => onTextChange?.("line1", e.currentTarget.textContent || "")}
+        >
+          {line1}
+        </div>
+        <div
+          className={`${s.hmCaptionLine2} ${editable ? s.hmEditable : ""}`}
+          contentEditable={editable}
+          suppressContentEditableWarning
+          spellCheck={false}
+          onBlur={(e) => onTextChange?.("line2", e.currentTarget.textContent || "")}
+        >
+          {line2}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   let content: React.ReactNode = null;
   switch (props.template.id) {
@@ -1489,6 +1651,9 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       break;
     case "burgundy-scrapbook":
       content = <BurgundyScrapbookTemplate {...props} />;
+      break;
+    case "holiday-memories":
+      content = <HolidayMemoriesTemplate {...props} />;
       break;
     default:
       content = null;

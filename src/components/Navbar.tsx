@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { usePreferences } from "@/src/context/PreferencesContext";
+import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+
+const PHOTO_BOOTH_COUNT = PHOTO_BOOTH_TEMPLATES.length;
 
 interface NavbarProps {
   onLaunchTemplate?: (tier?: "all" | "free" | "premium") => void;
@@ -131,9 +134,6 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             }`}
           >
             <span>Templates</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17] leading-none">
-              8
-            </span>
           </Link>
 
           <Link
@@ -147,7 +147,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
           >
             <span>Photo Booth</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e] leading-none">
-              8
+              {PHOTO_BOOTH_COUNT}
             </span>
           </Link>
 
@@ -346,7 +346,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                           </span>
                         </div>
                         <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                          6 artisanal 3D flipbooks &amp; travel collages
+                          Artisanal 3D flipbooks &amp; travel collages
                         </p>
                       </div>
                       <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#4a0f17] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -393,7 +393,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                           </span>
                         </div>
                         <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                          6 artisanal 3D flipbooks &amp; travel collages
+                          Artisanal 3D flipbooks &amp; travel collages
                         </p>
                       </div>
                       <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#4a0f17] shrink-0 mt-0.5" />
@@ -414,11 +414,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         Photo Booth
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                        10 Strips
+                        {PHOTO_BOOTH_COUNT} Strips
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                      10 vintage photostrip templates
+                      {PHOTO_BOOTH_COUNT} vintage photostrip templates
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -430,7 +430,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     onClick={() => setIsCreateMenuOpen(false)}
                     className="flex items-center justify-between py-1 text-[11px] font-semibold text-[#6e5c50] hover:text-[#4a0f17] transition-colors"
                   >
-                    <span>Compare all 8 templates</span>
+                    <span>Browse all templates</span>
                     <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
@@ -481,7 +481,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#2b1f1a] leading-tight">Templates</p>
                   <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
-                    8 scrapbooks &amp; 3D flipbooks
+                    Scrapbooks &amp; 3D flipbooks
                   </p>
                 </div>
               </div>
@@ -505,7 +505,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#2b1f1a] leading-tight">Photo Booth</p>
                   <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
-                    8 free vintage photo strips
+                    {PHOTO_BOOTH_COUNT} free vintage photo strips
                   </p>
                 </div>
               </div>

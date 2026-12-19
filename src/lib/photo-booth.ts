@@ -8,7 +8,8 @@ export type PhotoBoothTemplateId =
   | "memories-strip"
   | "woven-polaroids"
   | "travel-notebook"
-  | "burgundy-scrapbook";
+  | "burgundy-scrapbook"
+  | "holiday-memories";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -243,6 +244,28 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
     ],
     textFields: [],
     cardBg: "#6e1f2d",
+  },
+  {
+    id: "holiday-memories",
+    vol: "11",
+    name: "Holiday Memories",
+    tagline:
+      "Olive-sage striped cotton paper with a perforated postage-stamp strip, translucent vintage moths, embossed envelope & 3D crimson wax seal.",
+    ratio: "1:3",
+    width: 390,
+    height: 1150,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1513297887119-d46091b24bfa", 600),
+      u("photo-1543589077-47d81606c1bf", 600),
+      u("photo-1512389142860-9c449e58a543", 600),
+      u("photo-1482517967863-00e15c9b44be", 600),
+    ],
+    textFields: [
+      { key: "line1", label: "Title Line 1", defaultValue: "Holiday" },
+      { key: "line2", label: "Title Line 2", defaultValue: "Memories" },
+    ],
+    cardBg: "#51603f",
   },
 ];
 
