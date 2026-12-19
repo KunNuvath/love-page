@@ -6,7 +6,8 @@ import { recordPayment } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_VIP_CODES = ["LOVEPAGEVIP", "VATH2026"];
+// Fallback codes are strictly disabled in production so only env-configured PREMIUM_UNLOCK_CODES work live.
+const DEV_ONLY_VIP_CODES = ["LOVEPAGEVIP", "VATH2026"];
 
 function isValidCode(code: string): boolean {
   const normalized = code.trim().toUpperCase();
@@ -17,7 +18,11 @@ function isValidCode(code: string): boolean {
     .map((c) => c.trim().toUpperCase())
     .filter(Boolean);
 
-  return configured.includes(normalized) || DEFAULT_VIP_CODES.includes(normalized);
+  if (configured.includes(normalized)) return true;
+  if (process.env.NODE_ENV !== "production" && DEV_ONLY_VIP_CODES.includes(normalized)) {
+    return true;
+  }
+  return false;
 }
 
 export async function POST(request: Request) {

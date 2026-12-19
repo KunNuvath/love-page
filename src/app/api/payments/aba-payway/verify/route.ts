@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getUserFromRequest } from "@/src/lib/server-auth";
+import { ensureTemplateUnlockedInMetadata } from "@/src/lib/premium-server";
 import {
   checkAbaTransaction,
   getAbaOrder,
@@ -45,16 +46,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Order does not belong to this account." }, { status: 403 });
   }
 
-  // If webhook already completed it, ensure unlocked and return success immediately
+  // If webhook already completed it, ensure entitlement is present without overwriting receipt metadata or timestamps
   if (order.status === "completed") {
-    const unlocked = await unlockAbaTemplateForUser({
-      userId: order.userId,
-      templateId: order.templateId,
-      tranId: order.tranId,
-      email: order.email || user.email,
-      amount: order.amount,
-      currency: order.currency,
-    });
+    const unlocked = await ensureTemplateUnlockedInMetadata(user, order.templateId);
     return NextResponse.json({
       success: true,
       approved: true,
@@ -99,6 +93,7 @@ export async function POST(request: Request) {
       callbackMeta: {
         apv: check.apv || undefined,
         transactionDate: check.transactionDate || undefined,
+        environment: config.environment,
       },
     });
 

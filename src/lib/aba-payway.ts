@@ -21,8 +21,13 @@ export interface AbaPendingOrder {
   amount: string;
   currency: "USD";
   status: "pending" | "completed";
+  environment?: "sandbox" | "production";
   createdAt: string;
   paidAt?: string;
+  apv?: string | null;
+  bankRef?: string | null;
+  paymentType?: string | null;
+  transactionDate?: string | null;
 }
 
 function cleanEnvValue(raw: string | undefined): string {
@@ -313,6 +318,7 @@ export async function unlockAbaTemplateForUser(params: {
     bankRef?: string;
     paymentType?: string;
     transactionDate?: string;
+    environment?: "sandbox" | "production";
   };
 }): Promise<string[]> {
   const admin = getAdminClient();
@@ -322,17 +328,32 @@ export async function unlockAbaTemplateForUser(params: {
     throw fetchErr || new Error("User not found");
   }
 
-  const existing = getUnlockedTemplates(userRes.user);
-  const unlocked = Array.from(new Set([...existing, params.templateId]));
+  const existingUnlocked = getUnlockedTemplates(userRes.user);
+  const unlocked = Array.from(new Set([...existingUnlocked, params.templateId]));
 
-  const { error: updateErr } = await admin.auth.admin.updateUserById(params.userId, {
-    app_metadata: {
-      ...userRes.user.app_metadata,
-      unlocked_templates: unlocked,
-    },
-  });
+  // Only write app_metadata when this template isn't already granted (idempotent)
+  if (!existingUnlocked.includes(params.templateId)) {
+    const { error: updateErr } = await admin.auth.admin.updateUserById(params.userId, {
+      app_metadata: {
+        ...userRes.user.app_metadata,
+        unlocked_templates: unlocked,
+      },
+    });
+    if (updateErr) throw updateErr;
+  }
 
-  if (updateErr) throw updateErr;
+  // Read existing stored order & payment row so re-verification never wipes receipt metadata or timestamps
+  const existingOrder = await getAbaOrder(params.tranId);
+  const { data: existingPayment } = await admin
+    .from("payments")
+    .select("metadata, amount, currency")
+    .eq("transaction_id", params.tranId)
+    .maybeSingle();
+
+  const prevMeta =
+    existingPayment?.metadata && typeof existingPayment.metadata === "object"
+      ? (existingPayment.metadata as Record<string, unknown>)
+      : {};
 
   const fallbackPrice = parseFloat(parseTemplatePriceUsd(params.templateId));
   const numericAmount =
@@ -340,37 +361,83 @@ export async function unlockAbaTemplateForUser(params: {
       ? params.amount
       : typeof params.amount === "string" && !Number.isNaN(parseFloat(params.amount))
         ? parseFloat(params.amount)
-        : fallbackPrice;
+        : typeof existingPayment?.amount === "number" && Number.isFinite(existingPayment.amount)
+          ? existingPayment.amount
+          : fallbackPrice;
+
+  const resolvedEnv =
+    params.callbackMeta?.environment ||
+    existingOrder?.environment ||
+    (prevMeta.environment === "sandbox" || prevMeta.environment === "production"
+      ? prevMeta.environment
+      : undefined);
+
+  const mergedApv =
+    params.callbackMeta?.apv ||
+    (typeof prevMeta.apv === "string" && prevMeta.apv ? prevMeta.apv : null) ||
+    existingOrder?.apv ||
+    null;
+  const mergedBankRef =
+    params.callbackMeta?.bankRef ||
+    (typeof prevMeta.bank_ref === "string" && prevMeta.bank_ref ? prevMeta.bank_ref : null) ||
+    existingOrder?.bankRef ||
+    null;
+  const mergedPaymentType =
+    params.callbackMeta?.paymentType ||
+    (typeof prevMeta.payment_type === "string" && prevMeta.payment_type
+      ? prevMeta.payment_type
+      : null) ||
+    existingOrder?.paymentType ||
+    null;
+  const mergedTransactionDate =
+    params.callbackMeta?.transactionDate ||
+    (typeof prevMeta.transaction_date === "string" && prevMeta.transaction_date
+      ? prevMeta.transaction_date
+      : null) ||
+    existingOrder?.transactionDate ||
+    null;
+
+  const nowIso = new Date().toISOString();
+  const createdAt = existingOrder?.createdAt || nowIso;
+  const paidAt = existingOrder?.paidAt || nowIso;
 
   await recordPayment({
     user_id: params.userId,
-    user_email: params.email || userRes.user.email || null,
+    user_email: params.email || existingOrder?.email || userRes.user.email || null,
     template_id: params.templateId,
     provider: "aba_payway",
     transaction_id: params.tranId,
     amount: numericAmount,
-    currency: params.currency || "USD",
+    currency: params.currency || existingPayment?.currency || existingOrder?.currency || "USD",
     status: "completed",
     metadata: {
+      ...prevMeta,
       gateway: "aba_payway",
-      apv: params.callbackMeta?.apv || null,
-      bank_ref: params.callbackMeta?.bankRef || null,
-      payment_type: params.callbackMeta?.paymentType || null,
-      transaction_date: params.callbackMeta?.transactionDate || null,
+      environment: resolvedEnv || null,
+      apv: mergedApv,
+      bank_ref: mergedBankRef,
+      payment_type: mergedPaymentType,
+      transaction_date: mergedTransactionDate,
+      paid_at: paidAt,
     },
   });
 
-  // Update stored order receipt to completed
+  // Update stored order receipt to completed while preserving original createdAt, paidAt, and audit metadata
   await saveAbaOrder({
     tranId: params.tranId,
     userId: params.userId,
-    email: params.email || userRes.user.email || null,
+    email: params.email || existingOrder?.email || userRes.user.email || null,
     templateId: params.templateId,
     amount: numericAmount.toFixed(2),
     currency: "USD",
     status: "completed",
-    createdAt: new Date().toISOString(),
-    paidAt: new Date().toISOString(),
+    environment: resolvedEnv,
+    createdAt,
+    paidAt,
+    apv: mergedApv,
+    bankRef: mergedBankRef,
+    paymentType: mergedPaymentType,
+    transactionDate: mergedTransactionDate,
   });
 
   return unlocked;

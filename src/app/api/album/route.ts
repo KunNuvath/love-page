@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { getAlbumCover, sanitizeAlbum, type StoredAlbum } from "@/src/lib/album";
 import { generateEditToken, generateShortSlug, hashToken } from "@/src/lib/album-server";
-import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { requirePremiumTemplateAccess } from "@/src/lib/premium-server";
 import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const owner = await resolveRequestOwner(request);
+  const access = await requirePremiumTemplateAccess(request, "family-album");
+  if (!access.ok) return access.response;
+  const { owner } = access;
 
   let raw: unknown;
   try {

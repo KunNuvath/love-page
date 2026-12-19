@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getUserFromRequest } from "@/src/lib/server-auth";
-import { getUnlockedTemplates, PREMIUM_TEMPLATES } from "@/src/lib/premium";
+import { PREMIUM_TEMPLATES } from "@/src/lib/premium";
+import { hasServerTemplateAccess } from "@/src/lib/premium-server";
 import {
   buildAbaPurchaseForm,
   generateAbaTranId,
@@ -43,10 +44,8 @@ export async function POST(request: Request) {
   }
 
   // Prevent accidental double-charging if this account already owns the template
-  if (
-    user.app_metadata?.premium_all === true ||
-    getUnlockedTemplates(user).includes(templateId)
-  ) {
+  // (checks both app_metadata and completed payment rows, auto-healing if metadata lagged)
+  if (await hasServerTemplateAccess(user, templateId)) {
     return NextResponse.json({
       alreadyUnlocked: true,
       templateId,
@@ -82,6 +81,7 @@ export async function POST(request: Request) {
     amount,
     currency: "USD",
     status: "pending",
+    environment: config.environment,
     createdAt: new Date().toISOString(),
   });
 

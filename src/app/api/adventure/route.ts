@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { SLOT_ORDER, sanitizeAdventure } from "@/src/lib/adventure";
-import { resolveRequestOwner } from "@/src/lib/server-auth";
+import { requirePremiumTemplateAccess } from "@/src/lib/premium-server";
 import { finalizeTemplateInUserFolder } from "@/src/lib/user-storage";
 import { extractPhotoUrls, insertTrackedLovePage } from "@/src/lib/db-tracking";
 
@@ -13,7 +13,9 @@ function generateSlug(length = 8): string {
 
 /** Save an "Our Little Adventure" scrapbook to love_pages and return its public /adventure/[id] URL. */
 export async function POST(request: Request) {
-  const owner = await resolveRequestOwner(request);
+  const access = await requirePremiumTemplateAccess(request, "adventure-scrapbook");
+  if (!access.ok) return access.response;
+  const { owner } = access;
 
   let raw: unknown;
   try {

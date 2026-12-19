@@ -12,17 +12,48 @@ import {
   Check,
   Cloud,
   Copy,
+  Crown,
   ExternalLink,
   FolderHeart,
   Image as ImageIcon,
+  Receipt,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import { useAuth } from "@/src/context/AuthContext";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { getAuthHeaders } from "@/src/lib/supabase";
+import { getAuthHeaders, supabase } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+
+interface UnlockedTemplateItem {
+  id: string;
+  name: string;
+  href: string;
+  price: string;
+}
+
+interface PaymentReceiptItem {
+  transactionId: string;
+  templateId: string;
+  templateName: string;
+  amount: number;
+  currency: string;
+  provider: string;
+  status: string;
+  apv: string | null;
+  bankRef: string | null;
+  paymentType: string | null;
+  environment: "sandbox" | "production" | null;
+  createdAt: string | null;
+}
+
+interface PaymentHistoryResponse {
+  premiumAll: boolean;
+  healed: boolean;
+  unlockedTemplates: UnlockedTemplateItem[];
+  payments: PaymentReceiptItem[];
+}
 
 interface CloudTemplateCard {
   id: string;
@@ -350,6 +381,7 @@ export default function DraftsView() {
   const [drafts, setDrafts] = useState<SavedDraftCard[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [copiedTxId, setCopiedTxId] = useState<string | null>(null);
 
   useEffect(() => {
     setDrafts(scanSavedDrafts());
@@ -380,6 +412,46 @@ export default function DraftsView() {
 
   const cloudTemplates = cloudData?.templates ?? [];
 
+  const { data: historyData } = useQuery<PaymentHistoryResponse>({
+    queryKey: ["payment-history", user?.id ?? "guest"],
+    enabled: Boolean(user?.id),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch("/api/payments/history", {
+        headers: authHeaders,
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        return { premiumAll: false, healed: false, unlockedTemplates: [], payments: [] };
+      }
+      const json = (await res.json()) as PaymentHistoryResponse;
+      if (json.healed) {
+        supabase.auth.refreshSession().catch(() => {});
+      }
+      return {
+        premiumAll: Boolean(json.premiumAll),
+        healed: Boolean(json.healed),
+        unlockedTemplates: Array.isArray(json.unlockedTemplates) ? json.unlockedTemplates : [],
+        payments: Array.isArray(json.payments) ? json.payments : [],
+      };
+    },
+  });
+
+  const unlockedTemplates = historyData?.unlockedTemplates ?? [];
+  const paymentReceipts = historyData?.payments ?? [];
+
+  const handleCopyTxId = async (txId: string) => {
+    try {
+      await navigator.clipboard.writeText(txId);
+      setCopiedTxId(txId);
+      toast.success("Receipt ID copied!");
+      setTimeout(() => setCopiedTxId((cur) => (cur === txId ? null : cur)), 2000);
+    } catch {
+      toast.error("Could not copy receipt ID.");
+    }
+  };
+
   const handleCopyShareLink = async (item: CloudTemplateCard) => {
     try {
       const fullUrl =
@@ -405,7 +477,11 @@ export default function DraftsView() {
     toast.success(`Removed draft for "${item.templateName}"`);
   };
 
-  const hasAnyContent = drafts.length > 0 || cloudTemplates.length > 0;
+  const hasAnyContent =
+    drafts.length > 0 ||
+    cloudTemplates.length > 0 ||
+    unlockedTemplates.length > 0 ||
+    paymentReceipts.length > 0;
 
   return (
     <div className="min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col">
@@ -439,6 +515,140 @@ export default function DraftsView() {
             <span>Browse All Templates</span>
           </Link>
         </div>
+
+        {/* Purchased Templates & Receipts (Strictly Per-User, Unlimited Lifetime Access) */}
+        {user && (unlockedTemplates.length > 0 || paymentReceipts.length > 0) && (
+          <section className="mb-10 rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.06)] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
+                  <Crown className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#2b1f1a] leading-tight">
+                    Unlocked Templates &amp; Receipts
+                  </h2>
+                  <p className="text-[11px] sm:text-xs text-[#6e5c50]">
+                    Every template you unlock belongs to your account forever with unlimited saves and edits.
+                  </p>
+                </div>
+              </div>
+              {historyData?.premiumAll && (
+                <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                  All-Access Account
+                </span>
+              )}
+            </div>
+
+            {unlockedTemplates.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {unlockedTemplates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#faf4ea] border border-[#e6d6c5] px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-[#2b1f1a] truncate">
+                        {tpl.name}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 mt-0.5">
+                        <Check className="h-3 w-3" />
+                        <span>Owned · Unlimited Access</span>
+                      </span>
+                    </div>
+                    <Link
+                      href={tpl.href}
+                      className="shrink-0 px-3 py-1.5 rounded-full bg-[#4a0f17] hover:bg-[#380b11] text-[#f9f3e7] text-[11px] font-bold transition-colors"
+                    >
+                      Open
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {paymentReceipts.length > 0 && (
+              <div className="pt-2 border-t border-[#efe4d6]">
+                <div className="flex items-center gap-1.5 mb-2.5 text-xs font-bold text-[#5a483e]">
+                  <Receipt className="h-3.5 w-3.5 text-[#cf493e]" />
+                  <span>Payment History</span>
+                </div>
+                <div className="divide-y divide-[#efe4d6] rounded-2xl border border-[#e6d6c5] overflow-hidden">
+                  {paymentReceipts.map((receipt) => {
+                    const dateLabel = receipt.createdAt
+                      ? new Date(receipt.createdAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "";
+                    const providerLabel =
+                      receipt.provider === "aba_payway"
+                        ? receipt.paymentType
+                          ? `ABA PayWay · ${receipt.paymentType}`
+                          : "ABA PayWay"
+                        : receipt.provider === "vip_code"
+                          ? "VIP Code"
+                          : receipt.provider;
+
+                    return (
+                      <div
+                        key={receipt.transactionId}
+                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-white text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-[#2b1f1a] truncate">
+                              {receipt.templateName}
+                            </span>
+                            {receipt.environment === "sandbox" && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
+                                Test
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                            {providerLabel}
+                            {dateLabel ? ` · ${dateLabel}` : ""}
+                            {receipt.apv ? ` · APV ${receipt.apv}` : ""}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-extrabold text-[#2b1f1a] tabular-nums">
+                            {receipt.amount > 0
+                              ? `$${receipt.amount.toFixed(2)} ${receipt.currency}`
+                              : "Free"}
+                          </span>
+                          {receipt.transactionId && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyTxId(receipt.transactionId)}
+                              title={`Copy receipt ID: ${receipt.transactionId}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#e5d7c4] text-[10px] font-semibold text-[#5a483e] hover:text-[#4a0f17] hover:bg-[#faf4ea] transition-colors cursor-pointer"
+                            >
+                              {copiedTxId === receipt.transactionId ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>ID</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Cloud-Saved Account Templates (Strictly Isolated Per Signed-In User) */}
         {user && (isCloudLoading || cloudTemplates.length > 0) && (

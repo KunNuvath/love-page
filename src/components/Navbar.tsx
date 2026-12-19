@@ -453,7 +453,15 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
 
       {/* ── Clean, Zero-Clutter Mobile Navigation Drawer ──────── */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-[#e4d5c0] bg-[#faf4ea]/98 backdrop-blur-xl px-4 py-4 shadow-xl animate-fade-down pb-safe">
+        <>
+        <button
+          type="button"
+          aria-label="Close menu"
+          tabIndex={-1}
+          onClick={() => setIsMobileMenuOpen(false)}
+          className="md:hidden absolute inset-x-0 top-full h-[100dvh] z-[-1] bg-[#2b1f1a]/25 backdrop-blur-[1px] cursor-default"
+        />
+        <div className="md:hidden absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-3xl border-t border-[#e4d5c0] bg-[#faf4ea] px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_24px_48px_-12px_rgba(43,31,26,0.35)] animate-fade-down">
           {/* 3 Clear Primary Destinations (Thumb-friendly, zero scrolling) */}
           <div className="space-y-2 mb-3.5">
             <Link
@@ -557,8 +565,8 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
           {/* Account Action */}
           <div className="pt-3 border-t border-[#e6d7c3]">
             {user ? (
-              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/85 border border-[#e6d7c3]">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex flex-col gap-3 p-3.5 rounded-2xl bg-white/90 border border-[#e6d7c3]">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="h-8 w-8 rounded-full bg-[#4a0f17] text-[#f2e7d0] flex items-center justify-center text-xs font-bold shrink-0">
                     {displayLabel[0]?.toUpperCase() || "U"}
                   </div>
@@ -566,7 +574,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     <p className="text-xs font-bold text-[#2b1f1a] truncate">
                       {displayLabel}
                     </p>
-                    <p className="text-[10px] text-[#7d6a5d] font-mono truncate">
+                    <p className="text-[11px] text-[#7d6a5d] truncate">
                       {user.email}
                     </p>
                   </div>
@@ -577,7 +585,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     setIsMobileMenuOpen(false);
                     await signOut();
                   }}
-                  className="px-3 py-1.5 rounded-full text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer shrink-0"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 active:bg-red-100 transition-colors cursor-pointer"
                 >
                   Sign Out
                 </button>
@@ -597,6 +605,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             )}
           </div>
         </div>
+        </>
       )}
     </header>
   );

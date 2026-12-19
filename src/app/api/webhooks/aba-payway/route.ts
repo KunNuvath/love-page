@@ -147,6 +147,7 @@ export async function POST(request: Request) {
         bankRef: payload.bank_ref,
         paymentType: payload.payment_type,
         transactionDate: check.transactionDate || payload.transaction_date,
+        environment: config.environment,
       },
     });
 
