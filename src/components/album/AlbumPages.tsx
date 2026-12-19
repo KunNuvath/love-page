@@ -118,9 +118,6 @@ export function AlbumSlot({
         />
       )}
 
-      {/* Lazy-loaded hidden img so browser preloads & caches the slot image accessibly */}
-      {url && <img src={url} alt={alt} loading="lazy" className="sr-only" />}
-
       {canEdit ? (
         <button
           type="button"
@@ -130,10 +127,12 @@ export function AlbumSlot({
           className={`${styles.slotBtn} group/slot cursor-pointer overflow-hidden`}
         >
           {url && (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={url}
               alt={alt}
-              loading="lazy"
+              loading="eager"
+              decoding="sync"
               draggable={false}
               className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             />
@@ -162,10 +161,12 @@ export function AlbumSlot({
           className={`${styles.slotBtn} overflow-hidden`}
         >
           {url && (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={url}
               alt={alt}
-              loading="lazy"
+              loading="eager"
+              decoding="sync"
               draggable={false}
               className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             />

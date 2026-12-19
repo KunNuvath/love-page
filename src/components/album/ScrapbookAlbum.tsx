@@ -16,7 +16,7 @@ import {
   KeyRound,
   ExternalLink,
 } from "lucide-react";
-import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
@@ -94,19 +94,30 @@ export default function ScrapbookAlbum({
     setTimeout(() => setToast(null), 3400);
   }, []);
 
-  // Load saved local draft & check premium access
+  const draftLoadedRef = useRef(false);
+
+  // Load saved local draft ONCE on mount (never overwrite newly uploaded photos on auth refresh)
   useEffect(() => {
     if (readOnly) return;
 
-    if (!initialData) {
+    if (!initialData && !draftLoadedRef.current) {
+      draftLoadedRef.current = true;
       try {
         const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const cleanPhotos: Record<string, string> = {};
+          if (parsed?.photos && typeof parsed.photos === "object") {
+            for (const [k, v] of Object.entries(parsed.photos as Record<string, unknown>)) {
+              if (typeof v === "string" && v && !v.startsWith("blob:")) {
+                cleanPhotos[k] = v;
+              }
+            }
+          }
           setData((prev) => ({
             ...prev,
             ...sanitizeAlbum(parsed),
-            photos: { ...prev.photos, ...(parsed?.photos || {}) },
+            photos: { ...prev.photos, ...cleanPhotos },
           }));
         }
       } catch {}
@@ -221,16 +232,22 @@ export default function ScrapbookAlbum({
   const handlePickPhoto = useCallback(
     async (slotId: string, file: File) => {
       if (!canEdit) return;
-      if (!file.type.startsWith("image/")) {
-        showToast("Please choose an image file (JPG, PNG, WebP).");
+      if (!isImageFile(file)) {
+        showToast("Please choose an image file (JPG, PNG, WebP, HEIC).");
         return;
       }
 
-      const localUrl = URL.createObjectURL(file);
-      setData((prev) => ({
-        ...prev,
-        photos: { ...prev.photos, [slotId]: localUrl },
-      }));
+      const localUrl = !isHeicFile(file) ? URL.createObjectURL(file) : null;
+      let previousUrl = "";
+      if (localUrl) {
+        setData((prev) => {
+          previousUrl = prev.photos[slotId] || "";
+          return {
+            ...prev,
+            photos: { ...prev.photos, [slotId]: localUrl },
+          };
+        });
+      }
 
       setUploadingSlot(slotId);
       try {
@@ -250,14 +267,24 @@ export default function ScrapbookAlbum({
           };
           if (!initialSlug) {
             try {
-              localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next));
+              const safePhotos = Object.fromEntries(
+                Object.entries(next.photos).filter(([, v]) => !v.startsWith("blob:"))
+              );
+              localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ ...next, photos: safePhotos }));
             } catch {}
           }
           return next;
         });
       } catch {
+        if (localUrl) {
+          setData((prev) => ({
+            ...prev,
+            photos: { ...prev.photos, [slotId]: previousUrl },
+          }));
+        }
         showToast("Could not upload photo right now. Please try another image.");
       } finally {
+        if (localUrl) setTimeout(() => URL.revokeObjectURL(localUrl), 15000);
         setUploadingSlot(null);
       }
     },

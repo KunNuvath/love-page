@@ -23,7 +23,7 @@ import {
   Scissors,
   Loader2,
 } from "lucide-react";
-import { createLovePage, uploadImage } from "@/src/lib/supabase";
+import { createLovePage, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import ShareModal from "@/src/components/ShareModal";
 import SongSearchPicker from "@/src/components/SongSearchPicker";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
@@ -123,43 +123,6 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 // ─────────────────────────────────────────────────────────────
-// CLIENT-SIDE CANVAS IMAGE DOWNSCALING
-// ─────────────────────────────────────────────────────────────
-function compressImage(file: File, callback: (base64: string) => void) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      let width = img.width;
-      let height = img.height;
-      const MAX_DIM = 900;
-      if (width > height) {
-        if (width > MAX_DIM) {
-          height = Math.round((height * MAX_DIM) / width);
-          width = MAX_DIM;
-        }
-      } else {
-        if (height > MAX_DIM) {
-          width = Math.round((width * MAX_DIM) / height);
-          height = MAX_DIM;
-        }
-      }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-        callback(dataUrl);
-      }
-    };
-    img.src = e.target?.result as string;
-  };
-  reader.readAsDataURL(file);
-}
-
-// ─────────────────────────────────────────────────────────────
 // INTERACTIVE PHOTO FRAME COMPONENT
 // ─────────────────────────────────────────────────────────────
 export interface PhotoFrameProps {
@@ -186,40 +149,53 @@ export function PhotoFrame({
   compact = false,
 }: PhotoFrameProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTokenRef = useRef(0);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      onToast("Please select a valid image file!");
+    if (!isImageFile(file)) {
+      onToast("Please select a valid image file (JPG, PNG, WebP, HEIC)!");
       return;
     }
 
-    // 1. Instant compressed preview
-    compressImage(file, (compressed) => {
-      onPhotoChange(id, compressed);
-      try {
-        localStorage.setItem(`little_book_photo_${id}`, compressed);
-      } catch {
-        // Ignore quota warning since background upload will replace with short URL
-      }
-    });
+    const token = uploadTokenRef.current + 1;
+    uploadTokenRef.current = token;
+    const previousSrc = photoSrc;
 
-    // 2. Immediate background upload to Supabase for permanent URL
+    // 1. Instant local preview (never races with uploadImage completion!)
+    const canPreviewBlob = !isHeicFile(file);
+    const localPreview = canPreviewBlob ? URL.createObjectURL(file) : null;
+    if (localPreview) {
+      onPhotoChange(id, localPreview);
+    }
+
+    // 2. Immediate background optimize, upload & preload-verify for permanent URL
     setIsUploading(true);
     try {
       const publicUrl = await uploadImage(file, { templateType: "little-book" });
-      if (publicUrl) {
+      if (publicUrl && uploadTokenRef.current === token) {
         onPhotoChange(id, publicUrl);
-        try {
-          localStorage.setItem(`little_book_photo_${id}`, publicUrl);
-        } catch {}
+        if (!publicUrl.startsWith("blob:")) {
+          try {
+            localStorage.setItem(`little_book_photo_${id}`, publicUrl);
+          } catch {}
+        }
       }
     } catch (err) {
       console.warn(`Background upload failed for frame ${id}:`, err);
+      if (uploadTokenRef.current === token && localPreview) {
+        onPhotoChange(id, previousSrc);
+        onToast("Could not upload that photo. Please try another one.");
+      }
     } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (localPreview) {
+        setTimeout(() => URL.revokeObjectURL(localPreview), 15000);
+      }
+      if (uploadTokenRef.current === token) {
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -661,24 +637,27 @@ export default function LittleBook() {
 
     let addedCount = 0;
     files.slice(0, emptyIds.length).forEach((file, index) => {
+      if (!isImageFile(file)) return;
       const targetId = emptyIds[index];
-      compressImage(file, (compressed) => {
-        handlePhotoChange(targetId, compressed);
-        try {
-          localStorage.setItem(`little_book_photo_${targetId}`, compressed);
-        } catch {}
-      });
-      // Also upload to Supabase in the background
+      const localPreview = !isHeicFile(file) ? URL.createObjectURL(file) : null;
+      if (localPreview) {
+        handlePhotoChange(targetId, localPreview);
+      }
       uploadImage(file, { templateType: "little-book" })
         .then((url) => {
           if (url) {
             handlePhotoChange(targetId, url);
-            try {
-              localStorage.setItem(`little_book_photo_${targetId}`, url);
-            } catch {}
+            if (!url.startsWith("blob:")) {
+              try {
+                localStorage.setItem(`little_book_photo_${targetId}`, url);
+              } catch {}
+            }
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (localPreview) setTimeout(() => URL.revokeObjectURL(localPreview), 15000);
+        });
       addedCount++;
     });
 

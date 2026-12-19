@@ -161,7 +161,18 @@ export function detectAllowedMediaSignature(buffer: Buffer): VerifiedFileType | 
     if (brand === "avif" || brand === "avis") {
       return { mimeType: "image/avif", ext: "avif", kind: "image" };
     }
-    if (brand === "heic" || brand === "heix" || brand === "mif1") {
+    if (
+      brand === "heic" ||
+      brand === "heix" ||
+      brand === "hevc" ||
+      brand === "hevx" ||
+      brand === "heim" ||
+      brand === "heis" ||
+      brand === "hevm" ||
+      brand === "hevs" ||
+      brand === "mif1" ||
+      brand === "msf1"
+    ) {
       return { mimeType: "image/heic", ext: "heic", kind: "image" };
     }
     if (brand.startsWith("m4a") || brand === "mp42" || brand === "isom" || brand === "qt  ") {

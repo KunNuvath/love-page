@@ -171,45 +171,134 @@ export async function updateLovePage(
 // Storage helpers — routed via /api/upload using Admin Client to bypass RLS
 // ──────────────────────────────────────────────────────────────────────────────
 
+const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|jfif)$/i;
+
+/**
+ * Reliable image file check across desktop, iOS Safari, Android Chrome, and in-app browsers.
+ * Many mobile pickers leave `file.type` empty ("") for valid camera photos (.heic, .jpg, .jfif).
+ * Explicitly blocks SVG files for security.
+ */
+export function isImageFile(file: File | null | undefined): file is File {
+  if (!file) return false;
+  if (file.type === "image/svg+xml" || /\.svgz?$/i.test(file.name || "")) {
+    return false;
+  }
+  if (file.type && file.type.startsWith("image/")) {
+    return true;
+  }
+  return ALLOWED_IMAGE_EXT_RE.test(file.name || "");
+}
+
+/** True for HEIC/HEIF photos that non-Safari browsers cannot natively preview via blob: URLs. */
+export function isHeicFile(file: File): boolean {
+  return (
+    file.type === "image/heic" ||
+    file.type === "image/heif" ||
+    /\.(heic|heif)$/i.test(file.name || "")
+  );
+}
+
+/**
+ * Preload an image URL in the browser so we only swap out the user's instant preview
+ * once the permanent URL is confirmed ready to paint (zero blank flash, zero broken icon).
+ */
+export function preloadImageUrl(url: string, timeoutMs = 8000): Promise<boolean> {
+  if (typeof window === "undefined" || !url) return Promise.resolve(false);
+  if (url.startsWith("data:image/")) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const img = new Image();
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    img.onload = () => finish(img.naturalWidth > 0);
+    img.onerror = () => finish(false);
+    img.src = url;
+  });
+}
+
+/** Read a File or Blob as a base64 data URL. */
+function fileToDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === "string" && reader.result.startsWith("data:")) {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Could not read image data."));
+      }
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read image file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Filter out transient `blob:` URLs before persisting drafts to localStorage. */
+export function isPersistablePhotoUrl(url: string | null | undefined): boolean {
+  if (!url || typeof url !== "string") return false;
+  return !url.startsWith("blob:");
+}
+
 /**
  * Optimize photos off the main thread via browser-image-compression:
  * 1. Strips private EXIF metadata (GPS location, camera serial, timestamps) so shared links never leak location data
  * 2. Fixes mobile EXIF orientation automatically
- * 3. Shrinks large phone photos to crisp WebP/JPEG (~250-450 KB) for smooth 60fps flipbook rendering
+ * 3. Shrinks large phone photos to crisp JPEG/WebP (~250-450 KB) for smooth 60fps rendering on EVERY browser
  */
-async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Promise<File> {
-  if (
-    typeof window === "undefined" ||
-    !file.type.startsWith("image/") ||
-    file.type === "image/gif"
-  ) {
+async function compressImageFile(file: File, maxDim = 1600, quality = 0.84): Promise<File> {
+  if (typeof window === "undefined" || file.type === "image/gif") {
     return file;
   }
 
-  if (file.type === "image/svg+xml") {
+  if (file.type === "image/svg+xml" || /\.svgz?$/i.test(file.name || "")) {
     throw new Error("SVG files are not allowed for security reasons. Please upload a JPG, PNG, or WebP photo.");
   }
 
+  if (!isImageFile(file)) {
+    return file;
+  }
+
+  // Ensure file has a proper MIME type if mobile picker sent ""
+  const normalizedFile =
+    file.type && file.type.startsWith("image/")
+      ? file
+      : new File([file], file.name || "photo.jpg", {
+          type: isHeicFile(file)
+            ? "image/heic"
+            : /\.png$/i.test(file.name)
+              ? "image/png"
+              : /\.webp$/i.test(file.name)
+                ? "image/webp"
+                : "image/jpeg",
+        });
+
   try {
     const { default: imageCompression } = await import("browser-image-compression");
-    // Guard against stalled WebWorkers on mobile Safari / in-app WebViews by falling back to fast canvas after 6s
+    // Use JPEG output for universal Safari/Chrome/Android/iOS/canvas compatibility (no WebP encoding glitches)
     const compressed = await Promise.race<File | null>([
-      imageCompression(file, {
+      imageCompression(normalizedFile, {
         maxSizeMB: 0.45,
         maxWidthOrHeight: maxDim,
         useWebWorker: true,
         preserveExif: false, // Always strip GPS coordinates & private camera metadata
         initialQuality: quality,
-        fileType: "image/webp",
+        fileType: "image/jpeg",
       }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
     ]);
 
     if (compressed && compressed.size > 0) {
-      const ext = compressed.type === "image/webp" ? "webp" : "jpg";
-      return new File([compressed], file.name.replace(/\.[^/.]+$/, `.${ext}`), {
-        type: compressed.type || "image/webp",
-      });
+      const outType = compressed.type && compressed.type.startsWith("image/")
+        ? compressed.type
+        : "image/jpeg";
+      const ext = outType === "image/webp" ? "webp" : outType === "image/png" ? "png" : "jpg";
+      const safeBase = (normalizedFile.name || "photo").replace(/\.[^/.]+$/, "") || "photo";
+      return new File([compressed], `${safeBase}.${ext}`, { type: outType });
     }
   } catch (err) {
     console.warn("browser-image-compression fallback to canvas:", err);
@@ -218,10 +307,19 @@ async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Pro
   // Lightweight canvas fallback (also strips EXIF metadata)
   return new Promise((resolve) => {
     const img = new Image();
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(normalizedFile);
+    const timeout = setTimeout(() => {
+      URL.revokeObjectURL(url);
+      resolve(normalizedFile);
+    }, 6000);
     img.onload = () => {
+      clearTimeout(timeout);
       URL.revokeObjectURL(url);
       let { width, height } = img;
+      if (!width || !height) {
+        resolve(normalizedFile);
+        return;
+      }
       if (width > maxDim || height > maxDim) {
         if (width > height) {
           height = Math.round((height * maxDim) / width);
@@ -237,7 +335,7 @@ async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Pro
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        resolve(file);
+        resolve(normalizedFile);
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
@@ -245,13 +343,14 @@ async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Pro
       canvas.toBlob(
         (blob) => {
           if (blob && blob.size > 0) {
+            const safeBase = (normalizedFile.name || "photo").replace(/\.[^/.]+$/, "") || "photo";
             resolve(
-              new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), {
+              new File([blob], `${safeBase}.jpg`, {
                 type: "image/jpeg",
               })
             );
           } else {
-            resolve(file);
+            resolve(normalizedFile);
           }
         },
         "image/jpeg",
@@ -259,14 +358,15 @@ async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Pro
       );
     };
     img.onerror = () => {
+      clearTimeout(timeout);
       URL.revokeObjectURL(url);
-      resolve(file);
+      resolve(normalizedFile);
     };
     img.src = url;
   });
 }
 
-/** Upload an image File and return its permanent public URL */
+/** Upload an image File and return its permanent public URL (guaranteed renderable in the browser). */
 export async function uploadImage(
   file: File,
   meta?: { templateType?: string; slotName?: string }
@@ -298,7 +398,20 @@ export async function uploadImage(
 
       if (res.ok) {
         const data = await res.json();
-        if (data.url) return data.url;
+        if (typeof data.url === "string" && data.url) {
+          // Data URL fallback returned by server is immediately renderable
+          if (data.url.startsWith("data:image/")) {
+            return data.url;
+          }
+          // Verify the permanent public URL actually loads in the user's browser before swapping!
+          const loaded = await preloadImageUrl(data.url, 8000);
+          if (loaded) {
+            return data.url;
+          }
+          // If the public URL couldn't load (e.g. corporate firewall / transient DNS), keep compressed data URL so the user ALWAYS sees their photo
+          console.warn("Uploaded URL failed browser preload, falling back to compressed data URL");
+          break;
+        }
       }
 
       if (attempt === 0 && (res.status >= 500 || res.status === 429)) {
@@ -315,12 +428,8 @@ export async function uploadImage(
     }
   }
 
-  // Last-resort: compressed base64 data URL (much smaller than raw camera file so localStorage doesn't overflow)
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.readAsDataURL(optimizedFile);
-  });
+  // Last-resort: compressed base64 data URL (smaller than raw camera file so localStorage doesn't overflow)
+  return fileToDataUrl(optimizedFile);
 }
 
 /** Upload an audio File (MP3, M4A, WAV) and return its public URL */

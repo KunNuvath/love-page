@@ -167,14 +167,26 @@ function PhotoSlot({
   const uploadingSlots = useContext(UploadingSlotsContext);
   const isUploading = Boolean(uploadingSlots?.[index]);
 
-  const img = (
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  // Always restore full visibility & reset retry flag whenever the slot receives a new photo URL
+  useEffect(() => {
+    const el = imgRef.current;
+    if (!el) return;
+    delete el.dataset.retried;
+    el.style.opacity = "1";
+  }, [src]);
+
+  const img = src ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={imgRef}
       src={src}
       alt={`Photo ${index + 1}`}
-      loading="lazy"
-      decoding="async"
+      loading="eager"
+      decoding="sync"
       draggable={false}
+      style={{ opacity: 1 }}
       onError={(e) => {
         const el = e.currentTarget;
         if (!el.dataset.retried && src.startsWith("http")) {
@@ -191,7 +203,7 @@ function PhotoSlot({
         el.style.opacity = "1";
       }}
     />
-  );
+  ) : null;
 
   const loadingOverlay = isUploading ? (
     <span className={s.slotLoading} aria-label="Uploading photo">

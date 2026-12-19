@@ -17,7 +17,7 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
@@ -89,16 +89,21 @@ export default function LoveFlipbook({
     setTimeout(() => setToast(null), 3400);
   }, []);
 
-  // Load saved local draft & check premium access
+  const draftLoadedRef = useRef(false);
+
+  // Load saved local draft ONCE on mount (never overwrite newly inserted photos on auth refresh)
   useEffect(() => {
     if (readOnly) return;
 
-    if (!initialData) {
+    if (!initialData && !draftLoadedRef.current) {
+      draftLoadedRef.current = true;
       try {
         const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          setData(sanitizeFlipbook(parsed));
+          const sanitized = sanitizeFlipbook(parsed);
+          sanitized.photos = sanitized.photos.map((p) => (p && p.startsWith("blob:") ? null : p));
+          setData(sanitized);
         }
       } catch {}
     }
@@ -262,17 +267,21 @@ export default function LoveFlipbook({
     const slotIdx = activeSlotRef.current;
     if (!file || slotIdx === null) return;
 
-    if (!file.type.startsWith("image/")) {
-      showToast("Please choose an image file (JPG, PNG, WebP).");
+    if (!isImageFile(file)) {
+      showToast("Please choose an image file (JPG, PNG, WebP, HEIC).");
       return;
     }
 
-    const localUrl = URL.createObjectURL(file);
-    setData((prev) => {
-      const nextPhotos = [...prev.photos];
-      nextPhotos[slotIdx] = localUrl;
-      return { ...prev, photos: nextPhotos };
-    });
+    const localUrl = !isHeicFile(file) ? URL.createObjectURL(file) : null;
+    let previousUrl: string | null = null;
+    if (localUrl) {
+      setData((prev) => {
+        previousUrl = prev.photos[slotIdx] ?? null;
+        const nextPhotos = [...prev.photos];
+        nextPhotos[slotIdx] = localUrl;
+        return { ...prev, photos: nextPhotos };
+      });
+    }
 
     setUploadingIndex(slotIdx);
     try {
@@ -286,23 +295,30 @@ export default function LoveFlipbook({
         const next: FlipbookData = { ...prev, photos: nextPhotos };
         if (!initialSlug) {
           try {
-            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next));
+            const safePhotos = next.photos.map((p) => (p && p.startsWith("blob:") ? null : p));
+            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ ...next, photos: safePhotos }));
           } catch {}
         }
         return next;
       });
       showToast(`Photo ${slotIdx + 1} uploaded!`);
     } catch {
+      if (localUrl) {
+        setData((prev) => {
+          const nextPhotos = [...prev.photos];
+          nextPhotos[slotIdx] = previousUrl;
+          return { ...prev, photos: nextPhotos };
+        });
+      }
       showToast("Could not upload photo right now. Please try again.");
     } finally {
+      if (localUrl) setTimeout(() => URL.revokeObjectURL(localUrl), 15000);
       setUploadingIndex(null);
     }
   };
 
   const handleBatchFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).filter((f) =>
-      f.type.startsWith("image/")
-    );
+    const files = Array.from(e.target.files || []).filter((f) => isImageFile(f));
     e.target.value = "";
     if (!files.length) return;
 
@@ -321,6 +337,14 @@ export default function LoveFlipbook({
     for (let idx = 0; idx < targetSlots.length; idx++) {
       const slotIdx = targetSlots[idx];
       const file = files[idx];
+      const localUrl = !isHeicFile(file) ? URL.createObjectURL(file) : null;
+      if (localUrl) {
+        setData((prev) => {
+          const nextPhotos = [...prev.photos];
+          nextPhotos[slotIdx] = localUrl;
+          return { ...prev, photos: nextPhotos };
+        });
+      }
       setUploadingIndex(slotIdx);
       try {
         const publicUrl = await uploadImage(file, {
@@ -333,12 +357,16 @@ export default function LoveFlipbook({
           const next: FlipbookData = { ...prev, photos: nextPhotos };
           if (!initialSlug) {
             try {
-              localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next));
+              const safePhotos = next.photos.map((p) => (p && p.startsWith("blob:") ? null : p));
+              localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ ...next, photos: safePhotos }));
             } catch {}
           }
           return next;
         });
-      } catch {}
+      } catch {
+      } finally {
+        if (localUrl) setTimeout(() => URL.revokeObjectURL(localUrl), 15000);
+      }
     }
 
     setUploadingIndex(null);

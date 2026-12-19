@@ -16,7 +16,7 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import { supabase, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
@@ -180,15 +180,23 @@ export default function AdventureScrapbook({
 
   const handlePhotoSelect = async (shape: SlotShape, file: File) => {
     if (!canEdit) return;
+    if (!isImageFile(file)) {
+      showToast("Please choose an image file (JPG, PNG, WebP, HEIC).");
+      return;
+    }
 
+    const previousUrl = data.photos[shape] || null;
     // 1. Instant local object URL so the "glue down" animation plays right away
-    const localUrl = URL.createObjectURL(file);
-    setData((prev) => ({
-      ...prev,
-      photos: { ...prev.photos, [shape]: localUrl },
-    }));
+    //    (skip raw HEIC blob previews on non-Safari browsers; wait for converted JPEG)
+    const localUrl = !isHeicFile(file) ? URL.createObjectURL(file) : null;
+    if (localUrl) {
+      setData((prev) => ({
+        ...prev,
+        photos: { ...prev.photos, [shape]: localUrl },
+      }));
+    }
 
-    // 2. Compress (~1600px max) & upload to storage
+    // 2. Compress (JPEG), upload, and preload-verify Supabase Storage URL
     setUploadingSlot(shape);
     try {
       const publicUrl = await uploadImage(file, {
@@ -201,14 +209,23 @@ export default function AdventureScrapbook({
           photos: { ...prev.photos, [shape]: publicUrl },
         };
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          if (!publicUrl.startsWith("blob:")) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          }
         } catch {}
         return next;
       });
       showToast("Photo glued into your scrapbook!");
     } catch {
-      showToast("Kept local photo preview.");
+      if (localUrl) {
+        setData((prev) => ({
+          ...prev,
+          photos: { ...prev.photos, [shape]: previousUrl },
+        }));
+      }
+      showToast("Could not upload that photo. Please try another one.");
     } finally {
+      if (localUrl) setTimeout(() => URL.revokeObjectURL(localUrl), 15000);
       setUploadingSlot(null);
     }
   };

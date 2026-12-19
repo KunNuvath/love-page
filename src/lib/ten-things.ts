@@ -112,6 +112,9 @@ export function sanitizeTenThings(raw: unknown): TenThingsData {
     ) {
       return trimmed.slice(0, 2000);
     }
+    if (/^data:image\/(jpeg|jpg|png|webp|gif|avif);base64,/i.test(trimmed) && trimmed.length < 3_000_000) {
+      return trimmed;
+    }
     return "";
   });
 

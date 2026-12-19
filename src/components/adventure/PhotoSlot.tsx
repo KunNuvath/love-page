@@ -70,8 +70,8 @@ export default function PhotoSlot({
           key={`${photoUrl}-${animKey}`}
           src={photoUrl}
           alt={caption}
-          loading="lazy"
-          decoding="async"
+          loading="eager"
+          decoding="sync"
           className={`${styles.photo} ${styles.glue}`}
         />
       ) : (

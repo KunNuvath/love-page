@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createLovePage, uploadImage } from "@/src/lib/supabase";
+import { createLovePage, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import {
   Heart,
   Play,
@@ -289,22 +289,28 @@ function PolaroidCard({
   const [isEditingCaption, setIsEditingCaption] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const loadedFromStorageRef = useRef(false);
+  const uploadTokenRef = useRef(0);
 
-  // Load saved photos from localStorage if available
+  // Load saved photos from localStorage ONCE on mount (never clobber newly inserted photos!)
   useEffect(() => {
+    if (loadedFromStorageRef.current) return;
+    loadedFromStorageRef.current = true;
     const saved = localStorage.getItem(`polaroid_photo_${id}`);
-    if (saved) {
+    if (saved && !saved.startsWith("blob:")) {
       setSrc(saved);
       onChange?.(id, { src: saved });
     } else if (initialSrc) {
       setSrc(initialSrc);
     }
-  }, [id, initialSrc]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   useEffect(() => {
-    if (initialSrc && initialSrc !== src) {
+    if (initialSrc && initialSrc !== src && uploadTokenRef.current === 0) {
       setSrc(initialSrc);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSrc]);
 
   useEffect(() => {
@@ -314,29 +320,51 @@ function PolaroidCard({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!isImageFile(file)) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
-    // 1. Immediate local preview for zero-delay visual feedback
-    const localPreview = URL.createObjectURL(file);
-    setSrc(localPreview);
-    onChange?.(id, { src: localPreview });
+    const token = uploadTokenRef.current + 1;
+    uploadTokenRef.current = token;
+    const previousSrc = src;
+
+    // 1. Immediate local preview for zero-delay visual feedback (skip raw HEIC blob on non-Safari)
+    const canPreviewBlob = !isHeicFile(file);
+    const localPreview = canPreviewBlob ? URL.createObjectURL(file) : null;
+    if (localPreview) {
+      setSrc(localPreview);
+      onChange?.(id, { src: localPreview });
+    }
     onFileSelected?.(id, file);
 
-    // 2. Upload immediately to Supabase Storage in the background
+    // 2. Optimize (JPEG), upload, and preload-verify Supabase Storage URL
     setIsUploading(true);
     try {
       const publicUrl = await uploadImage(file, { templateType: "polaroid-scrapbook" });
-      if (publicUrl) {
+      if (publicUrl && uploadTokenRef.current === token) {
         setSrc(publicUrl);
         onChange?.(id, { src: publicUrl });
-        try {
-          localStorage.setItem(`polaroid_photo_${id}`, publicUrl);
-        } catch {}
+        if (!publicUrl.startsWith("blob:")) {
+          try {
+            localStorage.setItem(`polaroid_photo_${id}`, publicUrl);
+          } catch {}
+        }
       }
     } catch (err) {
       console.warn(`Upload error for polaroid ${id}:`, err);
+      if (uploadTokenRef.current === token && localPreview) {
+        setSrc(previousSrc);
+        onChange?.(id, { src: previousSrc });
+      }
     } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (localPreview) {
+        setTimeout(() => URL.revokeObjectURL(localPreview), 15000);
+      }
+      if (uploadTokenRef.current === token) {
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
     }
   };
 

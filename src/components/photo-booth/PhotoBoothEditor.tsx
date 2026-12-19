@@ -29,7 +29,7 @@ import {
   type PhotoBoothTemplateId,
 } from "@/src/lib/photo-booth";
 import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
-import { getAuthHeaders, uploadImage } from "@/src/lib/supabase";
+import { getAuthHeaders, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 
 const storageKey = (id: string) => `lovepage_photobooth_${id}`;
@@ -111,7 +111,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
 
   useStopAudioOnLeave(audioRef, () => setIsPreviewPlaying(false));
 
-  // Restore saved draft for this template after mount
+  // Restore saved draft for this template after mount (filter out any stale blob: URLs)
   useEffect(() => {
     const saved = loadState(templateId);
     if (saved) {
@@ -123,7 +123,9 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
       setState({
         photos: defaults.photos.map((p, i) => {
           const savedPhoto = saved.photos[i];
-          if (!savedPhoto || isLegacyPlaceholder(savedPhoto)) return p;
+          if (!savedPhoto || savedPhoto.startsWith("blob:") || isLegacyPlaceholder(savedPhoto)) {
+            return p;
+          }
           return savedPhoto;
         }),
         texts: mergedTexts,
@@ -165,7 +167,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    if (!isImageFile(file)) {
       toast.error("Please choose a JPG, PNG, WebP or HEIC photo.");
       return;
     }
@@ -174,12 +176,16 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     const token = (uploadTokensRef.current[index] || 0) + 1;
     uploadTokensRef.current[index] = token;
 
-    // 1. Instant local preview (0ms delay) + visible loading spinner right on the photo slot
-    const localPreviewUrl = URL.createObjectURL(file);
+    // 1. Instant local preview (0ms delay) for browser-decodable formats + visible loading spinner.
+    //    For HEIC/HEIF on non-Safari browsers, keep the previous photo visible behind the spinner
+    //    until uploadImage returns a universally renderable JPEG URL.
+    const canPreviewRawBlob = !isHeicFile(file);
+    const localPreviewUrl = canPreviewRawBlob ? URL.createObjectURL(file) : null;
     let previousPhoto = "";
     dirtyRef.current = true;
     setState((prev) => {
       previousPhoto = prev.photos[index] || "";
+      if (!localPreviewUrl) return prev;
       const photos = [...prev.photos];
       photos[index] = localPreviewUrl;
       return { ...prev, photos };
@@ -188,12 +194,11 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     setUploadingSlots((prev) => ({ ...prev, [index]: true }));
 
     try {
-      // 2. Optimize & upload in the background to Supabase Storage for a tiny permanent URL
+      // 2. Optimize (JPEG), upload, and preload-verify the final URL so it is guaranteed visible
       const photoUrl = await uploadImage(file, {
         templateType: `photo-booth-${templateId}`,
         slotName: `slot-${index + 1}`,
       });
-      // Only apply if this slot hasn't been replaced by a newer selection
       if (uploadTokensRef.current[index] === token) {
         dirtyRef.current = true;
         setState((prev) => {
@@ -208,7 +213,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
       if (uploadTokensRef.current[index] === token) {
         setState((prev) => {
           const photos = [...prev.photos];
-          if (photos[index] === localPreviewUrl) {
+          if (localPreviewUrl && photos[index] === localPreviewUrl) {
             photos[index] = previousPhoto;
           }
           return { ...prev, photos };
@@ -216,7 +221,10 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         toast.error("Could not upload that photo. Please try another one.");
       }
     } finally {
-      setTimeout(() => URL.revokeObjectURL(localPreviewUrl), 1500);
+      // Keep the blob preview alive long enough for the preloaded permanent URL to paint smoothly
+      if (localPreviewUrl) {
+        setTimeout(() => URL.revokeObjectURL(localPreviewUrl), 15000);
+      }
       if (uploadTokensRef.current[index] === token) {
         setUploadingSlots((prev) => {
           const next = { ...prev };
