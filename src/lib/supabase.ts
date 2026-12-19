@@ -192,14 +192,18 @@ async function compressImageFile(file: File, maxDim = 1600, quality = 0.82): Pro
 
   try {
     const { default: imageCompression } = await import("browser-image-compression");
-    const compressed = await imageCompression(file, {
-      maxSizeMB: 0.45,
-      maxWidthOrHeight: maxDim,
-      useWebWorker: true,
-      preserveExif: false, // Always strip GPS coordinates & private camera metadata
-      initialQuality: quality,
-      fileType: "image/webp",
-    });
+    // Guard against stalled WebWorkers on mobile Safari / in-app WebViews by falling back to fast canvas after 6s
+    const compressed = await Promise.race<File | null>([
+      imageCompression(file, {
+        maxSizeMB: 0.45,
+        maxWidthOrHeight: maxDim,
+        useWebWorker: true,
+        preserveExif: false, // Always strip GPS coordinates & private camera metadata
+        initialQuality: quality,
+        fileType: "image/webp",
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+    ]);
 
     if (compressed && compressed.size > 0) {
       const ext = compressed.type === "image/webp" ? "webp" : "jpg";
@@ -278,11 +282,19 @@ export async function uploadImage(
       if (meta?.slotName) formData.append("slotName", meta.slotName);
 
       const authHeaders = await getAuthHeaders();
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        headers: authHeaders,
-        body: formData,
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      let res: Response;
+      try {
+        res = await fetch("/api/upload", {
+          method: "POST",
+          headers: authHeaders,
+          body: formData,
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (res.ok) {
         const data = await res.json();

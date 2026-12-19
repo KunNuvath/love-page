@@ -80,6 +80,49 @@
   .slotEditable:hover::after {
     opacity: 1;
   }
+  .slotUploading:hover::after {
+    opacity: 0;
+  }
+}
+
+.slotLoading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: rgba(14, 14, 18, 0.56);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.slotSpinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2.2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  animation: pbSlotSpin 0.75s linear infinite;
+}
+
+.slotLoadingText {
+  color: #ffffff;
+  font-family: var(--font-pb-sans), system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes pbSlotSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .slotEditable:focus-visible {

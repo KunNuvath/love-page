@@ -426,14 +426,18 @@ export default function LoveFlipbook({
             : undefined
         }
       >
-        {!url && !readOnly && interactionMode === "edit" && (
-          <span className={styles.slotLabel}>
-            {isUploading ? "Uploading..." : `+ photo ${slotIdx + 1}`}
-          </span>
+        {!url && !isUploading && !readOnly && interactionMode === "edit" && (
+          <span className={styles.slotLabel}>{`+ photo ${slotIdx + 1}`}</span>
         )}
-        {url && isUploading && (
-          <span className={styles.slotLabel} style={{ background: "rgba(0,0,0,0.45)" }}>
-            Uploading...
+        {isUploading && (
+          <span
+            aria-label="Uploading photo"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/50 backdrop-blur-[2px] text-white pointer-events-none"
+          >
+            <Loader2 className="h-5 w-5 animate-spin drop-shadow" />
+            <span className="text-[10px] font-sans font-semibold tracking-wide drop-shadow">
+              Uploading…
+            </span>
           </span>
         )}
       </b>

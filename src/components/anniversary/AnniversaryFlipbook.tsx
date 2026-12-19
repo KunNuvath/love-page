@@ -404,6 +404,7 @@ export default function AnniversaryFlipbook({
     opts?: { bw?: boolean; pol?: boolean }
   ) => {
     const url = data.photos[slotIdx];
+    const isUploading = uploadingIndex === slotIdx;
     const merged: PhotoVars = {
       ...style,
       ...(url ? { "--img": `url("${url}")` } : {}),
@@ -423,12 +424,25 @@ export default function AnniversaryFlipbook({
             ? `Click to upload Photo ${slotIdx + 1}`
             : undefined
         }
-      />
+      >
+        {isUploading && (
+          <span
+            aria-label="Uploading photo"
+            className="w-full h-full flex flex-col items-center justify-center gap-1 bg-black/50 backdrop-blur-[2px] text-white pointer-events-none"
+          >
+            <Loader2 className="h-5 w-5 animate-spin drop-shadow" />
+            <span className="text-[10px] font-sans font-semibold tracking-wide drop-shadow">
+              Uploading…
+            </span>
+          </span>
+        )}
+      </div>
     );
   };
 
   const renderAv = (slotIdx: number) => {
     const url = data.photos[slotIdx];
+    const isUploading = uploadingIndex === slotIdx;
     const merged: PhotoVars = url ? { "--img": `url("${url}")` } : {};
     return (
       <b
@@ -443,7 +457,16 @@ export default function AnniversaryFlipbook({
             ? `Click to upload Avatar ${slotIdx + 1}`
             : undefined
         }
-      />
+      >
+        {isUploading && (
+          <span
+            aria-label="Uploading avatar"
+            className="w-full h-full rounded-full flex items-center justify-center bg-black/55 text-white pointer-events-none"
+          >
+            <Loader2 className="h-3 w-3 animate-spin" />
+          </span>
+        )}
+      </b>
     );
   };
 

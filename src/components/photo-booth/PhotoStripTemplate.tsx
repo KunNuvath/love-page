@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PhotoBoothState, PhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getTravelNotebookCanvases } from "@/src/lib/travel-notebook-assets";
 import s from "./photobooth.module.css";
@@ -146,9 +146,12 @@ interface TemplateProps {
   template: PhotoBoothTemplate;
   state: PhotoBoothState;
   editable?: boolean;
+  uploadingSlots?: Record<number, boolean>;
   onPhotoClick?: (index: number) => void;
   onTextChange?: (key: string, value: string) => void;
 }
+
+const UploadingSlotsContext = createContext<Record<number, boolean> | undefined>(undefined);
 
 function PhotoSlot({
   src,
@@ -161,10 +164,12 @@ function PhotoSlot({
   editable: boolean;
   onPhotoClick?: (index: number) => void;
 }) {
+  const uploadingSlots = useContext(UploadingSlotsContext);
+  const isUploading = Boolean(uploadingSlots?.[index]);
+
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      key={src}
       src={src}
       alt={`Photo ${index + 1}`}
       loading="lazy"
@@ -181,19 +186,45 @@ function PhotoSlot({
         el.style.opacity = "0";
       }}
       onLoad={(e) => {
-        e.currentTarget.style.opacity = "1";
+        const el = e.currentTarget;
+        delete el.dataset.retried;
+        el.style.opacity = "1";
       }}
     />
   );
-  if (!editable && !onPhotoClick) return <div className={s.slot}>{img}</div>;
+
+  const loadingOverlay = isUploading ? (
+    <span className={s.slotLoading} aria-label="Uploading photo">
+      <span className={s.slotSpinner} aria-hidden="true" />
+      <span className={s.slotLoadingText}>Uploading…</span>
+    </span>
+  ) : null;
+
+  if (!editable && !onPhotoClick) {
+    return (
+      <div className={s.slot}>
+        {img}
+        {loadingOverlay}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
-      className={`${s.slot} ${editable ? s.slotEditable : s.slotZoomable}`}
-      aria-label={editable ? `Replace photo ${index + 1}` : `View full photo ${index + 1}`}
+      className={`${s.slot} ${editable ? s.slotEditable : s.slotZoomable} ${
+        isUploading ? s.slotUploading : ""
+      }`}
+      aria-label={
+        isUploading
+          ? `Uploading photo ${index + 1}`
+          : editable
+            ? `Replace photo ${index + 1}`
+            : `View full photo ${index + 1}`
+      }
       onClick={() => onPhotoClick?.(index)}
     >
       {img}
+      {loadingOverlay}
     </button>
   );
 }
@@ -1415,28 +1446,44 @@ function BurgundyScrapbookTemplate({ state, editable = false, onPhotoClick }: Te
 }
 
 export default function PhotoStripTemplate(props: TemplateProps) {
+  let content: React.ReactNode = null;
   switch (props.template.id) {
     case "denim-lace":
-      return <DenimTemplate {...props} />;
+      content = <DenimTemplate {...props} />;
+      break;
     case "burgundy-leather":
-      return <BurgundyTemplate {...props} />;
+      content = <BurgundyTemplate {...props} />;
+      break;
     case "espresso-dots":
-      return <EspressoTemplate {...props} />;
+      content = <EspressoTemplate {...props} />;
+      break;
     case "maroon-birthday":
-      return <MaroonTemplate {...props} />;
+      content = <MaroonTemplate {...props} />;
+      break;
     case "christmas-booth":
-      return <ChristmasBoothTemplate {...props} />;
+      content = <ChristmasBoothTemplate {...props} />;
+      break;
     case "vintage-stamp":
-      return <VintageStampTemplate {...props} />;
+      content = <VintageStampTemplate {...props} />;
+      break;
     case "memories-strip":
-      return <MemoriesStripTemplate {...props} />;
+      content = <MemoriesStripTemplate {...props} />;
+      break;
     case "woven-polaroids":
-      return <WovenPolaroidsTemplate {...props} />;
+      content = <WovenPolaroidsTemplate {...props} />;
+      break;
     case "travel-notebook":
-      return <TravelNotebookTemplate {...props} />;
+      content = <TravelNotebookTemplate {...props} />;
+      break;
     case "burgundy-scrapbook":
-      return <BurgundyScrapbookTemplate {...props} />;
+      content = <BurgundyScrapbookTemplate {...props} />;
+      break;
     default:
-      return null;
+      content = null;
   }
+  return (
+    <UploadingSlotsContext.Provider value={props.uploadingSlots}>
+      {content}
+    </UploadingSlotsContext.Provider>
+  );
 }

@@ -393,6 +393,7 @@ export default function TenThingsBook({
     opts?: { style?: React.CSSProperties }
   ) => {
     const url = data.photos[slotIdx];
+    const isUploading = uploadingIndex === slotIdx;
     const merged: PhotoVars = {
       ...(opts?.style || {}),
       ...(url ? { "--img": `url("${url}")` } : {}),
@@ -410,7 +411,19 @@ export default function TenThingsBook({
             ? `Click to upload Photo ${slotIdx + 1}`
             : undefined
         }
-      />
+      >
+        {isUploading && (
+          <span
+            aria-label="Uploading photo"
+            className="w-full h-full flex flex-col items-center justify-center gap-1 bg-black/50 backdrop-blur-[2px] text-white pointer-events-none"
+          >
+            <Loader2 className="h-5 w-5 animate-spin drop-shadow" />
+            <span className="text-[10px] font-sans font-semibold tracking-wide drop-shadow">
+              Uploading…
+            </span>
+          </span>
+        )}
+      </i>
     );
   };
 

@@ -88,7 +88,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   const queryClient = useQueryClient();
   const template = getPhotoBoothTemplate(templateId)!;
   const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [uploadingSlots, setUploadingSlots] = useState<Record<number, boolean>>({});
   const [isDownloading, setIsDownloading] = useState(false);
 
   // Clean Share Sheet state (separate from Download PNG so user is never confused)
@@ -102,8 +102,12 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const targetIndexRef = useRef<number>(0);
+  const uploadTokensRef = useRef<Record<number, number>>({});
   const hydratedRef = useRef(false);
   const dirtyRef = useRef(false);
+
+  const activeUploadCount = Object.keys(uploadingSlots).length;
+  const isAnyUploading = activeUploadCount > 0;
 
   useStopAudioOnLeave(audioRef, () => setIsPreviewPlaying(false));
 
@@ -131,8 +135,10 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   }, [templateId]);
 
   // Persist draft locally ONLY after the user actually edits photos, text, or song
+  // (skip temporary blob: preview URLs until the permanent URL resolves)
   useEffect(() => {
     if (!hydratedRef.current || !dirtyRef.current) return;
+    if (state.photos.some((p) => p.startsWith("blob:"))) return;
     try {
       localStorage.setItem(storageKey(templateId), JSON.stringify(state));
     } catch {
@@ -165,26 +171,59 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     }
 
     const index = targetIndexRef.current;
-    setUploadingIndex(index);
+    const token = (uploadTokensRef.current[index] || 0) + 1;
+    uploadTokensRef.current[index] = token;
+
+    // 1. Instant local preview (0ms delay) + visible loading spinner right on the photo slot
+    const localPreviewUrl = URL.createObjectURL(file);
+    let previousPhoto = "";
+    dirtyRef.current = true;
+    setState((prev) => {
+      previousPhoto = prev.photos[index] || "";
+      const photos = [...prev.photos];
+      photos[index] = localPreviewUrl;
+      return { ...prev, photos };
+    });
+    setShareUrl(null);
+    setUploadingSlots((prev) => ({ ...prev, [index]: true }));
+
     try {
-      // Upload directly to Supabase Storage so localStorage stores a tiny permanent URL
-      // instead of a large base64 blob (prevents QuotaExceededError across multiple templates)
+      // 2. Optimize & upload in the background to Supabase Storage for a tiny permanent URL
       const photoUrl = await uploadImage(file, {
         templateType: `photo-booth-${templateId}`,
         slotName: `slot-${index + 1}`,
       });
-      dirtyRef.current = true;
-      setState((prev) => {
-        const photos = [...prev.photos];
-        photos[index] = photoUrl;
-        return { ...prev, photos };
-      });
-      setShareUrl(null);
-      toast.success(`Photo ${index + 1} updated`);
+      // Only apply if this slot hasn't been replaced by a newer selection
+      if (uploadTokensRef.current[index] === token) {
+        dirtyRef.current = true;
+        setState((prev) => {
+          const photos = [...prev.photos];
+          photos[index] = photoUrl;
+          return { ...prev, photos };
+        });
+        setShareUrl(null);
+        toast.success(`Photo ${index + 1} updated`);
+      }
     } catch {
-      toast.error("Could not upload that photo. Please try another one.");
+      if (uploadTokensRef.current[index] === token) {
+        setState((prev) => {
+          const photos = [...prev.photos];
+          if (photos[index] === localPreviewUrl) {
+            photos[index] = previousPhoto;
+          }
+          return { ...prev, photos };
+        });
+        toast.error("Could not upload that photo. Please try another one.");
+      }
     } finally {
-      setUploadingIndex(null);
+      setTimeout(() => URL.revokeObjectURL(localPreviewUrl), 1500);
+      if (uploadTokensRef.current[index] === token) {
+        setUploadingSlots((prev) => {
+          const next = { ...prev };
+          delete next[index];
+          return next;
+        });
+      }
     }
   };
 
@@ -261,6 +300,9 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
   // Option 2: Create Permanent Share Link (with optional Song)
   const shareMutation = useMutation({
     mutationFn: async () => {
+      if (isAnyUploading || state.photos.some((p) => p.startsWith("blob:"))) {
+        throw new Error("Finishing photo upload — please wait a second.");
+      }
       const authHeaders = await getAuthHeaders();
       const uploadedPhotos = await Promise.all(
         state.photos
@@ -343,12 +385,21 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           <h1 className="text-xs sm:text-sm font-bold text-white leading-tight truncate">
             {template.name}
           </h1>
-          <p className="text-[10px] text-[#9898a3] leading-tight truncate mt-0.5">
-            {uploadingIndex !== null
-              ? `Optimizing photo ${uploadingIndex + 1}…`
-              : template.textFields.length > 0
-                ? "Tap photo or text to edit"
-                : "Tap any photo to replace"}
+          <p className="text-[10px] text-[#9898a3] leading-tight truncate mt-0.5 inline-flex items-center justify-center gap-1 max-w-full">
+            {isAnyUploading ? (
+              <>
+                <Loader2 className="h-2.5 w-2.5 animate-spin text-white shrink-0" />
+                <span className="text-white/90 truncate">
+                  {activeUploadCount > 1
+                    ? `Uploading ${activeUploadCount} photos…`
+                    : "Uploading photo…"}
+                </span>
+              </>
+            ) : template.textFields.length > 0 ? (
+              <span className="truncate">Tap photo or text to edit</span>
+            ) : (
+              <span className="truncate">Tap any photo to replace</span>
+            )}
           </p>
         </div>
 
@@ -417,6 +468,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
             template={template}
             state={state}
             editable
+            uploadingSlots={uploadingSlots}
             onPhotoClick={handlePhotoClick}
             onTextChange={handleTextChange}
           />
