@@ -209,7 +209,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         setShareUrl(null);
         toast.success(`Photo ${index + 1} updated`);
       }
-    } catch {
+    } catch (err) {
       if (uploadTokensRef.current[index] === token) {
         setState((prev) => {
           const photos = [...prev.photos];
@@ -218,7 +218,11 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           }
           return { ...prev, photos };
         });
-        toast.error("Could not upload that photo. Please try another one.");
+        toast.error(
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not upload that photo. Please try another one."
+        );
       }
     } finally {
       // Keep the blob preview alive long enough for the preloaded permanent URL to paint smoothly
