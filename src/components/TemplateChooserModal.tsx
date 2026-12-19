@@ -112,66 +112,66 @@ export default function TemplateChooserModal({
         >
           {/* Free vs Premium Tier Selector */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 mb-5">
-            <div className="inline-flex items-center p-1 rounded-xl bg-[#f1e6d8] border border-[#e2d2c1] gap-1">
+            <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex sm:flex-nowrap items-stretch sm:items-center p-1 rounded-xl bg-[#f1e6d8] border border-[#e2d2c1] gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`h-9 sm:h-8 min-w-0 inline-flex items-center justify-center px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                   activeTab === "all"
                     ? "bg-[#2d221e] text-white shadow-xs"
                     : "text-[#6e5e50] hover:text-[#2d221e]"
                 }`}
               >
-                All (8)
+                <span className="truncate">All (8)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("free")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`h-9 sm:h-8 min-w-0 inline-flex items-center justify-center px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                   activeTab === "free"
                     ? "bg-emerald-700 text-white shadow-xs"
                     : "text-[#6e5e50] hover:text-emerald-700"
                 }`}
               >
-                Free Templates (2)
+                <span className="truncate">Free (2)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("premium")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                className={`h-9 sm:h-8 min-w-0 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                   activeTab === "premium"
                     ? "bg-[#4a0f17] text-[#f4ecdc] shadow-xs"
                     : "text-[#4a0f17] hover:bg-[#4a0f17]/10"
                 }`}
               >
-                <Crown className="h-3 w-3 text-[#c9a24a] fill-[#c9a24a]" />
-                <span>Premium (6)</span>
+                <Crown className="h-3 w-3 text-[#c9a24a] fill-[#c9a24a] shrink-0" />
+                <span className="truncate">Premium (6)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("photo-booth")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                className={`h-9 sm:h-8 min-w-0 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                   activeTab === "photo-booth"
                     ? "bg-[#cf493e] text-white shadow-xs"
                     : "text-[#cf493e] hover:bg-[#cf493e]/10"
                 }`}
               >
                 <Camera
-                  className={`h-3 w-3 ${
+                  className={`h-3 w-3 shrink-0 ${
                     activeTab === "photo-booth" ? "text-white" : "text-[#cf493e]"
                   }`}
                 />
-                <span>Photo Booth (9)</span>
+                <span className="truncate">Photo Booth (10)</span>
               </button>
             </div>
 
             <Link
               href="/templates"
               onClick={onClose}
-              className="text-xs font-bold text-[#cf493e] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-bold text-[#cf493e] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 self-end sm:self-auto"
             >
               <span>Full Showcase</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
 

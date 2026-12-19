@@ -83,10 +83,10 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
       className="h-[100dvh] w-full overflow-hidden overscroll-none touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col items-center justify-between gap-2"
     >
       {/* Top Bar */}
-      <div className="w-full max-w-2xl flex items-center justify-between gap-2 shrink-0">
+      <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 shrink-0">
         <Link
           href="/"
-          className="font-black tracking-[-0.045em] text-lg text-white select-none"
+          className="h-8 inline-flex items-center font-black tracking-[-0.045em] text-lg sm:text-xl leading-none text-white select-none whitespace-nowrap shrink-0"
         >
           lovepage<span className="text-[#cf493e]">.</span>
         </Link>
@@ -95,7 +95,7 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 max-w-[65%] px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-2 min-w-0 max-w-[65%] px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#cf493e] shrink-0">
               {isPlaying ? (
@@ -108,12 +108,14 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
             <span className="truncate">{data.song.title}</span>
           </button>
         ) : (
-          <span className="text-[11px] font-semibold text-[#9898a3]">{template.name}</span>
+          <span className="text-[11px] font-semibold text-[#9898a3] truncate max-w-[60%] text-right">
+            {template.name}
+          </span>
         )}
       </div>
 
       {/* Centered Full-Fit Photostrip (Zero Scroll — Tap any photo to view full picture) */}
-      <div className="flex-1 min-h-0 w-full max-w-2xl py-1 flex items-center justify-center">
+      <div className="flex-1 min-h-0 w-full max-w-2xl mx-auto py-1 flex items-center justify-center">
         <ScaledFrame width={template.width} height={template.height} maxScale={1.15} fitHeight>
           <PhotoStripTemplate
             template={template}
@@ -123,28 +125,28 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
         </ScaledFrame>
       </div>
 
-      {/* Bottom Action Bar */}
-      <div className="w-full max-w-sm flex items-center justify-center gap-2.5 shrink-0 pt-1">
+      {/* Bottom Action Bar — equal-width centered row on every device */}
+      <div className="w-full max-w-sm mx-auto grid grid-cols-2 gap-2.5 shrink-0 pt-1">
         <button
           type="button"
           onClick={handleDownload}
           disabled={isDownloading}
-          className="flex-1 py-2.5 px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+          className="w-full h-11 min-w-0 px-3 sm:px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-60"
         >
           {isDownloading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
           ) : (
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 shrink-0" />
           )}
-          <span>Download PNG</span>
+          <span className="truncate">{isDownloading ? "Saving…" : "Download PNG"}</span>
         </button>
 
         <Link
           href="/"
-          className="flex-1 py-2.5 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all active:scale-95"
+          className="w-full h-11 min-w-0 px-3 sm:px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-all active:scale-95"
         >
-          <Sparkles className="h-4 w-4 text-[#f7d56a]" />
-          <span>Make Yours</span>
+          <Sparkles className="h-4 w-4 text-[#f7d56a] shrink-0" />
+          <span className="truncate">Make Yours</span>
         </Link>
       </div>
 

@@ -320,30 +320,30 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
     >
       <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFile} />
 
-      {/* Compact Top Bar */}
-      <div className="w-full max-w-2xl flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 shrink-0">
+      {/* Compact Top Bar — mathematically centered title on every device */}
+      <div className="w-full max-w-2xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 justify-self-start min-w-0">
           <Link
             href="/photo-booth"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95"
+            className="h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold leading-none whitespace-nowrap shrink-0 transition-colors active:scale-95"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span>Strips</span>
           </Link>
           <Link
             href="/"
-            className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-full text-xs font-black tracking-[-0.04em] text-white/85 hover:text-white transition-colors"
+            className="hidden sm:inline-flex items-center h-8 text-lg font-black tracking-[-0.045em] leading-none text-white hover:text-white/90 whitespace-nowrap shrink-0 transition-colors"
             aria-label="LovePage Home"
           >
             lovepage<span className="text-[#cf493e]">.</span>
           </Link>
         </div>
 
-        <div className="min-w-0 text-center px-1">
-          <h1 className="text-xs sm:text-sm font-bold text-white truncate">
+        <div className="min-w-0 max-w-[160px] xs:max-w-[200px] sm:max-w-[280px] text-center justify-self-center px-1">
+          <h1 className="text-xs sm:text-sm font-bold text-white leading-tight truncate">
             {template.name}
           </h1>
-          <p className="text-[10px] text-[#9898a3] truncate">
+          <p className="text-[10px] text-[#9898a3] leading-tight truncate mt-0.5">
             {uploadingIndex !== null
               ? `Optimizing photo ${uploadingIndex + 1}…`
               : template.textFields.length > 0
@@ -352,21 +352,23 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleReset}
-          aria-label="Reset template"
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold transition-colors active:scale-95 cursor-pointer shrink-0"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span className="hidden xs:inline">Reset</span>
-        </button>
+        <div className="flex items-center justify-self-end shrink-0">
+          <button
+            type="button"
+            onClick={handleReset}
+            aria-label="Reset template"
+            className="h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors active:scale-95 cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden xs:inline">Reset</span>
+          </button>
+        </div>
       </div>
 
       {/* Song Pill on Top */}
-      <div className="w-full max-w-sm flex justify-center shrink-0">
+      <div className="w-full max-w-sm mx-auto flex items-center justify-center shrink-0">
         {state.song ? (
-          <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-full bg-white/[0.08] border border-white/12">
+          <div className="w-full h-9 flex items-center justify-between gap-2 px-2.5 rounded-full bg-white/[0.08] border border-white/12 min-w-0">
             <button
               type="button"
               onClick={toggleSongPreview}
@@ -400,16 +402,16 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           <button
             type="button"
             onClick={() => setIsSongPickerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/12 text-[11px] font-semibold text-[#e6e6ee] transition-colors cursor-pointer"
+            className="h-9 max-w-full inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/12 text-[11px] font-semibold text-[#e6e6ee] whitespace-nowrap transition-colors cursor-pointer"
           >
-            <Music className="h-3.5 w-3.5 text-[#cf493e]" />
-            <span>Add Song for Share Link</span>
+            <Music className="h-3.5 w-3.5 text-[#cf493e] shrink-0" />
+            <span className="truncate">Add Song for Share Link</span>
           </button>
         )}
       </div>
 
       {/* Zero-Scroll Full-Fit Stage (Always fits 100% on any phone or desktop) */}
-      <div className="flex-1 min-h-0 w-full max-w-2xl py-1 flex items-center justify-center">
+      <div className="flex-1 min-h-0 w-full max-w-2xl mx-auto py-1 flex items-center justify-center">
         <ScaledFrame width={template.width} height={template.height} maxScale={1.12} fitHeight>
           <PhotoStripTemplate
             template={template}
@@ -421,29 +423,29 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         </ScaledFrame>
       </div>
 
-      {/* 2 Clear Export Options on Bottom */}
-      <div className="w-full max-w-sm flex items-center justify-center gap-2.5 shrink-0 pt-0.5">
+      {/* 2 Equal-Width Centered Export Buttons on Bottom */}
+      <div className="w-full max-w-sm mx-auto grid grid-cols-2 gap-2.5 shrink-0 pt-0.5">
         <button
           type="button"
           onClick={handleDownloadPng}
           disabled={isDownloading}
-          className="flex-1 py-2.5 px-3 sm:px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+          className="w-full h-11 min-w-0 px-3 sm:px-4 rounded-full bg-white text-[#141416] hover:bg-neutral-200 font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60"
         >
           {isDownloading ? (
             <Loader2 className="h-4 w-4 animate-spin shrink-0" />
           ) : (
             <Download className="h-4 w-4 shrink-0" />
           )}
-          <span>{isDownloading ? "Saving…" : "Download PNG"}</span>
+          <span className="truncate">{isDownloading ? "Saving…" : "Download PNG"}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setIsShareOpen(true)}
-          className="flex-1 py-2.5 px-3 sm:px-4 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer"
+          className="w-full h-11 min-w-0 px-3 sm:px-4 rounded-full bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-95 cursor-pointer"
         >
           <Share2 className="h-4 w-4 shrink-0" />
-          <span>{state.song ? "Share + Song" : "Share Link"}</span>
+          <span className="truncate">{state.song ? "Share + Song" : "Share Link"}</span>
         </button>
       </div>
 
@@ -539,17 +541,17 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
             {/* Share Link Result OR Create Button */}
             {shareUrl ? (
               <div className="space-y-2.5">
-                <div className="flex items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/10">
+                <div className="flex items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/10 min-w-0">
                   <input
                     type="text"
                     readOnly
                     value={shareUrl}
-                    className="flex-1 bg-transparent text-xs font-mono text-[#e2e2ea] px-2 focus:outline-none truncate"
+                    className="flex-1 min-w-0 bg-transparent text-xs font-mono text-[#e2e2ea] px-2 focus:outline-none truncate"
                   />
                   <button
                     type="button"
                     onClick={handleCopyShareUrl}
-                    className="px-3 py-1.5 rounded-lg bg-white text-[#141416] text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white text-[#141416] text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                   >
                     {copiedLink ? (
                       <>

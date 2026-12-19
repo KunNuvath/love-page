@@ -414,11 +414,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         Photo Booth
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#cf493e]/10 text-[#cf493e]">
-                        9 Strips
+                        10 Strips
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                      8 vintage photostrip templates
+                      10 vintage photostrip templates
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />

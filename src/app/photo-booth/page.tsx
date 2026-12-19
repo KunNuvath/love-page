@@ -22,7 +22,7 @@ export default function PhotoBoothGalleryPage() {
 
       <main className="flex-1 w-full py-10 px-4 sm:px-6 flex flex-col items-center">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-10 px-2">
+        <div className="w-full text-center max-w-3xl mx-auto mb-10 px-1">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#cf493e]/10 text-[#cf493e] text-xs font-bold tracking-wider uppercase mb-3">
             <Camera className="h-3.5 w-3.5" />
             <span>Photo Booth Collection</span>
@@ -30,38 +30,38 @@ export default function PhotoBoothGalleryPage() {
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#2d221e] tracking-tight mb-4">
             Choose Your Photo Strip
           </h1>
-          <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
-            Nine hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
+          <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl mx-auto">
+            Ten hand-styled photo booth strips. Pick one, drop in your own photos, and edit the captions
             right on the strip.
           </p>
 
-          {/* Identical Unified Collection Filter Bar */}
-          <div className="mt-6 inline-flex items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1 flex-wrap justify-center">
+          {/* Identical Unified Collection Filter Bar — clean 2x2 grid on mobile, single centered row on desktop */}
+          <div className="mt-6 w-full max-w-md md:w-auto md:max-w-none mx-auto grid grid-cols-2 md:inline-flex md:flex-nowrap items-stretch md:items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1.5 md:gap-1">
             <Link
               href="/templates"
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#68584f] hover:text-[#2d221e] transition-all"
+              className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#68584f] hover:text-[#2d221e] transition-all"
             >
-              All Templates (8)
+              <span className="truncate">All Templates (8)</span>
             </Link>
             <Link
               href="/templates?tier=free"
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#68584f] hover:text-emerald-700 transition-all"
+              className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#68584f] hover:text-emerald-700 transition-all"
             >
-              Free Collection (2)
+              <span className="truncate">Free Collection (2)</span>
             </Link>
             <Link
               href="/templates?tier=premium"
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 text-[#1d2742] hover:bg-[#f7d56a]/25 transition-all"
+              className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#1d2742] hover:bg-[#f7d56a]/25 transition-all"
             >
-              <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a]" />
-              <span>Premium Category (6)</span>
+              <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a] shrink-0" />
+              <span className="truncate">Premium (6)</span>
             </Link>
             <span
               aria-current="page"
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-[#cf493e] text-white shadow-xs"
+              className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center bg-[#cf493e] text-white shadow-xs"
             >
-              <Camera className="h-3.5 w-3.5 text-white" />
-              <span>Photo Booth (9)</span>
+              <Camera className="h-3.5 w-3.5 text-white shrink-0" />
+              <span className="truncate">Photo Booth (10)</span>
             </span>
           </div>
         </div>
@@ -94,14 +94,14 @@ export default function PhotoBoothGalleryPage() {
             <div className="flex flex-col flex-1 p-4 sm:p-5">
               <h2 className="text-lg font-extrabold text-[#2d221e] mb-1">{t.name}</h2>
               <p className="text-xs text-[#6e5d52] leading-relaxed mb-4 flex-1">{t.tagline}</p>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8c786a]">
-                  <Images className="h-3.5 w-3.5" />
-                  {t.photoCount} photos
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f0e6d8]">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8c786a] whitespace-nowrap shrink-0">
+                  <Images className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.photoCount} photos</span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all">
-                  Use this strip
-                  <ArrowRight className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all whitespace-nowrap shrink-0">
+                  <span>Use this strip</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </span>
               </div>
             </div>

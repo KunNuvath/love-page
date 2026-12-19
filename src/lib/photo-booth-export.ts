@@ -1331,6 +1331,161 @@ export async function renderPhotoStripToBlob(
     const suitW = W * 0.225;
     const suitH = H * 0.285;
     await drawSvgMarkup(ctx, suitcaseSvg, W - suitW + W * 0.025, H - suitH + H * 0.005, suitW, suitH);
+  } else if (template.id === "burgundy-scrapbook") {
+    // 1. Burgundy woven cardstock base
+    ctx.fillStyle = "#6e1f2d";
+    ctx.fillRect(0, 0, W, H);
+
+    // Fine woven grid lines
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.13)";
+    for (let y = 0; y < H; y += 1.22) {
+      ctx.fillRect(0, y, W, 0.5);
+    }
+    for (let x = 0; x < W; x += 1.22) {
+      ctx.fillRect(x, 0, 0.5, H);
+    }
+    ctx.restore();
+
+    // Warm spotlight & edge vignette
+    const spot = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, W * 0.85);
+    spot.addColorStop(0, "rgba(160, 55, 70, 0.32)");
+    spot.addColorStop(1, "rgba(160, 55, 70, 0)");
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.45, W * 0.5, H * 0.5, H * 0.72);
+    vig.addColorStop(0, "rgba(30, 0, 6, 0)");
+    vig.addColorStop(1, "rgba(30, 0, 6, 0.4)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle paper grain overlay (pure procedural tile for 100% Safari/Chrome reliability)
+    const grainTile = document.createElement("canvas");
+    grainTile.width = 128;
+    grainTile.height = 128;
+    const gCtx = grainTile.getContext("2d");
+    if (gCtx) {
+      const imgData = gCtx.createImageData(128, 128);
+      let seed = 0x5f3759df;
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const v = (seed >>> 24) & 0xff;
+        imgData.data[i] = 0;
+        imgData.data[i + 1] = 0;
+        imgData.data[i + 2] = 0;
+        imgData.data[i + 3] = Math.round((v / 255) * 64);
+      }
+      gCtx.putImageData(imgData, 0, 0);
+      const pattern = ctx.createPattern(grainTile, "repeat");
+      if (pattern) {
+        ctx.save();
+        ctx.globalCompositeOperation = "multiply";
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+
+    // 2. Dashed stitched border
+    const stX = 61.02;
+    const stY = 62.1;
+    const stW = 218.52;
+    const stH = 516.6;
+    const stR = 16.2;
+    ctx.save();
+    ctx.translate(stX + stW / 2, stY + stH / 2);
+    ctx.rotate((-3.8 * Math.PI) / 180);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = 0.7;
+    ctx.shadowOffsetY = 0.45;
+    ctx.strokeStyle = "#a8405a";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5.4, 3.6]);
+    ctx.beginPath();
+    ctx.roundRect(-stW / 2, -stH / 2, stW, stH, stR);
+    ctx.stroke();
+    ctx.restore();
+
+    // Load 4 decorative cutout assets in parallel
+    const [paperTop, paperBottom, flowerTape, daisy] = await Promise.all([
+      loadImage("/photo-booth/vol10/paper-top.webp"),
+      loadImage("/photo-booth/vol10/paper-bottom.webp"),
+      loadImage("/photo-booth/vol10/flower-tape.webp"),
+      loadImage("/photo-booth/vol10/daisy.webp"),
+    ]);
+
+    const drawCutout = (
+      img: HTMLImageElement | null,
+      x: number,
+      y: number,
+      w: number,
+      shadow: { color: string; blur: number; ox: number; oy: number }
+    ) => {
+      if (!img || !img.naturalWidth) return;
+      const h = (w * img.naturalHeight) / img.naturalWidth;
+      ctx.save();
+      ctx.shadowColor = shadow.color;
+      ctx.shadowBlur = shadow.blur;
+      ctx.shadowOffsetX = shadow.ox;
+      ctx.shadowOffsetY = shadow.oy;
+      ctx.drawImage(img, x, y, w, h);
+      ctx.restore();
+    };
+
+    // 3. Torn handwritten letter papers
+    drawCutout(paperTop, 0, 0, 178.88, { color: "rgba(0,0,0,0.35)", blur: 2.88, ox: 0, oy: 1.44 });
+    drawCutout(paperBottom, 188.82, 367.7, 171.18, { color: "rgba(0,0,0,0.35)", blur: 2.88, ox: 0, oy: 1.44 });
+
+    // 4. Tilted 3-photo cream strip
+    const sX = 91.62;
+    const sY = 81.9;
+    const sW = 176.76;
+    const sH = 476.28;
+    const padTop = 10.08;
+    const padSide = 9.58;
+    const photoW = sW - padSide * 2;
+    const photoH = 127.8;
+    const photoGap = 10.69;
+
+    ctx.save();
+    ctx.translate(sX + sW / 2, sY + sH / 2);
+    ctx.rotate((-3.8 * Math.PI) / 180);
+
+    // Cardstock strip with shadow
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 1.44;
+    ctx.shadowOffsetY = 2.88;
+    const cardGrad = ctx.createLinearGradient(-sW / 2, -sH / 2, sW / 2, -sH / 2 + 30);
+    cardGrad.addColorStop(0, "#faf9f5");
+    cardGrad.addColorStop(0.6, "#f3f1ea");
+    cardGrad.addColorStop(1, "#f8f6f1");
+    ctx.fillStyle = cardGrad;
+    ctx.beginPath();
+    ctx.roundRect(-sW / 2, -sH / 2, sW, sH, 0.72);
+    ctx.fill();
+    ctx.restore();
+
+    // 3 stacked photos
+    for (let i = 0; i < 3; i++) {
+      const px = -sW / 2 + padSide;
+      const py = -sH / 2 + padTop + i * (photoH + photoGap);
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = 0.72;
+      ctx.fillStyle = "#2b1d1f";
+      ctx.fillRect(px, py, photoW, photoH);
+      ctx.restore();
+      drawCover(ctx, images[i], px, py, photoW, photoH, { fallbackBg: "#2b1d1f" });
+    }
+    ctx.restore();
+
+    // 5. Pressed flower + orange washi tape & Paper daisy
+    drawCutout(flowerTape, 13.68, 431.06, 144.11, { color: "rgba(0,0,0,0.45)", blur: 2.16, ox: 1.08, oy: 1.8 });
+    drawCutout(daisy, 233.53, 90.68, 103.36, { color: "rgba(0,0,0,0.5)", blur: 3.24, ox: 1.44, oy: 2.52 });
   }
 
   return new Promise((resolve, reject) => {

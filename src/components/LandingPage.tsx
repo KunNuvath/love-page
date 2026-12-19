@@ -181,9 +181,9 @@ const HERO_SHOWCASE = [
   {
     id: "photobooth",
     label: "Photo Booth",
-    tag: "9 Strips • Free",
+    tag: "10 Strips • Free",
     href: "/photo-booth",
-    caption: "9 vintage photostrip & collage templates → Download PNG or share with a song",
+    caption: "10 vintage photostrip & collage templates → Download PNG or share with a song",
   },
 ] as const;
 
@@ -827,7 +827,7 @@ export default function LandingPage() {
               <span className="font-bold text-[#221712] uppercase tracking-wider text-[11px]">
                 One-Time Pricing
               </span>
-              <span>Free: Vol. 01, 02 &amp; 9 Photo Booth Strips</span>
+              <span>Free: Vol. 01, 02 &amp; 10 Photo Booth Strips</span>
               <span className="text-[#cbb699]">•</span>
               <span>$4.99: Vol. 03 &amp; 04</span>
               <span className="text-[#cbb699]">•</span>
@@ -851,7 +851,7 @@ export default function LandingPage() {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          3B. PHOTO BOOTH COLLECTION (9 Free Vintage Strips & Collages)
+          3B. PHOTO BOOTH COLLECTION (10 Free Vintage Strips & Collages)
       ───────────────────────────────────────────────────────────── */}
       <section
         id="photo-booth"
@@ -863,10 +863,10 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2 inline-flex items-center gap-1.5">
                 <Camera className="h-3.5 w-3.5" />
-                <span>Photo Booth Collection · 9 Strips</span>
+                <span>Photo Booth Collection · 10 Strips</span>
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
-                Nine vintage photostrips &amp; collages, 100% free.
+                Ten vintage photostrips &amp; collages, 100% free.
               </h2>
               <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
                 Drop in your photos, edit captions, add a song, and download a crisp PNG or share a keepsake link instantly.
@@ -1019,9 +1019,9 @@ export default function LandingPage() {
 
           {/* Mobile Swipe Hint */}
           <div className="mt-3 sm:hidden flex items-center justify-between text-[11px] font-semibold text-[#7d6a5d] px-1">
-            <span>Swipe to browse all 9 strips →</span>
+            <span>Swipe to browse all 10 strips →</span>
             <Link href="/photo-booth" className="text-[#4a0f17] underline underline-offset-2">
-              Open Booth (9)
+              Open Booth (10)
             </Link>
           </div>
         </div>
@@ -1409,7 +1409,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/photo-booth" className="hover:text-[#4a0f17] transition-colors">
-                    Photo Booth (9)
+                    Photo Booth (10)
                   </Link>
                 </li>
                 <li>

@@ -1200,3 +1200,131 @@
   pointer-events: none;
   display: block;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   VOL. 10 — BURGUNDY SCRAPBOOK PHOTO STRIP (360 × 640, 9:16)
+   ═══════════════════════════════════════════════════════════ */
+
+.bsStage {
+  width: 360px;
+  height: 640px;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(160, 55, 70, 0.32), transparent 68%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(30, 0, 6, 0.4)),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 0.5px, transparent 0.5px 1.22px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.13) 0 0.5px, transparent 0.5px 1.22px),
+    #6e1f2d;
+}
+
+.bsStage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.bsStitch {
+  position: absolute;
+  left: 61.02px;
+  top: 62.1px;
+  width: 218.52px;
+  height: 516.6px;
+  border: 1.8px dashed #a8405a;
+  border-radius: 16.2px;
+  transform: rotate(-3.8deg);
+  filter: drop-shadow(0 0.43px 0.36px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bsCutout {
+  position: absolute;
+  display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.bsPaperTop {
+  left: 0;
+  top: 0;
+  width: 178.88px;
+  height: auto;
+  filter: drop-shadow(0 1.44px 2.88px rgba(0, 0, 0, 0.35));
+  z-index: 3;
+}
+
+.bsPaperBottom {
+  left: 188.82px;
+  top: 367.7px;
+  width: 171.18px;
+  height: auto;
+  filter: drop-shadow(0 1.44px 2.88px rgba(0, 0, 0, 0.35));
+  z-index: 3;
+}
+
+.bsStripWrap {
+  position: absolute;
+  left: 91.62px;
+  top: 81.9px;
+  width: 176.76px;
+  height: 476.28px;
+  transform: rotate(-3.8deg);
+  filter: drop-shadow(1.44px 2.88px 3.96px rgba(0, 0, 0, 0.4));
+  z-index: 4;
+}
+
+.bsStripCard {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10.08px 9.58px 0;
+  display: grid;
+  grid-template-rows: repeat(3, 127.8px);
+  gap: 10.69px;
+  align-content: start;
+  background: linear-gradient(100deg, #faf9f5, #f3f1ea 60%, #f8f6f1);
+  border-radius: 0.72px;
+}
+
+.bsPhotoFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #2b1d1f;
+  box-shadow: 0 0 0.72px rgba(0, 0, 0, 0.55);
+}
+
+.bsPhotoFrame .slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #2b1d1f;
+}
+
+.bsFlowerTape {
+  left: 13.68px;
+  top: 431.06px;
+  width: 144.11px;
+  height: auto;
+  filter: drop-shadow(1.08px 1.8px 2.16px rgba(0, 0, 0, 0.45));
+  z-index: 5;
+}
+
+.bsDaisy {
+  left: 233.53px;
+  top: 90.68px;
+  width: 103.36px;
+  height: auto;
+  filter: drop-shadow(1.44px 2.52px 3.24px rgba(0, 0, 0, 0.5));
+  z-index: 5;
+}

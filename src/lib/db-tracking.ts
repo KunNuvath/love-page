@@ -21,7 +21,8 @@ export function extractPhotoUrls(input: unknown): string[] {
       if (
         val.startsWith("http://") ||
         val.startsWith("https://") ||
-        val.startsWith("/photos/")
+        val.startsWith("/photos/") ||
+        val.startsWith("/photo-booth/")
       ) {
         // Ignore audio/music URLs
         if (!/\.(mp3|wav|m4a|ogg|aac)(\?|$)/i.test(val)) {

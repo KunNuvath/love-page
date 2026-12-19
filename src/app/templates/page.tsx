@@ -72,7 +72,7 @@ export default function TemplatesPage() {
 
       <main className="flex-1 w-full py-10 px-4 sm:px-6 flex flex-col items-center">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10 px-2">
+        <div className="w-full text-center max-w-3xl mx-auto mb-8 sm:mb-10 px-1">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#cf493e]/10 text-[#cf493e] text-xs font-bold tracking-wider uppercase mb-3">
             <Layers className="h-3.5 w-3.5" />
             <span>Template Collection</span>
@@ -80,61 +80,61 @@ export default function TemplatesPage() {
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#2d221e] tracking-tight mb-4">
             Choose Your Perfect Love Template
           </h1>
-          <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed">
+          <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl mx-auto">
             Every love story is unique. Pick a free keepsake or unlock our handmade Premium Travel Collage to surprise your favorite person.
           </p>
 
-          {/* Category Filter Tabs (URL-synced) */}
-          <div className="mt-6 inline-flex items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1 flex-wrap justify-center">
+          {/* Category Filter Tabs (URL-synced) — symmetric 2x2 grid on mobile, single centered row on desktop */}
+          <div className="mt-6 w-full max-w-md md:w-auto md:max-w-none mx-auto grid grid-cols-2 md:inline-flex md:flex-nowrap items-stretch md:items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1.5 md:gap-1">
             <button
               type="button"
               onClick={() => selectCategory("all")}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "all"
                   ? "bg-[#2d221e] text-white shadow-xs"
                   : "text-[#68584f] hover:text-[#2d221e]"
               }`}
             >
-              All Templates (8)
+              <span className="truncate">All Templates (8)</span>
             </button>
             <button
               type="button"
               onClick={() => selectCategory("free")}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "free"
                   ? "bg-emerald-700 text-white shadow-xs"
                   : "text-[#68584f] hover:text-emerald-700"
               }`}
             >
-              Free Collection (2)
+              <span className="truncate">Free Collection (2)</span>
             </button>
             <button
               type="button"
               onClick={() => selectCategory("premium")}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "premium"
                   ? "bg-[#1d2742] text-[#f7d56a] shadow-xs"
                   : "text-[#1d2742] hover:bg-[#f7d56a]/25"
               }`}
             >
-              <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a]" />
-              <span>Premium Category (6)</span>
+              <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a] shrink-0" />
+              <span className="truncate">Premium (6)</span>
             </button>
             <button
               type="button"
               onClick={() => selectCategory("photo-booth")}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "photo-booth"
                   ? "bg-[#cf493e] text-white shadow-xs"
                   : "text-[#cf493e] hover:bg-[#cf493e]/10"
               }`}
             >
               <Camera
-                className={`h-3.5 w-3.5 ${
+                className={`h-3.5 w-3.5 shrink-0 ${
                   activeCategory === "photo-booth" ? "text-white" : "text-[#cf493e]"
                 }`}
               />
-              <span>Photo Booth (9)</span>
+              <span className="truncate">Photo Booth (10)</span>
             </button>
           </div>
         </div>
@@ -1007,13 +1007,13 @@ export default function TemplatesPage() {
       ═══════════════════════════════════════════════════════════ */}
       {activeCategory === "photo-booth" && (
         <div className="w-full max-w-6xl mb-12">
-          <div className="flex items-center justify-between mb-5 px-1">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2">
-              <Camera className="h-5 w-5 text-[#cf493e]" />
-              <span>Photo Booth Strips</span>
+          <div className="flex items-center justify-between gap-2 mb-5 px-1">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2 min-w-0">
+              <Camera className="h-5 w-5 text-[#cf493e] shrink-0" />
+              <span className="truncate">Photo Booth Strips</span>
             </h2>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full">
-              9 Strips • 100% Free
+            <span className="text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+              10 Strips • 100% Free
             </span>
           </div>
 
@@ -1043,14 +1043,14 @@ export default function TemplatesPage() {
                 <div className="flex flex-col flex-1 p-4 sm:p-5">
                   <h3 className="text-lg font-extrabold text-[#2d221e] mb-1">{t.name}</h3>
                   <p className="text-xs text-[#6e5d52] leading-relaxed mb-4 flex-1">{t.tagline}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8c786a]">
-                      <Images className="h-3.5 w-3.5" />
-                      {t.photoCount} photos
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f0e6d8]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8c786a] whitespace-nowrap shrink-0">
+                      <Images className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t.photoCount} photos</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all whitespace-nowrap shrink-0">
                       <span>Use this strip</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                     </span>
                   </div>
                 </div>

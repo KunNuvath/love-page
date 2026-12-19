@@ -1346,6 +1346,74 @@ function TravelNotebookTemplate({
   );
 }
 
+/* ═══════════════════════════════════════════════════════════
+   VOL. 10 — BURGUNDY SCRAPBOOK PHOTO STRIP (360 × 640, 9:16)
+   ═══════════════════════════════════════════════════════════ */
+function BurgundyScrapbookTemplate({ state, editable = false, onPhotoClick }: TemplateProps) {
+  return (
+    <div className={`${s.tpl} ${s.bsStage}`} aria-label="Burgundy Scrapbook Photo Strip">
+      {/* Dashed Stitched Border */}
+      <div className={s.bsStitch} aria-hidden="true" />
+
+      {/* Top-Left Torn Handwritten Letter Paper */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/photo-booth/vol10/paper-top.webp"
+        alt=""
+        draggable={false}
+        className={`${s.bsCutout} ${s.bsPaperTop}`}
+        aria-hidden="true"
+      />
+
+      {/* Bottom-Right Torn Handwritten Letter Paper */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/photo-booth/vol10/paper-bottom.webp"
+        alt=""
+        draggable={false}
+        className={`${s.bsCutout} ${s.bsPaperBottom}`}
+        aria-hidden="true"
+      />
+
+      {/* Tilted 3-Photo Cream Strip */}
+      <div className={s.bsStripWrap}>
+        <div className={s.bsStripCard}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={s.bsPhotoFrame}>
+              <PhotoSlot
+                src={state.photos[i] || ""}
+                index={i}
+                editable={editable}
+                onPhotoClick={onPhotoClick}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom-Left Pressed Flower & Orange Washi Tape */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/photo-booth/vol10/flower-tape.webp"
+        alt=""
+        draggable={false}
+        className={`${s.bsCutout} ${s.bsFlowerTape}`}
+        aria-hidden="true"
+      />
+
+      {/* Top-Right Paper Daisy */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/photo-booth/vol10/daisy.webp"
+        alt=""
+        draggable={false}
+        className={`${s.bsCutout} ${s.bsDaisy}`}
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   switch (props.template.id) {
     case "denim-lace":
@@ -1366,6 +1434,8 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       return <WovenPolaroidsTemplate {...props} />;
     case "travel-notebook":
       return <TravelNotebookTemplate {...props} />;
+    case "burgundy-scrapbook":
+      return <BurgundyScrapbookTemplate {...props} />;
     default:
       return null;
   }

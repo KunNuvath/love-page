@@ -7,7 +7,8 @@ export type PhotoBoothTemplateId =
   | "vintage-stamp"
   | "memories-strip"
   | "woven-polaroids"
-  | "travel-notebook";
+  | "travel-notebook"
+  | "burgundy-scrapbook";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -224,6 +225,24 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "caption", label: "Caption", defaultValue: "my travel\nnotebook" },
     ],
     cardBg: "#3b3730",
+  },
+  {
+    id: "burgundy-scrapbook",
+    vol: "10",
+    name: "Burgundy Scrapbook",
+    tagline:
+      "3-photo vintage strip on stitched wine cardstock with torn love letters, pressed flower, washi tape & paper daisy.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 3,
+    defaultPhotos: [
+      "/photo-booth/vol10/photo-1.jpg",
+      "/photo-booth/vol10/photo-2.jpg",
+      "/photo-booth/vol10/photo-3.jpg",
+    ],
+    textFields: [],
+    cardBg: "#6e1f2d",
   },
 ];
 
