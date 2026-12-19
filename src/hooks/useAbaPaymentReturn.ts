@@ -7,10 +7,37 @@ import { supabase } from "@/src/lib/supabase";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { markTemplateUnlockedCache } from "@/src/hooks/useTemplateAccess";
 
+const PENDING_ABA_TX_KEY = "lovepage_pending_aba_tx";
+const PENDING_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+function readPendingTranId(expectedTemplateId: string): string {
+  try {
+    const raw = localStorage.getItem(PENDING_ABA_TX_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { tranId?: string; templateId?: string; ts?: number };
+    if (!parsed?.tranId || !parsed?.ts || Date.now() - parsed.ts > PENDING_TTL_MS) {
+      localStorage.removeItem(PENDING_ABA_TX_KEY);
+      return "";
+    }
+    if (parsed.templateId && parsed.templateId !== expectedTemplateId) {
+      return "";
+    }
+    return parsed.tranId;
+  } catch {
+    return "";
+  }
+}
+
+function clearPendingTranId() {
+  try {
+    localStorage.removeItem(PENDING_ABA_TX_KEY);
+  } catch {}
+}
+
 /**
  * Automatically verifies an ABA PayWay payment when the user returns to a
- * template page with `?paid=1&tran_id=...`, unlocks the template, cleans the URL,
- * and invokes `onUnlocked`.
+ * template page with `?paid=1&tran_id=...` (or reloads/closes the ABA modal after
+ * scanning KHQR), unlocks the template, cleans the URL, and invokes `onUnlocked`.
  */
 export function useAbaPaymentReturn(options: {
   readOnly: boolean;
@@ -27,17 +54,24 @@ export function useAbaPaymentReturn(options: {
   useEffect(() => {
     if (readOnly || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") !== "1") return;
-    const tranId = params.get("tran_id") || "";
+    const isExplicitReturn = params.get("paid") === "1";
+    const urlTranId = params.get("tran_id") || "";
+    const pendingTranId = readPendingTranId(templateId);
+    const tranId = urlTranId || pendingTranId;
+
+    if (!isExplicitReturn && !pendingTranId) return;
 
     let cancelled = false;
     const verify = async () => {
-      showToast("Confirming your ABA PayWay payment...");
+      if (isExplicitReturn) {
+        showToast("Confirming your ABA PayWay payment...");
+      }
 
-      for (let attempt = 0; attempt < 5; attempt++) {
+      const maxAttempts = isExplicitReturn ? 5 : 2;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (cancelled) return;
 
-        // If we have a tran_id from ABA PayWay, ask our server to verify via check-transaction-2
+        // Ask our server to verify via ABA check-transaction-2
         if (tranId) {
           try {
             const { data: sessionData } = await supabase.auth.getSession();
@@ -53,11 +87,14 @@ export function useAbaPaymentReturn(options: {
               });
               const payload = await res.json().catch(() => ({}));
               if (res.ok && payload.approved) {
+                clearPendingTranId();
                 markTemplateUnlockedCache(queryClient, templateId, user?.id);
                 await supabase.auth.refreshSession().catch(() => {});
                 onUnlocked();
                 showToast(successMessage);
-                window.history.replaceState({}, "", cleanPath);
+                if (isExplicitReturn) {
+                  window.history.replaceState({}, "", cleanPath);
+                }
                 return;
               }
             }
@@ -70,17 +107,29 @@ export function useAbaPaymentReturn(options: {
         }));
         const latestUser = refreshed?.user || user;
         if (hasTemplateAccess(latestUser, templateId)) {
+          clearPendingTranId();
           markTemplateUnlockedCache(queryClient, templateId, latestUser?.id);
           onUnlocked();
           showToast(successMessage);
-          window.history.replaceState({}, "", cleanPath);
+          if (isExplicitReturn) {
+            window.history.replaceState({}, "", cleanPath);
+          }
+          return;
+        }
+
+        if (!isExplicitReturn) {
+          // User simply closed/cancelled unpaid modal; clear stale pending record quietly
+          clearPendingTranId();
           return;
         }
 
         await new Promise((r) => setTimeout(r, 1500));
       }
 
-      showToast("Payment received! Refresh in a moment if your unlock hasn't appeared yet.");
+      clearPendingTranId();
+      if (isExplicitReturn) {
+        showToast("Payment received! Refresh in a moment if your unlock hasn't appeared yet.");
+      }
     };
 
     verify();

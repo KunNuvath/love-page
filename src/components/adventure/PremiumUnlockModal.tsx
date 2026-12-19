@@ -50,34 +50,56 @@ declare global {
 }
 
 const ABA_PLUGIN_SRC = "https://checkout.payway.com.kh/plugins/checkout2-0.js";
+export const PENDING_ABA_TX_KEY = "lovepage_pending_aba_tx";
 
-function ensureAbaPaywayJs(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.AbaPayway?.checkout) return Promise.resolve(true);
+function getAbaPaywayInstance(): { checkout: () => void } | null {
+  if (typeof window === "undefined") return null;
+  if (window.AbaPayway?.checkout) return window.AbaPayway;
+  try {
+    // ABA's checkout.prod.js declares top-level `const AbaPayway = new AbaPay()`,
+    // which lives in the global lexical scope rather than on `window.AbaPayway`.
+    const lexical = (0, eval)("typeof AbaPayway !== 'undefined' ? AbaPayway : null");
+    if (lexical && typeof lexical.checkout === "function") {
+      return lexical as { checkout: () => void };
+    }
+  } catch {}
+  return null;
+}
 
+function waitForAbaPaywayInstance(timeoutMs = 3800): Promise<boolean> {
+  if (getAbaPaywayInstance()) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${ABA_PLUGIN_SRC}"]`
-    );
-    if (existing) {
-      if (window.AbaPayway?.checkout) {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (getAbaPaywayInstance()) {
+        clearInterval(timer);
         resolve(true);
         return;
       }
-      existing.addEventListener("load", () => resolve(Boolean(window.AbaPayway?.checkout)), {
-        once: true,
-      });
-      existing.addEventListener("error", () => resolve(false), { once: true });
-      return;
-    }
+      if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        resolve(false);
+      }
+    }, 100);
+  });
+}
 
+function ensureAbaPaywayJs(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (getAbaPaywayInstance()) return Promise.resolve(true);
+
+  const existing = document.querySelector<HTMLScriptElement>(
+    `script[src="${ABA_PLUGIN_SRC}"]`
+  );
+  if (!existing) {
     const script = document.createElement("script");
     script.src = ABA_PLUGIN_SRC;
     script.async = true;
-    script.onload = () => resolve(Boolean(window.AbaPayway?.checkout));
-    script.onerror = () => resolve(false);
     document.head.appendChild(script);
-  });
+  }
+
+  // checkout2-0.js injects checkout.prod.js inside a 1000ms setTimeout, so wait for AbaPayway
+  return waitForAbaPaywayInstance(3800);
 }
 
 async function openAbaPaywayCheckout(actionUrl: string, fields: Record<string, string>) {
@@ -106,11 +128,12 @@ async function openAbaPaywayCheckout(actionUrl: string, fields: Record<string, s
   document.body.appendChild(form);
 
   const pluginReady = await ensureAbaPaywayJs();
-  if (pluginReady && window.AbaPayway?.checkout) {
+  const instance = getAbaPaywayInstance();
+  if (pluginReady && instance) {
     // Official PayWay Plugin JS: opens as a bottom sheet on mobile or modal popup on desktop
-    window.AbaPayway.checkout();
+    instance.checkout();
   } else {
-    // Graceful fallback to Hosted View Mode if plugin script was blocked
+    // Graceful fallback to Hosted View Mode (with payment_gate=0 redirects cleanly to PayWay Checkout HTML)
     form.removeAttribute("target");
     form.submit();
   }
@@ -175,6 +198,16 @@ export default function PremiumUnlockModal({
       return data as AbaCheckoutResponse;
     },
     onSuccess: async (data) => {
+      try {
+        localStorage.setItem(
+          PENDING_ABA_TX_KEY,
+          JSON.stringify({
+            tranId: data.tranId,
+            templateId,
+            ts: Date.now(),
+          })
+        );
+      } catch {}
       // Open ABA PayWay Checkout 2.0 (bottom sheet on mobile / modal popup on desktop)
       onClose();
       await openAbaPaywayCheckout(data.actionUrl, data.fields);

@@ -172,6 +172,7 @@ export function buildAbaPurchaseForm(params: {
     cancel_url,
     continue_success_url,
     currency,
+    payment_gate: "0",
     hash,
   };
 
