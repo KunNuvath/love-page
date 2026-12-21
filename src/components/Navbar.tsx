@@ -166,7 +166,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
           >
             <span>3D Holiday Card</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325] leading-none">
-              Vol. 0{HOLIDAY_CARD_LIVE_COUNT}
+              {HOLIDAY_CARD_LIVE_COUNT}/3
             </span>
           </Link>
 
@@ -449,11 +449,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         3D Holiday Card
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325]">
-                        Vol. 0{HOLIDAY_CARD_LIVE_COUNT} of 3
+                        {HOLIDAY_CARD_LIVE_COUNT} of 3 Live
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7d6a5d] mt-0.5">
-                      Interactive 3D pop-up winter village card
+                      Interactive 3D pop-up holiday cards with music
                     </p>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#123325] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -565,11 +565,11 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   <div className="flex items-center gap-1.5">
                     <p className="text-sm font-bold text-[#2b1f1a] leading-tight">3D Holiday Card</p>
                     <span className="px-1.5 py-0.5 rounded-full bg-[#123325]/12 text-[#123325] text-[10px] font-bold leading-none">
-                      Vol. 01
+                      {HOLIDAY_CARD_LIVE_COUNT}/3 Live
                     </span>
                   </div>
                   <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
-                    Interactive 3D pop-up winter village
+                    3D pop-up village, skating pond &amp; music
                   </p>
                 </div>
               </div>

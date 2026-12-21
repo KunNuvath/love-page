@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/santas-list",
     "/holiday-cards",
     "/holiday-cards/merry-christmas",
+    "/holiday-cards/happy-holidays",
     "/terms",
     "/privacy",
     "/refund",

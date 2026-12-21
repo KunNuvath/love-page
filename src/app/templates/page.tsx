@@ -1121,7 +1121,7 @@ export default function TemplatesPage() {
               <span className="truncate">3D Holiday Card</span>
             </h2>
             <span className="text-[11px] sm:text-xs font-bold text-[#123325] bg-[#123325]/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-              Vol. 01 of 3 Live • 100% Free
+              {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Live • 100% Free
             </span>
           </div>
 

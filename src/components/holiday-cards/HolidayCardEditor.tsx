@@ -517,7 +517,13 @@ export default function HolidayCardEditor({
 
               <div className="hidden sm:flex items-center gap-2 absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] text-[#d5dfd8] pointer-events-none">
                 <Sparkles className="h-3 w-3 text-[#f0d894]" />
-                <span>Drag to rotate · Tap train, bear, tree, or sky</span>
+                <span>
+                  {template.stageTpl === "holidays"
+                    ? "Drag to rotate · Tap skaters, deer, owl, lanterns, or aurora sky"
+                    : template.stageTpl === "newyear"
+                      ? "Drag to rotate · Tap ferris wheel, clock, balloons, or sky"
+                      : "Drag to rotate · Tap train, bear, tree, or sky"}
+                </span>
               </div>
 
               <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/10 text-[11px] font-bold tracking-[-0.02em] text-[#f4efe6]/85 pointer-events-none">

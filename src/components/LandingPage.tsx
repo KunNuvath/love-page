@@ -190,9 +190,9 @@ const HERO_SHOWCASE = [
   {
     id: "holidaycard",
     label: "3D Holiday Card",
-    tag: "Vol. 01 of 3 • Free",
-    href: "/holiday-cards/merry-christmas",
-    caption: "Interactive 3D pop-up winter village with moving train, glowing lights & personal photo",
+    tag: `${LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Live • Free`,
+    href: "/holiday-cards",
+    caption: "Interactive 3D pop-up winter village & aurora skating pond with photo & song",
   },
 ] as const;
 
@@ -702,11 +702,11 @@ export default function LandingPage() {
                           3D Holiday Card
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[10px] font-bold leading-none">
-                          Vol. 0{LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3
+                          {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Free
                         </span>
                       </div>
                       <p className="text-[12px] text-[#bfd0c5] leading-snug mt-0.5 truncate">
-                        3D pop-up winter village &amp; moving train
+                        3D winter village, aurora pond &amp; music
                       </p>
                     </div>
                   </div>
@@ -760,7 +760,7 @@ export default function LandingPage() {
                   <Gift className="h-4 w-4 text-[#f0d894] shrink-0" />
                   <span>3D Holiday Card</span>
                   <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[11px] font-bold leading-none">
-                    Vol. 01
+                    {LIVE_HOLIDAY_CARD_TEMPLATES.length}/3
                   </span>
                 </Link>
               </div>
@@ -1220,7 +1220,7 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#123325] mb-2 inline-flex items-center gap-1.5">
                 <Gift className="h-3.5 w-3.5 text-[#b3303b]" />
-                <span>3D Holiday Card · Vol. 01 of 3</span>
+                <span>3D Holiday Card · {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Live</span>
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
                 Interactive 3D pop-up holiday cards.
@@ -1712,7 +1712,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/holiday-cards" className="hover:text-[#4a0f17] transition-colors">
-                    3D Holiday Card (Vol. 01 of 3)
+                    3D Holiday Card ({LIVE_HOLIDAY_CARD_TEMPLATES.length}/3 Live)
                   </Link>
                 </li>
                 <li>

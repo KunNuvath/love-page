@@ -15,13 +15,20 @@ import Navbar from "@/src/components/Navbar";
 import HolidayCardStageFrame from "@/src/components/holiday-cards/HolidayCardStageFrame";
 import {
   HOLIDAY_CARD_TEMPLATES,
+  LIVE_HOLIDAY_CARD_TEMPLATES,
   getDefaultHolidayCardState,
 } from "@/src/lib/holiday-card";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 
 export default function HolidayCardGallery() {
   useScrollMemory("holiday-cards");
-  const vol1 = HOLIDAY_CARD_TEMPLATES[0];
+  const [featuredId, setFeaturedId] = useState(
+    LIVE_HOLIDAY_CARD_TEMPLATES[LIVE_HOLIDAY_CARD_TEMPLATES.length - 1]?.id ||
+      HOLIDAY_CARD_TEMPLATES[0].id
+  );
+  const featured =
+    LIVE_HOLIDAY_CARD_TEMPLATES.find((t) => t.id === featuredId) ||
+    HOLIDAY_CARD_TEMPLATES[0];
   const [livePreview, setLivePreview] = useState(false);
 
   return (
@@ -43,24 +50,28 @@ export default function HolidayCardGallery() {
           </p>
         </div>
 
-        {/* ── Featured Vol. 01 Hero Showcase ────────────────── */}
+        {/* ── Featured Live Hero Showcase (Switchable across live volumes) ── */}
         <section className="rounded-3xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] shadow-[0_24px_60px_-20px_rgba(14,32,24,0.55)] overflow-hidden mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             {/* Left: Real 3D Render or Live Interactive 3D Stage */}
             <div className="lg:col-span-7 relative bg-[#110c09] min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] flex items-center justify-center overflow-hidden">
               {livePreview ? (
                 <HolidayCardStageFrame
-                  stageTpl={vol1.stageTpl}
+                  key={featured.id}
+                  stageTpl={featured.stageTpl}
                   mode="preview"
-                  card={getDefaultHolidayCardState(vol1)}
+                  card={getDefaultHolidayCardState(featured)}
                   className="w-full h-full min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] border-0 block"
-                  title="Live 3D Merry Christmas Pop-Up Card Preview"
+                  title={`Live 3D ${featured.name} Pop-Up Card Preview`}
                 />
               ) : (
                 <>
                   <img
-                    src={vol1.previewImage || "/holiday-cards/merry-christmas-preview.jpg"}
-                    alt="Merry Christmas 3D Pop-Up Winter Village Card"
+                    src={
+                      featured.previewImage ||
+                      "/holiday-cards/merry-christmas-preview.jpg"
+                    }
+                    alt={`${featured.name} 3D Pop-Up Holiday Card`}
                     className="w-full h-full object-cover absolute inset-0"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0e2018]/85 via-black/15 to-transparent" />
@@ -77,7 +88,7 @@ export default function HolidayCardGallery() {
 
               <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-[#0e2018]/85 backdrop-blur-md border border-[#d9b25e]/45 text-[#f0d894] text-[11px] font-bold tracking-wider uppercase">
-                  Vol. 01 of 3 · Live Now
+                  Vol. {featured.vol} of {featured.totalVols} · Live Now
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase tracking-wider">
                   Free
@@ -85,22 +96,44 @@ export default function HolidayCardGallery() {
               </div>
             </div>
 
-            {/* Right: Copy & Primary CTA */}
+            {/* Right: Copy, Volume Switcher & Primary CTA */}
             <div className="lg:col-span-5 p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
               <div>
+                {LIVE_HOLIDAY_CARD_TEMPLATES.length > 1 && (
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/6 border border-[#284a3a] mb-4">
+                    {LIVE_HOLIDAY_CARD_TEMPLATES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setFeaturedId(item.id);
+                          setLivePreview(false);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                          featured.id === item.id
+                            ? "bg-[#f0d894] text-[#1b130d]"
+                            : "text-[#c6d4ca] hover:text-white"
+                        }`}
+                      >
+                        Vol. {item.vol} · {item.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <div className="inline-flex items-center gap-1.5 text-[#d9b25e] text-[11px] font-bold uppercase tracking-[0.16em] mb-2.5">
                   <Trees className="h-3.5 w-3.5" />
-                  <span>3D Holiday Card · Vol. 01</span>
+                  <span>3D Holiday Card · Vol. {featured.vol}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#f7f2e8] tracking-tight mb-3">
-                  {vol1.name}
+                  {featured.name}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#c6d4ca] leading-relaxed mb-6">
-                  {vol1.description}
+                  {featured.description}
                 </p>
 
                 <ul className="space-y-2.5 text-xs sm:text-sm text-[#e5ede7] mb-7">
-                  {vol1.highlights.map((item) => (
+                  {featured.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-[#d9b25e] shrink-0 mt-0.5" />
                       <span>{item}</span>
@@ -111,15 +144,15 @@ export default function HolidayCardGallery() {
 
               <div className="space-y-2.5">
                 <Link
-                  href={`/holiday-cards/${vol1.id}`}
+                  href={`/holiday-cards/${featured.id}`}
                   className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] hover:brightness-105 text-[#1b130d] font-bold text-sm shadow-[0_10px_28px_rgba(0,0,0,0.35)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
                   <Sparkles className="h-4 w-4" />
-                  <span>Customize Vol. 01 Free</span>
+                  <span>Customize Vol. {featured.vol} Free</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <p className="text-[11px] text-[#9fb3a6] text-center">
-                  Tap to open · Drag to orbit · No account needed for your friend
+                  Tap to open · Drag to orbit · Background song &amp; no login for friends
                 </p>
               </div>
             </div>
@@ -138,7 +171,7 @@ export default function HolidayCardGallery() {
               </h2>
             </div>
             <span className="text-xs font-semibold text-[#6e5c50]">
-              1 of 3 editions live · More seasonal pop-ups arriving soon
+              {LIVE_HOLIDAY_CARD_TEMPLATES.length} of {HOLIDAY_CARD_TEMPLATES.length} editions live · Vol. 03 arriving soon
             </span>
           </div>
 
