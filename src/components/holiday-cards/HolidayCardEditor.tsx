@@ -526,56 +526,56 @@ export default function HolidayCardEditor({
             </>
           )}
 
-          {/* Friend Preview Bottom Controls (Exact Recipient Experience — Equal-Width Grid) */}
+          {/* Friend Preview Bottom Controls (Matches Clean Single-Row Share View) */}
           {previewAsFriend && (
-            <div className="absolute inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 px-4 pointer-events-none">
-              <div className="w-full max-w-sm mx-auto flex flex-col items-center gap-2.5">
-                {state.song?.src && (
-                  <button
-                    type="button"
-                    onClick={toggleSongPlayback}
-                    className="pointer-events-auto inline-flex items-center justify-center gap-2.5 w-full max-w-[300px] h-10 pl-1.5 pr-3.5 rounded-full bg-[#11271d]/90 hover:bg-[#173326] border border-[#d9b25e]/45 backdrop-blur-md text-xs font-semibold text-[#f4efe6] shadow-lg transition-all active:scale-[0.98] cursor-pointer"
-                  >
-                    <span className="h-7 w-7 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] flex items-center justify-center shrink-0">
-                      {isPlayingSong ? (
-                        <Pause className="h-3.5 w-3.5 fill-current" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 fill-current translate-x-[0.5px]" />
-                      )}
-                    </span>
-                    <span className="truncate flex-1 text-left">
-                      {state.song.title}
-                    </span>
-                    <Music
-                      className={`h-3.5 w-3.5 text-[#f0d894] shrink-0 ${
-                        isPlayingSong ? "animate-pulse" : ""
-                      }`}
-                    />
-                  </button>
-                )}
+            <>
+              {state.song?.src && (
+                <button
+                  type="button"
+                  onClick={toggleSongPlayback}
+                  className="absolute top-3 right-3 sm:top-4 sm:right-5 z-20 inline-flex items-center gap-2 max-w-[min(60vw,240px)] h-9 pl-1.5 pr-3 rounded-full bg-[#11271d]/85 hover:bg-[#173326] border border-[#d9b25e]/45 backdrop-blur-md text-xs font-semibold text-[#f4efe6] shadow-lg transition-all active:scale-95 cursor-pointer"
+                >
+                  <span className="h-6 w-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] flex items-center justify-center shrink-0">
+                    {isPlayingSong ? (
+                      <Pause className="h-3 w-3 fill-current" />
+                    ) : (
+                      <Play className="h-3 w-3 fill-current translate-x-[0.5px]" />
+                    )}
+                  </span>
+                  <span className="truncate flex-1 text-left">
+                    {state.song.title}
+                  </span>
+                  <Music
+                    className={`h-3 w-3 text-[#f0d894] shrink-0 ${
+                      isPlayingSong ? "animate-pulse" : ""
+                    }`}
+                  />
+                </button>
+              )}
 
+              <div className="absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] z-20 px-4 flex justify-center pointer-events-none">
                 {!isOpen ? (
                   <button
                     type="button"
                     onClick={() => {
                       setIsOpen(true);
-                      stageRef.current?.setOpen(true, 2.0);
+                      stageRef.current?.setOpen(true, 2.2);
                       if (state.song?.src) startSongPlayback();
                     }}
-                    className="pointer-events-auto w-full max-w-[240px] h-11 px-5 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] text-sm font-bold shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+                    className="pointer-events-auto h-11 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                   >
                     <Sparkles className="h-4 w-4 shrink-0" />
                     <span>Open the card</span>
                   </button>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2.5 w-full max-w-[300px]">
+                  <div className="inline-flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={() => stageRef.current?.openNote()}
-                      className="pointer-events-auto h-11 w-full px-3 rounded-full bg-[#11271d]/90 border border-[#2d5240] text-[#f4efe6] text-xs font-semibold backdrop-blur-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 border border-[#2d5240] text-[#f4efe6] text-xs sm:text-sm font-semibold backdrop-blur-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <BookOpen className="h-3.5 w-3.5 text-[#f0d894] shrink-0" />
-                      <span>Read Note</span>
+                      <span>Read note</span>
                     </button>
                     <button
                       type="button"
@@ -583,21 +583,14 @@ export default function HolidayCardEditor({
                         setIsOpen(false);
                         stageRef.current?.setOpen(false, 1.6);
                       }}
-                      className="pointer-events-auto h-11 w-full px-3 rounded-full bg-[#11271d]/90 border border-[#2d5240] text-[#f4efe6] text-xs font-semibold backdrop-blur-md inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 border border-[#2d5240] text-[#f4efe6] text-xs sm:text-sm font-semibold backdrop-blur-md inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                     >
-                      Close Card
+                      Close
                     </button>
                   </div>
                 )}
-
-                <p className="text-[11px] font-semibold tracking-tight text-[#b5c6ba]/80">
-                  Made with{" "}
-                  <span className="font-black text-[#f4efe6]">
-                    lovepage<span className="text-[#cf493e]">.</span>
-                  </span>
-                </p>
               </div>
-            </div>
+            </>
           )}
         </div>
 

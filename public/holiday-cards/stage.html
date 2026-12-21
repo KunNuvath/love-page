@@ -20,11 +20,11 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-w
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y pinch-zoom;cursor:grab}
 #gl:active{cursor:grabbing}
 body.opened #gl{cursor:pointer}
-.rhead{position:absolute;top:max(58px,calc(env(safe-area-inset-top) + 46px));left:0;right:0;z-index:3;text-align:center;padding:0 20px;pointer-events:none;transition:opacity .6s}
-.rhead h1{font-size:clamp(24px,4.2vw,42px);text-shadow:0 4px 20px rgba(0,0,0,.55)}
-.rhead p{margin:5px 0 0;color:var(--mut);font-size:clamp(13px,2.2vw,16px);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.rhead{position:absolute;top:max(54px,calc(env(safe-area-inset-top) + 44px));left:0;right:0;z-index:3;text-align:center;padding:0 20px;pointer-events:none;transition:opacity .6s}
+.rhead h1{font-size:clamp(26px,4.6vw,44px);text-shadow:0 4px 20px rgba(0,0,0,.5)}
+.rhead p{margin:5px 0 0;color:var(--mut);font-size:clamp(14px,2.2vw,17px);text-shadow:0 2px 12px rgba(0,0,0,.55)}
 body.opened .rhead,body.opening .rhead{opacity:0}
-.taphint{position:absolute;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 44px));transform:translateX(-50%);z-index:3;padding:7px 14px;border-radius:99px;background:rgba(20,16,12,.68);color:#f4ecdf;font-size:12.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
+.taphint{position:absolute;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);z-index:3;padding:7px 14px;border-radius:99px;background:rgba(20,16,12,.64);color:#f4ecdf;font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
 .taphint.on{opacity:1}
 #loading{position:absolute;inset:0;display:grid;place-items:center;z-index:2;color:var(--mut);font-size:14px;letter-spacing:.02em;background:#110c09;transition:opacity .5s}
 #loading.gone{opacity:0;pointer-events:none}
@@ -87,11 +87,11 @@ const SAMPLE_MSG = {
 const sampleFor = tpl => ({ tpl, to: 'Ana', from: 'Sam', photo: 'sample', msg: SAMPLE_MSG[tpl] });
 const SAMPLE = sampleFor(new URLSearchParams(location.search).get('tpl') || 'christmas');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SMALL = Math.min(screen.width, screen.height) < 768 || (navigator.maxTouchPoints > 0 && window.innerWidth < 900);
+const SMALL = Math.min(screen.width, screen.height) < 700;
 
 /* ---------- paint kit ---------- */
 const TAU = Math.PI * 2, DP = 1000;
-const RES_K = SMALL ? 0.6 : 1;
+const RES_K = SMALL ? 0.85 : 1;
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -1352,7 +1352,7 @@ let cur = null, BS = null;
 let poses = null, openP = 0, tween = null, yaw = 0, yawTarget = 0, drag = null, ptr = { x: 0, y: 0, tx: 0, ty: 0 }, clock = new THREE.Clock(), live = 0, openedAt = -1;
 const rockets = [];
 
-function tex(c, srgb) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(SMALL ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); return t; }
+function tex(c, srgb) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
 function makeGrain() {
   const N = 256, h = new Float32Array(N * N), r = rng(3);
   for (let i = 0; i < N * N; i++) h[i] = r();
@@ -1419,7 +1419,7 @@ function bulbs(parent, mesh, P, colors, kind, r = .0072) {
 
 /* the parts every design shares: the room, the light, the particles */
 function buildWorld() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, SMALL ? 1.35 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.localClippingEnabled = true;
   renderer.toneMapping = composer ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   scene = new THREE.Scene(); scene.background = new THREE.Color('#110c09'); scene.fog = new THREE.Fog('#110c09', 6, 15);
@@ -1431,7 +1431,7 @@ function buildWorld() {
 
   scene.add(new THREE.HemisphereLight('#c3cff5', '#3a2416', .5));
   const key = new THREE.DirectionalLight('#fff0d8', 2.25); key.position.set(-1.5, 3.1, 3.0); key.target.position.set(0, .3, .4);
-  key.castShadow = true; key.shadow.mapSize.set(SMALL ? 1024 : 4096, SMALL ? 1024 : 4096); Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.5, bottom: -1.2, near: 1, far: 8 });
+  key.castShadow = true; key.shadow.mapSize.set(SMALL ? 2048 : 4096, SMALL ? 2048 : 4096); Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.5, bottom: -1.2, near: 1, far: 8 });
   key.shadow.bias = -.0003; key.shadow.normalBias = .004; key.shadow.radius = 3; scene.add(key, key.target);
   const rim = new THREE.DirectionalLight('#9fb5ff', .7); rim.position.set(1.2, 2.2, -2.5); scene.add(rim);
   warm = new THREE.PointLight('#ffc07a', 0, 1.6, 2); warm.position.set(0, .62, .12); scene.add(warm);
@@ -1451,7 +1451,7 @@ function buildWorld() {
   const fc = cv(64, 64), f = fc.getContext('2d'), fg = f.createRadialGradient(32, 32, 0, 32, 32, 32); fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(.4, 'rgba(255,255,255,.6)'); fg.addColorStop(1, 'rgba(255,255,255,0)'); f.fillStyle = fg; f.fillRect(0, 0, 64, 64);
   SOFT = tex(fc, true);
   if (!reduce) {
-    const N = SMALL ? 200 : 420, pos = new Float32Array(N * 3), sp = new Float32Array(N), r3 = rng(21);
+    const N = 420, pos = new Float32Array(N * 3), sp = new Float32Array(N), r3 = rng(21);
     for (let i = 0; i < N; i++) { pos[i * 3] = -1.8 + r3() * 3.6; pos[i * 3 + 1] = r3() * 2; pos[i * 3 + 2] = -1 + r3() * 2.6; sp[i] = .04 + r3() * .07; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .014, map: SOFT, transparent: true, depthWrite: false, opacity: .85, color: '#f3f6ff' }));
@@ -1465,7 +1465,7 @@ function buildWorld() {
     confetti = { pts: cpts, pos: cpos, col: ccol, base: cbase, sp: csp, ph: cph, N: CN }; cpts.visible = false; scene.add(cpts);
   }
   for (let i = 0; i < 36; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SOFT, color: '#dfe4ea', transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); smoke.push({ s, life: 0 }); }
-  fx = makeFX(SMALL ? 900 : 2600, .024); fxs = makeFX(SMALL ? 1000 : 3200, .0068); fx.trail = true;
+  fx = makeFX(2600, .024); fxs = makeFX(3200, .0068); fx.trail = true;
 }
 
 /* sparks, fireworks and the sparkler share two additive particle pools */
@@ -1810,7 +1810,7 @@ function resize() {
   if (!renderer || !camera) return;
   const r = $('stage').getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
   renderer.setSize(w, h, false); if (composer) composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-  const tall = camera.aspect < .9, barH = (SMALL ? 168 : 154) / h, topH = (headerSpace + 48) / h;
+  const tall = camera.aspect < .9, barH = 116 / h, topH = (headerSpace + 36) / h;
   const openPts = [V(-.8, 0, 1), V(.8, 0, 1), V(-.8, 1.03, -.06), V(.8, 1.03, -.06), V(0, 1.5, -.06), V(-.36, 1.38, -.06), V(.36, 1.38, -.06), V(-.55, 1.06, -.06), V(.55, 1.06, -.06), V(-.8, 0, 0), V(.8, 0, 0)];
   const shutPts = [V(-.8, 0, 0), V(.8, 0, 0), V(-.8, .03, 1), V(.8, .03, 1)];
   poses = [fitPose(shutPts, tall ? .95 : 1.0, V(0, 0, .5), Math.max(.18, topH * 2 + .05), Math.max(.2, barH * 2), tall ? .1 : .3), fitPose(openPts, tall ? .6 : .6, V(0, .45, .45), .05, Math.max(.06, barH * 2 - .1), .03),
@@ -1950,7 +1950,7 @@ function notifyParent(msg) {
 function syncHeader() {
   const isViewer = stageMode === 'viewer';
   $('rhead').hidden = !isViewer;
-  headerSpace = isViewer ? 116 : 0;
+  headerSpace = isViewer ? 96 : 0;
   if (isViewer) {
     $('r-title').textContent = currentCard.to ? 'A card for ' + currentCard.to : 'A card for you';
     $('r-from').textContent = currentCard.from
@@ -2064,32 +2064,25 @@ window.addEventListener('message', async event => {
   }
 });
 
-/* ---------- boot ---------- */
+/* ---------- boot (full cinema quality on every device) ---------- */
 (async () => {
-  // Desktop loads full postprocessing (N8AO + Bloom + DoF); mobile skips heavy SSAO passes for locked 60 FPS & instant load
-  const libs = (renderer && !SMALL)
+  const libs = renderer
     ? Promise.all([import('postprocessing'), import('n8ao').catch(() => null)]).catch(() => [null, null])
     : Promise.resolve([null, null]);
   try {
     await Promise.race([
       Promise.all(['158px "Pinyon Script"', '600 60px Caveat', '600 30px Fraunces', '100px "Abril Fatface"'].map(f => document.fonts.load(f))),
-      new Promise(r => setTimeout(r, 3000))
+      new Promise(r => setTimeout(r, 3500))
     ]);
   } catch {}
   if (renderer) {
-    [PP, N8] = await Promise.race([libs, new Promise(r => setTimeout(() => r([null, null]), 7000))]);
+    [PP, N8] = await Promise.race([libs, new Promise(r => setTimeout(() => r([null, null]), 8000))]);
     try {
       buildWorld();
-      if (!SMALL && PP) {
-        try {
-          setupComposer();
-        } catch (e) {
-          console.warn(e);
-          composer = null;
-          dofFx = null;
-          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        }
-      } else {
+      try {
+        setupComposer();
+      } catch (e) {
+        console.warn(e);
         composer = null;
         dofFx = null;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
