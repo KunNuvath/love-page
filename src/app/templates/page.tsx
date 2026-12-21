@@ -81,7 +81,7 @@ export default function TemplatesPage() {
             Choose Your Perfect Love Template
           </h1>
           <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl mx-auto">
-            Every love story is unique. Pick a free keepsake or unlock our handmade Premium Travel Collage to surprise your favorite person.
+            Every love story is unique. Explore our classic scrapbooks, interactive 3D flipbooks, and {PHOTO_BOOTH_TEMPLATES.length} vintage Photo Booth strips — all 100% free.
           </p>
 
           {/* Category Filter Tabs (URL-synced) — symmetric 2x2 grid on mobile, single centered row on desktop */}
@@ -95,7 +95,7 @@ export default function TemplatesPage() {
                   : "text-[#68584f] hover:text-[#2d221e]"
               }`}
             >
-              <span className="truncate">All Templates (8)</span>
+              <span className="truncate">All ({8 + PHOTO_BOOTH_TEMPLATES.length})</span>
             </button>
             <button
               type="button"
@@ -134,7 +134,7 @@ export default function TemplatesPage() {
                   activeCategory === "photo-booth" ? "text-white" : "text-[#cf493e]"
                 }`}
               />
-              <span className="truncate">Photo Booth (10)</span>
+              <span className="truncate">Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})</span>
             </button>
           </div>
         </div>
@@ -1019,9 +1019,9 @@ export default function TemplatesPage() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════
-          3. PHOTO BOOTH COLLECTION (Vol. 01 – Vol. 08 — Inline Tab)
+          3. PHOTO BOOTH COLLECTION (Shown in both "All" and "Photo Booth" tabs)
       ═══════════════════════════════════════════════════════════ */}
-      {activeCategory === "photo-booth" && (
+      {(activeCategory === "all" || activeCategory === "photo-booth") && (
         <div className="w-full max-w-6xl mb-12">
           <div className="flex items-center justify-between gap-2 mb-5 px-1">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2 min-w-0">
@@ -1029,7 +1029,7 @@ export default function TemplatesPage() {
               <span className="truncate">Photo Booth Strips</span>
             </h2>
             <span className="text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-600/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-              11 Strips • 100% Free
+              {PHOTO_BOOTH_TEMPLATES.length} Strips • 100% Free
             </span>
           </div>
 

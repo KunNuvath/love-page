@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useId, useLayoutEffect, us
 import type { PhotoBoothState, PhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getTravelNotebookCanvases } from "@/src/lib/travel-notebook-assets";
 import { getHolidayMemoriesCanvases } from "@/src/lib/holiday-memories-assets";
+import { getChristmasGinghamCanvases } from "@/src/lib/christmas-gingham-assets";
 import s from "./photobooth.module.css";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1619,6 +1620,116 @@ function HolidayMemoriesTemplate({
   );
 }
 
+/* ═══ 12 · Christmas Gingham Polaroid Collage ═══ */
+function ChristmasGinghamTemplate({
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const f1Ref = useRef<HTMLCanvasElement>(null);
+  const f2Ref = useRef<HTMLCanvasElement>(null);
+  const f3Ref = useRef<HTMLCanvasElement>(null);
+  const heart1Ref = useRef<HTMLCanvasElement>(null);
+  const hollyTopRef = useRef<HTMLCanvasElement>(null);
+  const stockingsRef = useRef<HTMLCanvasElement>(null);
+  const tagRef = useRef<HTMLCanvasElement>(null);
+  const carouselRef = useRef<HTMLCanvasElement>(null);
+  const heart2Ref = useRef<HTMLCanvasElement>(null);
+  const miniCaneRef = useRef<HTMLCanvasElement>(null);
+  const treeRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const paint = () => {
+      if (cancelled) return;
+      const assets = getChristmasGinghamCanvases();
+      const pairs: [HTMLCanvasElement | null, HTMLCanvasElement][] = [
+        [bgRef.current, assets.bg],
+        [f1Ref.current, assets.frame1],
+        [f2Ref.current, assets.frame2],
+        [f3Ref.current, assets.frame3],
+        [heart1Ref.current, assets.heart1],
+        [hollyTopRef.current, assets.hollyTop],
+        [stockingsRef.current, assets.stockings],
+        [tagRef.current, assets.tag],
+        [carouselRef.current, assets.carousel],
+        [heart2Ref.current, assets.heart2],
+        [miniCaneRef.current, assets.miniCane],
+        [treeRef.current, assets.tree],
+      ];
+      for (const [target, source] of pairs) {
+        if (!target) continue;
+        target.width = source.width;
+        target.height = source.height;
+        const ctx = target.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, target.width, target.height);
+          ctx.drawImage(source, 0, 0);
+        }
+      }
+    };
+    const raf = requestAnimationFrame(paint);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const tagText = state.texts.tag ?? "'tis\nthe\ndamn\nseason";
+
+  return (
+    <div className={`${s.tpl} ${s.christmasGingham}`}>
+      {/* 1. Woven Gingham & Hand-Cut Cream Parchment Mat */}
+      <canvas ref={bgRef} className={s.cgpBgCanvas} width={1080} height={1920} aria-hidden="true" />
+
+      {/* 2. Three Slim Hand-Cut Burgundy Polaroid Frames */}
+      <div className={`${s.cgpPolaroid} ${s.cgpPolaroid1}`}>
+        <canvas ref={f1Ref} className={s.cgpPolaroidBg} width={520} height={590} aria-hidden="true" />
+        <div className={s.cgpPhotoSlot}>
+          <PhotoSlot src={state.photos[0] || ""} index={0} editable={editable} onPhotoClick={onPhotoClick} />
+        </div>
+      </div>
+
+      <div className={`${s.cgpPolaroid} ${s.cgpPolaroid2}`}>
+        <canvas ref={f2Ref} className={s.cgpPolaroidBg} width={520} height={590} aria-hidden="true" />
+        <div className={s.cgpPhotoSlot}>
+          <PhotoSlot src={state.photos[1] || ""} index={1} editable={editable} onPhotoClick={onPhotoClick} />
+        </div>
+      </div>
+
+      <div className={`${s.cgpPolaroid} ${s.cgpPolaroid3}`}>
+        <canvas ref={f3Ref} className={s.cgpPolaroidBg} width={520} height={590} aria-hidden="true" />
+        <div className={s.cgpPhotoSlot}>
+          <PhotoSlot src={state.photos[2] || ""} index={2} editable={editable} onPhotoClick={onPhotoClick} />
+        </div>
+      </div>
+
+      {/* 3. Eight Hand-Cut Watercolor Stickers & Editable Kraft Gift Tag */}
+      <canvas ref={heart1Ref} className={`${s.cgpSticker} ${s.cgpHeart1}`} width={280} height={280} aria-hidden="true" />
+      <canvas ref={hollyTopRef} className={`${s.cgpSticker} ${s.cgpHollyTop}`} width={320} height={320} aria-hidden="true" />
+      <canvas ref={stockingsRef} className={`${s.cgpSticker} ${s.cgpStockings}`} width={560} height={390} aria-hidden="true" />
+
+      <div className={s.cgpTagWrap}>
+        <canvas ref={tagRef} className={s.cgpTagCanvas} width={250} height={446} aria-hidden="true" />
+        <EditableText
+          value={tagText}
+          editable={editable}
+          className={s.cgpTagText}
+          label="Gift tag text"
+          onChange={(v) => onTextChange?.("tag", v)}
+        />
+      </div>
+
+      <canvas ref={carouselRef} className={`${s.cgpSticker} ${s.cgpCarousel}`} width={440} height={500} aria-hidden="true" />
+      <canvas ref={heart2Ref} className={`${s.cgpSticker} ${s.cgpHeart2}`} width={340} height={340} aria-hidden="true" />
+      <canvas ref={miniCaneRef} className={`${s.cgpSticker} ${s.cgpMiniCane}`} width={220} height={305} aria-hidden="true" />
+      <canvas ref={treeRef} className={`${s.cgpSticker} ${s.cgpTree}`} width={560} height={736} aria-hidden="true" />
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   let content: React.ReactNode = null;
   switch (props.template.id) {
@@ -1654,6 +1765,9 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       break;
     case "holiday-memories":
       content = <HolidayMemoriesTemplate {...props} />;
+      break;
+    case "christmas-gingham":
+      content = <ChristmasGinghamTemplate {...props} />;
       break;
     default:
       content = null;

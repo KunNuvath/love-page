@@ -6,6 +6,7 @@ import {
   La_Belle_Aurore,
   Mali,
   Mrs_Saint_Delafield,
+  Oswald,
   Playfair_Display,
   Sacramento,
 } from "next/font/google";
@@ -71,4 +72,11 @@ export const maliPb = Mali({
   display: "swap",
 });
 
-export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable} ${maliPb.variable}`;
+export const oswaldPb = Oswald({
+  weight: ["500", "600"],
+  subsets: ["latin"],
+  variable: "--font-pb-oswald",
+  display: "swap",
+});
+
+export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable} ${maliPb.variable} ${oswaldPb.variable}`;

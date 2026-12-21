@@ -3,6 +3,7 @@
 import type { PhotoBoothState, PhotoBoothTemplate } from "./photo-booth";
 import { getTravelNotebookCanvases } from "./travel-notebook-assets";
 import { getHolidayMemoriesCanvases, HOLIDAY_MOTH_SVG } from "./holiday-memories-assets";
+import { getChristmasGinghamCanvases } from "./christmas-gingham-assets";
 
 const DENIM_DOTS: [number, number, number][] = [
   [16, 126, 14], [56, 262, 15], [88, 52, 14], [186, 4, 14], [172, 250, 14], [276, 260, 14],
@@ -337,6 +338,7 @@ export async function renderPhotoStripToBlob(
   const frauncesFont = resolveLoadedFontFamily("--font-pb-fraunces", "Georgia, serif", scopeEl);
   const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
   const maliFont = resolveLoadedFontFamily("--font-pb-mali", '"Mali", cursive', scopeEl);
+  const oswaldFont = resolveLoadedFontFamily("--font-pb-oswald", '"Oswald", sans-serif', scopeEl);
 
   // Explicitly ensure the exact font weights for this template are loaded before Canvas draw
   const fontSpecsByTemplate: Record<string, string[]> = {
@@ -353,6 +355,7 @@ export async function renderPhotoStripToBlob(
       `500 6px ${monoFont}`,
     ],
     "holiday-memories": [`700 27px ${maliFont}`, `600 23px ${maliFont}`],
+    "christmas-gingham": [`500 12.24px ${oswaldFont}`],
   };
   await ensureFontsLoaded(fontSpecsByTemplate[template.id] ?? []);
 
@@ -1648,6 +1651,110 @@ export async function renderPhotoStripToBlob(
     ctx.font = `600 23px ${maliFont}`;
     ctx.fillText(line2, W / 2, capBottom - l2Height / 2);
     ctx.restore();
+  } else if (template.id === "christmas-gingham") {
+    const assets = getChristmasGinghamCanvases();
+
+    // 1. Woven gingham & hand-cut parchment mat background
+    ctx.drawImage(assets.bg, 0, 0, W, H);
+
+    // 2. Three slim hand-cut burgundy Polaroid frames (exact S-curve matching CSS 1:1)
+    const polaroids: Array<{
+      frame: HTMLCanvasElement;
+      left: number;
+      top: number;
+      width: number;
+      rot: number;
+    }> = [
+      { frame: assets.frame1, left: 0.205, top: 0.052, width: 0.475, rot: -9.6 },
+      { frame: assets.frame2, left: 0.308, top: 0.328, width: 0.475, rot: 4.4 },
+      { frame: assets.frame3, left: 0.165, top: 0.604, width: 0.475, rot: -7.5 },
+    ];
+
+    polaroids.forEach((p, i) => {
+      const pw = W * p.width;
+      const ph = pw * 1.135;
+      const px = W * p.left;
+      const py = H * p.top;
+
+      ctx.save();
+      ctx.translate(px + pw / 2, py + ph / 2);
+      ctx.rotate((p.rot * Math.PI) / 180);
+
+      ctx.save();
+      ctx.shadowColor = "rgba(24, 4, 6, 0.36)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 6;
+      ctx.drawImage(p.frame, -pw / 2, -ph / 2, pw, ph);
+      ctx.restore();
+
+      // Inner photo window (4.8% sides, 4.2% top, 11.8% bottom chin)
+      const ix = -pw / 2 + pw * 0.048;
+      const iy = -ph / 2 + ph * 0.042;
+      const iw = pw * (1 - 0.096);
+      const ih = ph * (1 - 0.042 - 0.118);
+
+      drawCover(ctx, images[i], ix, iy, iw, ih, { fallbackBg: "#070506" });
+      ctx.restore();
+    });
+
+    const drawSticker = (
+      source: HTMLCanvasElement,
+      left: number,
+      top: number,
+      width: number,
+      aspect: number,
+      rot: number
+    ) => {
+      const sw = W * width;
+      const sh = sw / aspect;
+      const sx = W * left;
+      const sy = H * top;
+      ctx.save();
+      ctx.translate(sx + sw / 2, sy + sh / 2);
+      if (rot) ctx.rotate((rot * Math.PI) / 180);
+      ctx.shadowColor = "rgba(26, 8, 8, 0.30)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetX = 1.5;
+      ctx.shadowOffsetY = 3.5;
+      ctx.drawImage(source, -sw / 2, -sh / 2, sw, sh);
+      ctx.restore();
+    };
+
+    // Exact CSS z-index order (16 -> 17 -> 18 -> 19 -> 20)
+    drawSticker(assets.heart1, 0.09, 0.064, 0.125, 1.0, -12);
+    drawSticker(assets.hollyTop, 0.59, 0.004, 0.155, 1.0, 0);
+    drawSticker(assets.miniCane, 0.87, 0.67, 0.105, 0.72, -8);
+
+    // Editable Kraft Gift Tag (z: 17)
+    const tagW = W * 0.17;
+    const tagH = tagW / 0.56;
+    const tagX = W * 0.155;
+    const tagY = H * 0.322;
+    ctx.save();
+    ctx.translate(tagX + tagW / 2, tagY + tagH / 2);
+    ctx.rotate((23 * Math.PI) / 180);
+    ctx.save();
+    ctx.shadowColor = "rgba(30, 12, 8, 0.30)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 1.5;
+    ctx.shadowOffsetY = 3.5;
+    ctx.drawImage(assets.tag, -tagW / 2, -tagH / 2, tagW, tagH);
+    ctx.restore();
+
+    const tagText = state.texts.tag ?? "'tis\nthe\ndamn\nseason";
+    const fontSize = W * 0.034; // 12.24px on 360px canvas
+    const lineH = fontSize * 1.16;
+    ctx.fillStyle = "#2b2621";
+    ctx.font = `500 ${fontSize}px ${oswaldFont}`;
+    setCanvasLetterSpacing(ctx, fontSize * 0.02);
+    // Vertical midpoint of inset 27%..92% = 59.5% of tagH
+    drawMultilineText(ctx, tagText, 0, -tagH * 0.5 + tagH * 0.595, lineH, "center", tagW * 0.8, "middle");
+    ctx.restore();
+
+    drawSticker(assets.stockings, 0.655, 0.205, 0.345, 1.44, 0);
+    drawSticker(assets.heart2, 0.582, 0.595, 0.165, 1.0, 14);
+    drawSticker(assets.carousel, 0.098, 0.462, 0.26, 0.88, -7);
+    drawSticker(assets.tree, 0.58, 0.652, 0.415, 0.76, 0);
   }
 
   return new Promise((resolve, reject) => {

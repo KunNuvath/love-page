@@ -183,9 +183,9 @@ const HERO_SHOWCASE = [
   {
     id: "photobooth",
     label: "Photo Booth",
-    tag: "11 Strips • Free",
+    tag: `${PHOTO_BOOTH_TEMPLATES.length} Strips • Free`,
     href: "/photo-booth",
-    caption: "11 vintage photostrip & collage templates → Download PNG or share with a song",
+    caption: `${PHOTO_BOOTH_TEMPLATES.length} vintage photostrip & collage templates → Download PNG or share with a song`,
   },
 ] as const;
 
@@ -598,41 +598,112 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Copy Column */}
             <div className="lg:col-span-6 text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-[#e3d4c0] text-[11px] font-semibold tracking-wider uppercase text-[#5a483e] mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-[#e3d4c0] text-[11px] font-semibold tracking-wider uppercase text-[#5a483e] mb-5 sm:mb-6">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#cf493e]" />
-                <span>Digital Keepsake Atelier • 8 Templates</span>
+                <span>100% Free · Scrapbooks, 3D Books &amp; Photo Booth</span>
               </div>
 
-              <h1 className="text-[34px] xs:text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.03em] text-[#221712] leading-[1.08] mb-5">
+              <h1 className="text-[32px] xs:text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.03em] text-[#221712] leading-[1.08] mb-4 sm:mb-5">
                 Turn your favorite memories into a timeless{" "}
                 <span className="text-[#4a0f17]">digital keepsake.</span>
               </h1>
 
-              <p className="text-sm sm:text-base lg:text-[17px] text-[#5e4d42] leading-relaxed max-w-xl mb-8">
-                Craft realistic 3D page-flipping photo books and vintage scrapbooks in minutes.
-                Start with 2 free templates or unlock a handcrafted 3D flipbook once — no subscriptions, ever.
+              <p className="text-sm sm:text-base lg:text-[17px] text-[#5e4d42] leading-relaxed max-w-xl mb-6 sm:mb-7">
+                Create interactive 3D page-flipping photo books, vintage scrapbooks, and instant Photo Booth strips — completely free to customize, download, and share.
               </p>
 
-              {/* Primary CTAs */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-8">
+              {/* Primary 2-Path CTAs (Clear, Mobile-First: Books vs Photo Booth) */}
+              <div className="grid grid-cols-1 xs:grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mb-4">
                 <a
                   href="#collection"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-98"
                 >
-                  <span>Explore All 8 Templates</span>
-                  <ArrowRight className="h-4 w-4 text-[#e5c678]" />
+                  <BookOpen className="h-4 w-4 text-[#e5c678] shrink-0" />
+                  <span>Scrapbooks &amp; 3D Books</span>
+                  <ArrowRight className="h-4 w-4 text-[#e5c678] shrink-0" />
                 </a>
 
-                <a
-                  href="#studio"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#dfd0bc] shadow-2xs transition-all active:scale-98"
+                <Link
+                  href="/photo-booth"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3c8bc] hover:border-[#cf493e]/50 shadow-2xs transition-all active:scale-98"
                 >
-                  <span>Try Free Studio</span>
+                  <Camera className="h-4 w-4 text-[#cf493e] shrink-0" />
+                  <span>Photo Booth</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#cf493e]/12 text-[#cf493e] text-[11px] font-bold leading-none">
+                    {PHOTO_BOOTH_TEMPLATES.length} Strips
+                  </span>
+                </Link>
+              </div>
+
+              {/* At-a-Glance Mobile-Friendly Category Map (So Users Instantly Know & Remember Every Format) */}
+              <div className="grid grid-cols-3 gap-2 mb-6 sm:mb-7">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTemplateFilter("free");
+                    document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="group text-left p-2.5 sm:p-3 rounded-2xl bg-white/85 hover:bg-white border border-[#e5d7c4] hover:border-[#4a0f17]/30 transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="h-6 w-6 rounded-lg bg-emerald-700/10 text-emerald-800 inline-flex items-center justify-center shrink-0">
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-[10px] font-bold text-[#8a7668]">2</span>
+                  </div>
+                  <p className="text-xs font-bold text-[#221712] leading-tight truncate">
+                    Scrapbooks
+                  </p>
+                  <p className="text-[10px] text-[#7a675a] leading-tight mt-0.5 truncate">
+                    Polaroid &amp; Book
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTemplateFilter("premium");
+                    document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="group text-left p-2.5 sm:p-3 rounded-2xl bg-white/85 hover:bg-white border border-[#e5d7c4] hover:border-[#4a0f17]/30 transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="h-6 w-6 rounded-lg bg-[#4a0f17]/10 text-[#4a0f17] inline-flex items-center justify-center shrink-0">
+                      <BookOpen className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-[10px] font-bold text-[#8a7668]">6</span>
+                  </div>
+                  <p className="text-xs font-bold text-[#221712] leading-tight truncate">
+                    3D Flipbooks
+                  </p>
+                  <p className="text-[10px] text-[#7a675a] leading-tight mt-0.5 truncate">
+                    Velvet &amp; Leather
+                  </p>
+                </button>
+
+                <a
+                  href="#photo-booth"
+                  className="group text-left p-2.5 sm:p-3 rounded-2xl bg-white/85 hover:bg-white border border-[#e5d7c4] hover:border-[#cf493e]/40 transition-all active:scale-[0.98]"
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="h-6 w-6 rounded-lg bg-[#cf493e]/12 text-[#cf493e] inline-flex items-center justify-center shrink-0">
+                      <Camera className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-[10px] font-bold text-[#cf493e]">
+                      {PHOTO_BOOTH_TEMPLATES.length}
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-[#221712] leading-tight truncate">
+                    Photo Booth
+                  </p>
+                  <p className="text-[10px] text-[#7a675a] leading-tight mt-0.5 truncate">
+                    Strips &amp; PNG
+                  </p>
                 </a>
               </div>
 
               {/* Quiet Trust Bar */}
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#6f5d51] font-medium pt-2 border-t border-[#e5d7c4]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6f5d51] font-medium pt-3 border-t border-[#e5d7c4]">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
                   100% free to create &amp; share
@@ -643,11 +714,7 @@ export default function LandingPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  Permanent share link
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  14-day refund policy
+                  Download PNG or share link
                 </span>
               </div>
             </div>
@@ -719,19 +786,19 @@ export default function LandingPage() {
                 Collection
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
-                Eight handcrafted formats, all free.
+                Scrapbooks &amp; 3D Flipbooks.
               </h2>
               <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
-                Preview every template live before you decide. Free templates stay free forever; premium 3D flipbooks unlock with a single payment.
+                Every format is 100% free — preview live, customize with your photos &amp; song, and share a permanent link.
               </p>
             </div>
 
-            {/* Clean Segmented Filter */}
-            <div className="inline-flex items-center p-1 rounded-full bg-[#efe6d8] border border-[#e2d3be] self-start md:self-auto shrink-0">
+            {/* Clean Segmented Filter (Mobile-Friendly Horizontal Wrap) */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl sm:rounded-full bg-[#efe6d8] border border-[#e2d3be] self-start md:self-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setTemplateFilter("all")}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   templateFilter === "all"
                     ? "bg-[#221712] text-[#faf6ef] shadow-xs"
                     : "text-[#5e4d42] hover:text-[#221712]"
@@ -742,26 +809,33 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => setTemplateFilter("free")}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   templateFilter === "free"
                     ? "bg-emerald-800 text-white shadow-xs"
                     : "text-[#5e4d42] hover:text-emerald-800"
                 }`}
               >
-                Free (2)
+                Classic (2)
               </button>
               <button
                 type="button"
                 onClick={() => setTemplateFilter("premium")}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
                   templateFilter === "premium"
                     ? "bg-[#4a0f17] text-[#f7efe0] shadow-xs"
                     : "text-[#4a0f17] hover:bg-[#4a0f17]/10"
                 }`}
               >
-                <Crown className="h-3 w-3 text-[#c9a24a]" />
-                <span>Premium (6)</span>
+                <BookOpen className="h-3 w-3 text-[#c9a24a]" />
+                <span>3D Books (6)</span>
               </button>
+              <a
+                href="#photo-booth"
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 text-[#cf493e] bg-white/80 hover:bg-white border border-[#cf493e]/20 transition-all"
+              >
+                <Camera className="h-3 w-3" />
+                <span>Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})</span>
+              </a>
             </div>
           </div>
 
@@ -910,10 +984,10 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2 inline-flex items-center gap-1.5">
                 <Camera className="h-3.5 w-3.5" />
-                <span>Photo Booth Collection · 11 Strips</span>
+                <span>Photo Booth Collection · {PHOTO_BOOTH_TEMPLATES.length} Strips</span>
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
-                Ten vintage photostrips &amp; collages, 100% free.
+                {PHOTO_BOOTH_TEMPLATES.length} vintage photostrips &amp; collages, 100% free.
               </h2>
               <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
                 Drop in your photos, edit captions, add a song, and download a crisp PNG or share a keepsake link instantly.
@@ -1097,7 +1171,7 @@ export default function LandingPage() {
                 num: "01",
                 icon: BookOpen,
                 title: "Choose your format",
-                desc: "Browse all 8 scrapbooks and 3D flipbooks. Flip through every page live before choosing.",
+                desc: "Pick from scrapbooks, 3D flipbooks, or Photo Booth strips — preview every template live before creating.",
               },
               {
                 num: "02",

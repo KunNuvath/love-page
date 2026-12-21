@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/travel-notebook",
     "/photo-booth/burgundy-scrapbook",
     "/photo-booth/holiday-memories",
+    "/photo-booth/christmas-gingham",
     "/terms",
     "/privacy",
     "/refund",

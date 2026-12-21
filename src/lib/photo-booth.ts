@@ -9,7 +9,8 @@ export type PhotoBoothTemplateId =
   | "woven-polaroids"
   | "travel-notebook"
   | "burgundy-scrapbook"
-  | "holiday-memories";
+  | "holiday-memories"
+  | "christmas-gingham";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -266,6 +267,26 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "line2", label: "Title Line 2", defaultValue: "Memories" },
     ],
     cardBg: "#51603f",
+  },
+  {
+    id: "christmas-gingham",
+    vol: "12",
+    name: "Christmas Gingham",
+    tagline:
+      "Woven red gingham & hand-cut parchment collage with 3 burgundy Polaroids, watercolor stockings, carousel, tree & editable kraft gift tag.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 3,
+    defaultPhotos: [
+      u("photo-1512389142860-9c449e58a543", 640),
+      u("photo-1543589077-47d81606c1bf", 640),
+      u("photo-1513297887119-d46091b24bfa", 640),
+    ],
+    textFields: [
+      { key: "tag", label: "Gift Tag", defaultValue: "'tis\nthe\ndamn\nseason" },
+    ],
+    cardBg: "#500e15",
   },
 ];
 
