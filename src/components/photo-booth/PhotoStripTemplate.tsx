@@ -5,6 +5,10 @@ import type { PhotoBoothState, PhotoBoothTemplate } from "@/src/lib/photo-booth"
 import { getTravelNotebookCanvases } from "@/src/lib/travel-notebook-assets";
 import { getHolidayMemoriesCanvases } from "@/src/lib/holiday-memories-assets";
 import { getChristmasGinghamCanvases } from "@/src/lib/christmas-gingham-assets";
+import {
+  getSantasListMerryCanvas,
+  getSantasListStaticCanvases,
+} from "@/src/lib/santas-list-assets";
 import s from "./photobooth.module.css";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1730,6 +1734,163 @@ function ChristmasGinghamTemplate({
   );
 }
 
+/* ═══ 13 · Santa's List Vintage 4-Photo Postcard ═══ */
+function SantasListTemplate({
+  state,
+  editable = false,
+  onPhotoClick,
+  onTextChange,
+}: TemplateProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const paperRef = useRef<HTMLCanvasElement>(null);
+  const stampRef = useRef<HTMLCanvasElement>(null);
+  const santaRef = useRef<HTMLCanvasElement>(null);
+  const merryRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const drawTo = (target: HTMLCanvasElement | null, source: HTMLCanvasElement) => {
+      if (!target) return;
+      target.width = source.width;
+      target.height = source.height;
+      const ctx = target.getContext("2d");
+      if (ctx) {
+        ctx.clearRect(0, 0, target.width, target.height);
+        ctx.drawImage(source, 0, 0);
+      }
+    };
+
+    const paint = async () => {
+      if (cancelled) return;
+      const statics = getSantasListStaticCanvases();
+      drawTo(bgRef.current, statics.bg);
+      drawTo(paperRef.current, statics.paper);
+      drawTo(stampRef.current, statics.stamp);
+      drawTo(santaRef.current, statics.santa);
+
+      // Resolve the Next.js loaded Lobster font family before painting 3D script
+      let lobsterFamily = '"Lobster", cursive';
+      if (typeof window !== "undefined") {
+        const el = rootRef.current || document.documentElement;
+        const val = getComputedStyle(el).getPropertyValue("--font-pb-lobster").trim();
+        if (val) lobsterFamily = `${val}, "Lobster", cursive`;
+      }
+      if (typeof document !== "undefined" && "fonts" in document) {
+        await document.fonts.load(`400 132px ${lobsterFamily}`).catch(() => {});
+        await document.fonts.ready.catch(() => {});
+      }
+      if (cancelled) return;
+      drawTo(merryRef.current, getSantasListMerryCanvas(lobsterFamily));
+    };
+
+    const raf = requestAnimationFrame(() => {
+      void paint();
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <div ref={rootRef} className={`${s.tpl} ${s.santasList}`}>
+      {/* Layer 1: Fair Isle Knitted Wool Sweater */}
+      <canvas ref={bgRef} className={s.slpBgCanvas} width={720} height={1280} aria-hidden="true" />
+
+      {/* Layer 2: Tilted Vintage "SANTA'S LIST" Postcard */}
+      <div className={s.slpPostcard}>
+        <canvas ref={paperRef} className={s.slpPaperGrain} width={540} height={810} aria-hidden="true" />
+
+        <div className={s.slpHeaderBanner}>
+          <div className={s.slpHeaderTitle}>SANTA&apos;S LIST</div>
+          <EditableText
+            value={state.texts.script ?? "Flicker"}
+            editable={editable}
+            className={s.slpHeaderScript}
+            label="Banner script"
+            onChange={(v) => onTextChange?.("script", v)}
+          />
+        </div>
+
+        <div className={s.slpDivider} aria-hidden="true" />
+
+        {/* Ruled Kraft-Tan 2×2 Photo Mat */}
+        <div className={s.slpPhotoMat}>
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className={s.slpSlotWrap}>
+              <PhotoSlot
+                src={state.photos[idx] || ""}
+                index={idx}
+                editable={editable}
+                onPhotoClick={onPhotoClick}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom Postcard Form Section */}
+        <div className={s.slpFormSection}>
+          <EditableText
+            value={state.texts.naughty ?? "Naughty or\n?"}
+            editable={editable}
+            className={s.slpNaughty}
+            label="Postcard note"
+            onChange={(v) => onTextChange?.("naughty", v)}
+          />
+          <div className={s.slpDashLine} aria-hidden="true" />
+          <div className={s.slpFormTable}>
+            <div className={s.slpFormCell}>
+              <EditableText
+                value={state.texts.col1 ?? "NAME"}
+                editable={editable}
+                className={s.slpCellLabel}
+                label="Column 1 label"
+                onChange={(v) => onTextChange?.("col1", v)}
+              />
+            </div>
+            <div className={s.slpFormCell}>
+              <EditableText
+                value={state.texts.col2 ?? "D.O.B"}
+                editable={editable}
+                className={s.slpCellLabel}
+                label="Column 2 label"
+                onChange={(v) => onTextChange?.("col2", v)}
+              />
+            </div>
+            <div className={s.slpFormCell}>
+              <EditableText
+                value={state.texts.col3 ?? "ADDRESS"}
+                editable={editable}
+                className={s.slpCellLabel}
+                label="Column 3 label"
+                onChange={(v) => onTextChange?.("col3", v)}
+              />
+              <EditableText
+                value={state.texts.brand ?? "Foto.Flicker"}
+                editable={editable}
+                className={s.slpCellBrand}
+                label="Postcard brand"
+                onChange={(v) => onTextChange?.("brand", v)}
+              />
+            </div>
+            <div className={s.slpFormCell} />
+          </div>
+        </div>
+      </div>
+
+      {/* Layer 3: Distressed Brown Postal Cancellation Stamp */}
+      <canvas ref={stampRef} className={s.slpStampCanvas} width={260} height={170} aria-hidden="true" />
+
+      {/* Layer 4: Vintage 1950s Ink & Watercolor Santa Claus */}
+      <canvas ref={santaRef} className={s.slpSantaCanvas} width={680} height={680} aria-hidden="true" />
+
+      {/* Layer 5: Retro 3D Extruded "Merry Christmas" Script */}
+      <canvas ref={merryRef} className={s.slpMerryCanvas} width={700} height={440} aria-hidden="true" />
+    </div>
+  );
+}
+
 export default function PhotoStripTemplate(props: TemplateProps) {
   let content: React.ReactNode = null;
   switch (props.template.id) {
@@ -1768,6 +1929,9 @@ export default function PhotoStripTemplate(props: TemplateProps) {
       break;
     case "christmas-gingham":
       content = <ChristmasGinghamTemplate {...props} />;
+      break;
+    case "santas-list":
+      content = <SantasListTemplate {...props} />;
       break;
     default:
       content = null;

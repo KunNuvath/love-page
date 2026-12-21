@@ -10,7 +10,8 @@ export type PhotoBoothTemplateId =
   | "travel-notebook"
   | "burgundy-scrapbook"
   | "holiday-memories"
-  | "christmas-gingham";
+  | "christmas-gingham"
+  | "santas-list";
 
 export interface PhotoBoothTextField {
   key: string;
@@ -287,6 +288,32 @@ export const PHOTO_BOOTH_TEMPLATES: PhotoBoothTemplate[] = [
       { key: "tag", label: "Gift Tag", defaultValue: "'tis\nthe\ndamn\nseason" },
     ],
     cardBg: "#500e15",
+  },
+  {
+    id: "santas-list",
+    vol: "13",
+    name: "Santa's List",
+    tagline:
+      "Fair Isle knitted wool sweater with a tilted 4-photo vintage Santa's List postcard, postal stamp, 1950s Santa & 3D Merry Christmas script.",
+    ratio: "9:16",
+    width: 360,
+    height: 640,
+    photoCount: 4,
+    defaultPhotos: [
+      u("photo-1512389142860-9c449e58a543", 600),
+      u("photo-1543589077-47d81606c1bf", 600),
+      u("photo-1513297887119-d46091b24bfa", 600),
+      u("photo-1482517967863-00e15c9b44be", 600),
+    ],
+    textFields: [
+      { key: "script", label: "Banner Script", defaultValue: "Flicker" },
+      { key: "naughty", label: "Note", defaultValue: "Naughty or\n?" },
+      { key: "col1", label: "Column 1", defaultValue: "NAME" },
+      { key: "col2", label: "Column 2", defaultValue: "D.O.B" },
+      { key: "col3", label: "Column 3", defaultValue: "ADDRESS" },
+      { key: "brand", label: "Brand", defaultValue: "Foto.Flicker" },
+    ],
+    cardBg: "#114238",
   },
 ];
 

@@ -1,9 +1,12 @@
 import {
   Alex_Brush,
+  Cormorant_Garamond,
   Fraunces,
+  Great_Vibes,
   IBM_Plex_Mono,
   Inter,
   La_Belle_Aurore,
+  Lobster,
   Mali,
   Mrs_Saint_Delafield,
   Oswald,
@@ -79,4 +82,25 @@ export const oswaldPb = Oswald({
   display: "swap",
 });
 
-export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable} ${maliPb.variable} ${oswaldPb.variable}`;
+export const cormorantPb = Cormorant_Garamond({
+  weight: ["600", "700"],
+  subsets: ["latin"],
+  variable: "--font-pb-cormorant",
+  display: "swap",
+});
+
+export const greatVibesPb = Great_Vibes({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-pb-vibes",
+  display: "swap",
+});
+
+export const lobsterPb = Lobster({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-pb-lobster",
+  display: "swap",
+});
+
+export const photoBoothFontVars = `${alexBrush.variable} ${mrsSaint.variable} ${playfairPb.variable} ${interPb.variable} ${sacramento.variable} ${frauncesPb.variable} ${ibmPlexMonoPb.variable} ${laBelleAurorePb.variable} ${maliPb.variable} ${oswaldPb.variable} ${cormorantPb.variable} ${greatVibesPb.variable} ${lobsterPb.variable}`;

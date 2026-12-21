@@ -4,6 +4,10 @@ import type { PhotoBoothState, PhotoBoothTemplate } from "./photo-booth";
 import { getTravelNotebookCanvases } from "./travel-notebook-assets";
 import { getHolidayMemoriesCanvases, HOLIDAY_MOTH_SVG } from "./holiday-memories-assets";
 import { getChristmasGinghamCanvases } from "./christmas-gingham-assets";
+import {
+  getSantasListMerryCanvas,
+  getSantasListStaticCanvases,
+} from "./santas-list-assets";
 
 const DENIM_DOTS: [number, number, number][] = [
   [16, 126, 14], [56, 262, 15], [88, 52, 14], [186, 4, 14], [172, 250, 14], [276, 260, 14],
@@ -339,6 +343,9 @@ export async function renderPhotoStripToBlob(
   const monoFont = resolveLoadedFontFamily("--font-pb-mono", "monospace", scopeEl);
   const maliFont = resolveLoadedFontFamily("--font-pb-mali", '"Mali", cursive', scopeEl);
   const oswaldFont = resolveLoadedFontFamily("--font-pb-oswald", '"Oswald", sans-serif', scopeEl);
+  const cormorantFont = resolveLoadedFontFamily("--font-pb-cormorant", '"Cormorant Garamond", Georgia, serif', scopeEl);
+  const vibesFont = resolveLoadedFontFamily("--font-pb-vibes", '"Great Vibes", cursive', scopeEl);
+  const lobsterFont = resolveLoadedFontFamily("--font-pb-lobster", '"Lobster", cursive', scopeEl);
 
   // Explicitly ensure the exact font weights for this template are loaded before Canvas draw
   const fontSpecsByTemplate: Record<string, string[]> = {
@@ -356,6 +363,14 @@ export async function renderPhotoStripToBlob(
     ],
     "holiday-memories": [`700 27px ${maliFont}`, `600 23px ${maliFont}`],
     "christmas-gingham": [`500 12.24px ${oswaldFont}`],
+    "santas-list": [
+      `900 35.28px ${serifFont}`,
+      `400 39.6px ${vibesFont}`,
+      `400 19.8px ${vibesFont}`,
+      `700 8.64px ${cormorantFont}`,
+      `700 12.96px ${cormorantFont}`,
+      `400 132px ${lobsterFont}`,
+    ],
   };
   await ensureFontsLoaded(fontSpecsByTemplate[template.id] ?? []);
 
@@ -1755,6 +1770,210 @@ export async function renderPhotoStripToBlob(
     drawSticker(assets.heart2, 0.582, 0.595, 0.165, 1.0, 14);
     drawSticker(assets.carousel, 0.098, 0.462, 0.26, 0.88, -7);
     drawSticker(assets.tree, 0.58, 0.652, 0.415, 0.76, 0);
+  } else if (template.id === "santas-list") {
+    const statics = getSantasListStaticCanvases();
+    const merryCanvas = getSantasListMerryCanvas(lobsterFont);
+
+    // 1. Fair Isle Knitted Wool Sweater Background
+    ctx.drawImage(statics.bg, 0, 0, W, H);
+
+    // 2. Tilted Vintage "SANTA'S LIST" Postcard (+3.3deg)
+    const pcW = W * 0.89;
+    const pcH = H * 0.756;
+    const pcX = W * 0.055;
+    const pcY = H * 0.122;
+
+    ctx.save();
+    ctx.translate(pcX + pcW / 2, pcY + pcH / 2);
+    ctx.rotate((3.3 * Math.PI) / 180);
+
+    // Cast shadow + antique ivory cardstock
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.48)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#efe6d4";
+    ctx.fillRect(-pcW / 2, -pcH / 2, pcW, pcH);
+    ctx.restore();
+
+    const innerLeft = -pcW / 2 + pcW * 0.032;
+    const innerW = pcW * (1 - 0.064);
+
+    // Header Banner
+    const headTop = -pcH / 2 + pcH * 0.026;
+    const headH = pcH * 0.115;
+    const headGrad = ctx.createLinearGradient(innerLeft, headTop, innerLeft, headTop + headH);
+    headGrad.addColorStop(0, "#baa288");
+    headGrad.addColorStop(0.56, "#b39a7f");
+    headGrad.addColorStop(1, "#a88f74");
+    ctx.fillStyle = headGrad;
+    ctx.fillRect(innerLeft, headTop, innerW, headH);
+
+    // SANTA'S LIST
+    ctx.save();
+    ctx.translate(0, headTop + headH * 0.5);
+    ctx.scale(1, 1.22);
+    ctx.fillStyle = "#f5efe2";
+    ctx.font = `900 ${W * 0.098}px ${serifFont}`;
+    setCanvasLetterSpacing(ctx, -W * 0.002);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("SANTA'S LIST", 0, 0);
+    ctx.restore();
+
+    // Overlaid brick-red cursive
+    const scriptText = (state.texts.script ?? "Flicker").trim() || "Flicker";
+    ctx.save();
+    ctx.translate(innerLeft + innerW * 0.55, headTop + headH * 0.56);
+    ctx.rotate((-6 * Math.PI) / 180);
+    ctx.fillStyle = "#8f2d23";
+    ctx.font = `400 ${W * 0.11}px ${vibesFont}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(scriptText, 0, 0);
+    ctx.restore();
+
+    // Thin sepia divider line
+    const divY = -pcH / 2 + pcH * 0.152;
+    ctx.strokeStyle = "#6e533c";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(innerLeft, divY);
+    ctx.lineTo(innerLeft + innerW, divY);
+    ctx.stroke();
+
+    // Ruled Kraft-Tan 2×2 Photo Mat (exact 1:1 match with CSS padding 7px 12px, gap 7px)
+    const matTop = -pcH / 2 + pcH * 0.164;
+    const matH = pcH * 0.675;
+    ctx.fillStyle = "#bda68c";
+    ctx.fillRect(innerLeft, matTop, innerW, matH);
+
+    ctx.strokeStyle = "rgba(92, 70, 48, 0.36)";
+    ctx.lineWidth = 1;
+    for (let ly = matTop + 12; ly < matTop + matH - 2; ly += 12) {
+      ctx.beginPath();
+      ctx.moveTo(innerLeft, ly);
+      ctx.lineTo(innerLeft + innerW, ly);
+      ctx.stroke();
+    }
+
+    const padX = 12;
+    const padY = 7;
+    const gap = 7;
+    const cellW = (innerW - padX * 2 - gap) / 2;
+    const cellH = (matH - padY * 2 - gap) / 2;
+
+    for (let i = 0; i < 4; i++) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const fx = innerLeft + padX + col * (cellW + gap);
+      const fy = matTop + padY + row * (cellH + gap);
+      drawCover(ctx, images[i], fx, fy, cellW, cellH, { fallbackBg: "#4c573c" });
+    }
+
+    // Bottom Postcard Form Section
+    const formBot = pcH / 2 - pcH * 0.024;
+    const formTop = formBot - pcH * 0.136;
+
+    // "Naughty or ?" cursive
+    const naughtyText = state.texts.naughty ?? "Naughty or\n?";
+    ctx.save();
+    ctx.translate(innerLeft + innerW * 0.84, formTop - pcH * 0.014);
+    ctx.rotate((-4 * Math.PI) / 180);
+    ctx.fillStyle = "#9b3227";
+    ctx.font = `400 ${W * 0.055}px ${vibesFont}`;
+    drawMultilineText(ctx, naughtyText, 0, 0, W * 0.055 * 0.86, "center", undefined, "middle");
+    ctx.restore();
+
+    // Dashed sepia line
+    ctx.save();
+    ctx.strokeStyle = "#5d4531";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3.5]);
+    ctx.beginPath();
+    ctx.moveTo(innerLeft, formTop);
+    ctx.lineTo(innerLeft + innerW, formTop);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4-Column Form Table
+    const tblTop = formTop + 6;
+    const tblH = formBot - tblTop;
+    ctx.strokeStyle = "#5d4531";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(innerLeft, tblTop, innerW, tblH);
+
+    const colFracs = [0.28, 0.13, 0.29, 0.3];
+    let cxAcc = innerLeft;
+    const colCenters: number[] = [];
+    colFracs.forEach((f, idx) => {
+      colCenters.push(cxAcc + (innerW * f) / 2);
+      cxAcc += innerW * f;
+      if (idx < 3) {
+        ctx.beginPath();
+        ctx.moveTo(cxAcc, tblTop);
+        ctx.lineTo(cxAcc, tblTop + tblH);
+        ctx.stroke();
+      }
+    });
+
+    ctx.fillStyle = "#3d2a1c";
+    ctx.font = `700 ${W * 0.024}px ${cormorantFont}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText((state.texts.col1 ?? "NAME").trim() || "NAME", colCenters[0], tblTop + 4);
+    ctx.fillText((state.texts.col2 ?? "D.O.B").trim() || "D.O.B", colCenters[1], tblTop + 4);
+    ctx.fillText((state.texts.col3 ?? "ADDRESS").trim() || "ADDRESS", colCenters[2], tblTop + 4);
+
+    ctx.fillStyle = "#a0392a";
+    ctx.font = `700 ${W * 0.036}px ${cormorantFont}`;
+    ctx.fillText((state.texts.brand ?? "Foto.Flicker").trim() || "Foto.Flicker", colCenters[2], tblTop + 17);
+
+    // Multiply antique paper grain over entire postcard
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(statics.paper, -pcW / 2, -pcH / 2, pcW, pcH);
+    ctx.restore();
+
+    ctx.restore(); // End postcard transform
+
+    // 3. Distressed Brown Postal Cancellation Stamp (+3.3deg, multiply)
+    const stW = W * 0.245;
+    const stH = stW * (170 / 260);
+    const stX = W - stW - W * 0.015;
+    const stY = H * 0.192;
+    ctx.save();
+    ctx.translate(stX + stW / 2, stY + stH / 2);
+    ctx.rotate((3.3 * Math.PI) / 180);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(statics.stamp, -stW / 2, -stH / 2, stW, stH);
+    ctx.restore();
+
+    // 4. Vintage 1950s Ink & Watercolor Santa Claus
+    const santaW = W * 0.535;
+    ctx.save();
+    ctx.shadowColor = "rgba(8, 16, 12, 0.42)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 6;
+    ctx.drawImage(statics.santa, -W * 0.035, H * 0.002, santaW, santaW);
+    ctx.restore();
+
+    // 5. Retro 3D Extruded "Merry Christmas" Script Graphic (-2deg)
+    const merryW = W * 0.545;
+    const merryH = merryW * (440 / 700);
+    const merryX = W - merryW + W * 0.025;
+    const merryY = H - merryH - H * 0.052;
+    ctx.save();
+    ctx.translate(merryX + merryW / 2, merryY + merryH / 2);
+    ctx.rotate((-2 * Math.PI) / 180);
+    ctx.shadowColor = "rgba(8, 16, 12, 0.46)";
+    ctx.shadowBlur = 11;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 7;
+    ctx.drawImage(merryCanvas, -merryW / 2, -merryH / 2, merryW, merryH);
+    ctx.restore();
   }
 
   return new Promise((resolve, reject) => {
