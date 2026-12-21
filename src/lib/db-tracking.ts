@@ -10,7 +10,9 @@ export type TemplateType =
   | "anniversary-velvet"
   | "ten-things"
   | "photo-booth"
-  | `photo-booth-${string}`;
+  | `photo-booth-${string}`
+  | "holiday-card"
+  | `holiday-card-${string}`;
 
 /** Extract all non-empty HTTP/data photo URLs from any of the 5 template configs. */
 export function extractPhotoUrls(input: unknown): string[] {
@@ -22,7 +24,8 @@ export function extractPhotoUrls(input: unknown): string[] {
         val.startsWith("http://") ||
         val.startsWith("https://") ||
         val.startsWith("/photos/") ||
-        val.startsWith("/photo-booth/")
+        val.startsWith("/photo-booth/") ||
+        val.startsWith("/holiday-cards/")
       ) {
         // Ignore audio/music URLs
         if (!/\.(mp3|wav|m4a|ogg|aac)(\?|$)/i.test(val)) {

@@ -17,11 +17,17 @@ import {
   Newspaper,
   Camera,
   Images,
+  Gift,
+  Clock,
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { PHOTO_BOOTH_TEMPLATES, getDefaultPhotoBoothState } from "@/src/lib/photo-booth";
+import {
+  HOLIDAY_CARD_TEMPLATES,
+  LIVE_HOLIDAY_CARD_TEMPLATES,
+} from "@/src/lib/holiday-card";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
@@ -36,10 +42,14 @@ export default function TemplatesPage() {
   useScrollMemory("templates");
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
-  const [activeCategory, setActiveCategory] = useState<"all" | "free" | "premium" | "photo-booth">("all");
+  const [activeCategory, setActiveCategory] = useState<
+    "all" | "free" | "premium" | "photo-booth" | "holiday-cards"
+  >("all");
   const [modalTemplate, setModalTemplate] = useState<string | null>(null);
 
-  const selectCategory = (next: "all" | "free" | "premium" | "photo-booth") => {
+  const selectCategory = (
+    next: "all" | "free" | "premium" | "photo-booth" | "holiday-cards"
+  ) => {
     setActiveCategory(next);
     const params = new URLSearchParams(
       typeof window !== "undefined" ? window.location.search : ""
@@ -60,7 +70,13 @@ export default function TemplatesPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const tier = new URLSearchParams(window.location.search).get("tier");
-      if (tier === "free" || tier === "premium" || tier === "all" || tier === "photo-booth") {
+      if (
+        tier === "free" ||
+        tier === "premium" ||
+        tier === "all" ||
+        tier === "photo-booth" ||
+        tier === "holiday-cards"
+      ) {
         setActiveCategory(tier);
       }
     }
@@ -81,21 +97,23 @@ export default function TemplatesPage() {
             Choose Your Perfect Love Template
           </h1>
           <p className="text-[#68584f] text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl mx-auto">
-            Every love story is unique. Explore our classic scrapbooks, interactive 3D flipbooks, and {PHOTO_BOOTH_TEMPLATES.length} vintage Photo Booth strips — all 100% free.
+            Every love story is unique. Explore our classic scrapbooks, interactive 3D flipbooks, {PHOTO_BOOTH_TEMPLATES.length} vintage Photo Booth strips, and our new 3D Holiday Card collection — all 100% free.
           </p>
 
-          {/* Category Filter Tabs (URL-synced) — symmetric 2x2 grid on mobile, single centered row on desktop */}
+          {/* Category Filter Tabs (URL-synced) — balanced mobile grid (All full-width + 2x2 categories), single centered row on desktop */}
           <div className="mt-6 w-full max-w-md md:w-auto md:max-w-none mx-auto grid grid-cols-2 md:inline-flex md:flex-nowrap items-stretch md:items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1.5 md:gap-1">
             <button
               type="button"
               onClick={() => selectCategory("all")}
-              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
+              className={`col-span-2 md:col-span-1 h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "all"
                   ? "bg-[#2d221e] text-white shadow-xs"
                   : "text-[#68584f] hover:text-[#2d221e]"
               }`}
             >
-              <span className="truncate">All ({8 + PHOTO_BOOTH_TEMPLATES.length})</span>
+              <span className="truncate">
+                All ({8 + PHOTO_BOOTH_TEMPLATES.length + LIVE_HOLIDAY_CARD_TEMPLATES.length})
+              </span>
             </button>
             <button
               type="button"
@@ -135,6 +153,22 @@ export default function TemplatesPage() {
                 }`}
               />
               <span className="truncate">Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectCategory("holiday-cards")}
+              className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
+                activeCategory === "holiday-cards"
+                  ? "bg-[#0e2018] text-[#f0d894] shadow-xs"
+                  : "text-[#123325] hover:bg-[#123325]/10"
+              }`}
+            >
+              <Gift
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  activeCategory === "holiday-cards" ? "text-[#f0d894]" : "text-[#123325]"
+                }`}
+              />
+              <span className="truncate">3D Holiday Card ({LIVE_HOLIDAY_CARD_TEMPLATES.length}/3)</span>
             </button>
           </div>
         </div>
@@ -1072,6 +1106,104 @@ export default function TemplatesPage() {
                 </div>
               </Link>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════
+          4. 3D HOLIDAY CARD COLLECTION (Dedicated Category · Vol. 01 of 3)
+      ═══════════════════════════════════════════════════════════ */}
+      {(activeCategory === "all" || activeCategory === "holiday-cards") && (
+        <div className="w-full max-w-6xl mb-12">
+          <div className="flex items-center justify-between gap-2 mb-5 px-1">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2 min-w-0">
+              <Gift className="h-5 w-5 text-[#123325] shrink-0" />
+              <span className="truncate">3D Holiday Card</span>
+            </h2>
+            <span className="text-[11px] sm:text-xs font-bold text-[#123325] bg-[#123325]/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+              Vol. 01 of 3 Live • 100% Free
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
+              tpl.ready ? (
+                <Link
+                  key={tpl.id}
+                  href={`/holiday-cards/${tpl.id}`}
+                  className="group flex flex-col rounded-3xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] hover:border-[#d9b25e] shadow-[0_14px_34px_rgba(14,32,24,0.3)] hover:-translate-y-1 transition-all duration-200 overflow-hidden"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#224132]">
+                    {tpl.previewImage && (
+                      <img
+                        src={tpl.previewImage}
+                        alt={tpl.name}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    )}
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                      Free
+                    </span>
+                  </div>
+                  <div className="flex flex-col flex-1 p-5">
+                    <h3 className="text-lg font-extrabold text-[#f7f2e8] group-hover:text-[#f0d894] transition-colors mb-1">
+                      {tpl.name}
+                    </h3>
+                    <p className="text-xs text-[#bfd0c5] leading-relaxed mb-4 flex-1">
+                      {tpl.tagline}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#224132]">
+                      <span className="text-[11px] font-semibold text-[#9fb3a6]">
+                        3D Pop-Up Scene
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#f0d894] group-hover:gap-2 transition-all">
+                        <span>Customize 3D Card</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div
+                  key={tpl.id}
+                  className="flex flex-col rounded-3xl bg-white/90 border border-dashed border-[#d9c7b3] overflow-hidden opacity-90"
+                >
+                  <div
+                    className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2] flex flex-col items-center justify-center p-5 text-center"
+                    style={{ backgroundColor: tpl.accentBg }}
+                  >
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/45 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-[#f4efe6] text-[10px] font-semibold">
+                      <Clock className="h-3 w-3" />
+                      <span>Coming Soon</span>
+                    </span>
+                    <Sparkles className="h-6 w-6 text-[#f0d894] mb-2" />
+                    <p className="text-sm font-bold text-[#f4efe6]">{tpl.name}</p>
+                  </div>
+                  <div className="flex flex-col flex-1 p-5">
+                    <h3 className="text-lg font-extrabold text-[#2d221e] mb-1">
+                      {tpl.name}
+                    </h3>
+                    <p className="text-xs text-[#6e5d52] leading-relaxed mb-4 flex-1">
+                      {tpl.tagline}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f0e6d8]">
+                      <span className="text-[11px] font-semibold text-[#8c786a]">
+                        Vol. {tpl.vol} · In Studio
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#efe6d8] text-[#6e5c50] text-[10px] font-bold">
+                        Coming Soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )
+            )}
           </div>
         </div>
       )}

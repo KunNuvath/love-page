@@ -15,6 +15,7 @@ import {
   Crown,
   ExternalLink,
   FolderHeart,
+  Gift,
   Image as ImageIcon,
   Receipt,
   Sparkles,
@@ -25,6 +26,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { getAuthHeaders, supabase } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+import { getDefaultHolidayCardState, getHolidayCardTemplate } from "@/src/lib/holiday-card";
 import { PAYMENTS_ENABLED } from "@/src/lib/premium";
 
 interface UnlockedTemplateItem {
@@ -63,7 +65,7 @@ interface CloudTemplateCard {
   templateType: string;
   templateFolder: string;
   templateName: string;
-  category: "Scrapbook" | "3D Flipbook" | "Photo Booth";
+  category: "Scrapbook" | "3D Flipbook" | "Photo Booth" | "3D Holiday Card";
   publicUrl: string;
   editorHref: string;
   previewImage: string | null;
@@ -75,7 +77,7 @@ interface CloudTemplateCard {
 interface SavedDraftCard {
   id: string;
   templateName: string;
-  category: "Scrapbook" | "3D Flipbook" | "Photo Booth";
+  category: "Scrapbook" | "3D Flipbook" | "Photo Booth" | "3D Holiday Card";
   customTitle: string;
   href: string;
   previewImage: string | null;
@@ -325,6 +327,60 @@ function scanSavedDrafts(): SavedDraftCard[] {
     for (const k of staleKeys) {
       localStorage.removeItem(k);
     }
+
+    // 5. 3D Holiday Cards — include if customized
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith("lovepage_holiday_card_")) continue;
+      const tplId = key.replace("lovepage_holiday_card_", "");
+      const tpl = getHolidayCardTemplate(tplId);
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      let parsed: {
+        to?: string;
+        from?: string;
+        msg?: string;
+        photo?: string | null;
+        song?: { src?: string; title?: string } | null;
+      } = {};
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+
+      if (tpl) {
+        const defaults = getDefaultHolidayCardState(tpl);
+        const unchanged =
+          (parsed.to ?? "") === defaults.to &&
+          (parsed.from ?? "") === defaults.from &&
+          (parsed.msg ?? "") === defaults.msg &&
+          (parsed.photo ?? "sample") === defaults.photo &&
+          !parsed.song?.src;
+        if (unchanged) continue;
+      }
+
+      const customPhoto =
+        typeof parsed.photo === "string" &&
+        parsed.photo !== "sample" &&
+        !parsed.photo.startsWith("blob:")
+          ? parsed.photo
+          : null;
+
+      drafts.push({
+        id: key,
+        templateName: tpl ? `3D Holiday Card · ${tpl.name}` : "3D Holiday Card",
+        category: "3D Holiday Card",
+        customTitle: parsed.to?.trim()
+          ? `${tpl?.name || "Holiday Card"} for ${parsed.to.trim()}`
+          : tpl?.name || "3D Holiday Card Draft",
+        href: tpl && tpl.ready ? `/holiday-cards/${tpl.id}` : "/holiday-cards",
+        previewImage: customPhoto || tpl?.previewImage || null,
+        photoCount: customPhoto ? 1 : 0,
+        accentBg: tpl?.accentBg || "#12291f",
+        storageKeys: [key],
+      });
+    }
   } catch {}
 
   return drafts;
@@ -346,6 +402,8 @@ function DraftThumbnail({
       <div className="flex flex-col items-center gap-1.5 text-[#5a483e]/75">
         {category === "Photo Booth" ? (
           <Camera className="h-8 w-8" />
+        ) : category === "3D Holiday Card" ? (
+          <Gift className="h-8 w-8" />
         ) : (
           <BookOpen className="h-8 w-8" />
         )}

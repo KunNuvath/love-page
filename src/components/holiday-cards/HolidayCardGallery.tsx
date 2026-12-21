@@ -1,0 +1,242 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Gift,
+  Play,
+  Sparkles,
+  Trees,
+} from "lucide-react";
+import Navbar from "@/src/components/Navbar";
+import HolidayCardStageFrame from "@/src/components/holiday-cards/HolidayCardStageFrame";
+import {
+  HOLIDAY_CARD_TEMPLATES,
+  getDefaultHolidayCardState,
+} from "@/src/lib/holiday-card";
+import { useScrollMemory } from "@/src/context/PreferencesContext";
+
+export default function HolidayCardGallery() {
+  useScrollMemory("holiday-cards");
+  const vol1 = HOLIDAY_CARD_TEMPLATES[0];
+  const [livePreview, setLivePreview] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#faf6ef] text-[#2b1f1a] flex flex-col">
+      <Navbar />
+
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20">
+        {/* ── Editorial Header ───────────────────────────────── */}
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#123325]/10 text-[#123325] text-[11px] font-bold tracking-wider uppercase mb-3">
+            <Gift className="h-3.5 w-3.5 text-[#b3303b]" />
+            <span>3D Holiday Card · 3-Volume Collection</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#221712] tracking-[-0.025em] leading-[1.1] mb-3.5">
+            Send a 3D Pop-Up Holiday Card
+          </h1>
+          <p className="text-xs sm:text-sm md:text-base text-[#5e4d42] leading-relaxed">
+            Die-cut paper pop-up cards resting on a warm wooden table at night. Write your note, add a Polaroid photo, and share a private link that opens cleanly on any phone or desktop — 100% free.
+          </p>
+        </div>
+
+        {/* ── Featured Vol. 01 Hero Showcase ────────────────── */}
+        <section className="rounded-3xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] shadow-[0_24px_60px_-20px_rgba(14,32,24,0.55)] overflow-hidden mb-10 sm:mb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            {/* Left: Real 3D Render or Live Interactive 3D Stage */}
+            <div className="lg:col-span-7 relative bg-[#110c09] min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] flex items-center justify-center overflow-hidden">
+              {livePreview ? (
+                <HolidayCardStageFrame
+                  stageTpl={vol1.stageTpl}
+                  mode="preview"
+                  card={getDefaultHolidayCardState(vol1)}
+                  className="w-full h-full min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] border-0 block"
+                  title="Live 3D Merry Christmas Pop-Up Card Preview"
+                />
+              ) : (
+                <>
+                  <img
+                    src={vol1.previewImage || "/holiday-cards/merry-christmas-preview.jpg"}
+                    alt="Merry Christmas 3D Pop-Up Winter Village Card"
+                    className="w-full h-full object-cover absolute inset-0"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e2018]/85 via-black/15 to-transparent" />
+                  <button
+                    type="button"
+                    onClick={() => setLivePreview(true)}
+                    className="relative z-10 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#f0d894] hover:bg-[#f6e3ad] text-[#1b130d] text-xs sm:text-sm font-bold shadow-[0_12px_30px_rgba(0,0,0,0.45)] transition-all active:scale-95 cursor-pointer"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Interact with 3D Card Live</span>
+                  </button>
+                </>
+              )}
+
+              <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2">
+                <span className="px-3 py-1 rounded-full bg-[#0e2018]/85 backdrop-blur-md border border-[#d9b25e]/45 text-[#f0d894] text-[11px] font-bold tracking-wider uppercase">
+                  Vol. 01 of 3 · Live Now
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase tracking-wider">
+                  Free
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Copy & Primary CTA */}
+            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[#d9b25e] text-[11px] font-bold uppercase tracking-[0.16em] mb-2.5">
+                  <Trees className="h-3.5 w-3.5" />
+                  <span>3D Holiday Card · Vol. 01</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#f7f2e8] tracking-tight mb-3">
+                  {vol1.name}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#c6d4ca] leading-relaxed mb-6">
+                  {vol1.description}
+                </p>
+
+                <ul className="space-y-2.5 text-xs sm:text-sm text-[#e5ede7] mb-7">
+                  {vol1.highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="h-4 w-4 text-[#d9b25e] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <Link
+                  href={`/holiday-cards/${vol1.id}`}
+                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] hover:brightness-105 text-[#1b130d] font-bold text-sm shadow-[0_10px_28px_rgba(0,0,0,0.35)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>Customize Vol. 01 Free</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <p className="text-[11px] text-[#9fb3a6] text-center">
+                  Tap to open · Drag to orbit · No account needed for your friend
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── All 3 Volumes Series Overview ─────────────────── */}
+        <section>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5 px-1">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-1">
+                The 3-Volume Series
+              </p>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#221712]">
+                3D Holiday Card Editions
+              </h2>
+            </div>
+            <span className="text-xs font-semibold text-[#6e5c50]">
+              1 of 3 editions live · More seasonal pop-ups arriving soon
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
+              tpl.ready ? (
+                <Link
+                  key={tpl.id}
+                  href={`/holiday-cards/${tpl.id}`}
+                  className="group rounded-3xl bg-[#fffdf9] border border-[#e3d4c0] hover:border-[#c9a24a] shadow-[0_10px_28px_-16px_rgba(43,31,26,0.24)] hover:shadow-[0_18px_38px_-18px_rgba(43,31,26,0.34)] hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col"
+                >
+                  <div
+                    className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2]"
+                    style={{ backgroundColor: tpl.accentBg }}
+                  >
+                    {tpl.previewImage && (
+                      <img
+                        src={tpl.previewImage}
+                        alt={tpl.name}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    )}
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                      Free
+                    </span>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#221712] group-hover:text-[#123325] transition-colors mb-1.5">
+                        {tpl.name}
+                      </h3>
+                      <p className="text-xs text-[#6a584c] leading-relaxed mb-4">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-bold">
+                      <span className="text-[#123325]">Interactive 3D Scene</span>
+                      <span className="inline-flex items-center gap-1 text-[#b3303b] group-hover:translate-x-0.5 transition-transform">
+                        <span>Customize</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div
+                  key={tpl.id}
+                  className="rounded-3xl bg-[#fffdf9]/85 border border-dashed border-[#d9c8b3] overflow-hidden flex flex-col opacity-90"
+                >
+                  <div
+                    className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2] flex flex-col items-center justify-center p-6 text-center"
+                    style={{ backgroundColor: tpl.accentBg }}
+                  >
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(240,216,148,0.16),transparent_60%)]" />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/45 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-[#f4efe6] text-[10px] font-semibold">
+                      <Clock className="h-3 w-3" />
+                      <span>Coming Soon</span>
+                    </span>
+                    <div className="relative z-10 h-12 w-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-3 text-[#f0d894]">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <p className="relative z-10 text-sm font-bold text-[#f4efe6]">
+                      {tpl.name}
+                    </p>
+                    <p className="relative z-10 text-[11px] text-[#c6d4ca] mt-1 max-w-[220px]">
+                      Launching soon in our 3D Holiday Card collection
+                    </p>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#221712] mb-1.5">
+                        {tpl.name}
+                      </h3>
+                      <p className="text-xs text-[#6a584c] leading-relaxed mb-4">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold text-[#8a7668]">
+                      <span>Vol. {tpl.vol} · In Studio</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#efe6d8] text-[#6e5c50] text-[11px]">
+                        Coming Soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

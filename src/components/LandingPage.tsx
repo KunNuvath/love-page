@@ -11,10 +11,16 @@ import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+import {
+  HOLIDAY_CARD_TEMPLATES,
+  LIVE_HOLIDAY_CARD_TEMPLATES,
+} from "@/src/lib/holiday-card";
 import { PAYMENTS_ENABLED } from "@/src/lib/premium";
 import {
   ArrowRight,
   Camera,
+  Clock,
+  Gift,
   Music,
   Check,
   ChevronDown,
@@ -48,7 +54,8 @@ interface HomeTemplateCard {
     | "lovestory"
     | "anniversary"
     | "tenthings"
-    | "photobooth";
+    | "photobooth"
+    | "holidaycard";
 }
 
 const HOME_TEMPLATES: HomeTemplateCard[] = [
@@ -174,18 +181,18 @@ const HERO_SHOWCASE = [
     caption: "Silver double-heart locket → 10 chapters & 28 photo slots",
   },
   {
-    id: "polaroid",
-    label: "Polaroid Scrapbook",
-    tag: "Vol. 01 • Free",
-    href: "/scrapbook",
-    caption: "Craft-paper desk with 6 rotatable polaroids & soundtrack",
-  },
-  {
     id: "photobooth",
     label: "Photo Booth",
     tag: `${PHOTO_BOOTH_TEMPLATES.length} Strips • Free`,
     href: "/photo-booth",
     caption: `${PHOTO_BOOTH_TEMPLATES.length} vintage photostrip & collage templates → Download PNG or share with a song`,
+  },
+  {
+    id: "holidaycard",
+    label: "3D Holiday Card",
+    tag: "Vol. 01 of 3 • Free",
+    href: "/holiday-cards/merry-christmas",
+    caption: "Interactive 3D pop-up winter village with moving train, glowing lights & personal photo",
   },
 ] as const;
 
@@ -487,6 +494,18 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
         </div>
       );
 
+    case "holidaycard":
+      return (
+        <div className="relative w-full h-full bg-[#0e2018] flex items-center justify-center overflow-hidden">
+          <img
+            src="/holiday-cards/merry-christmas-preview.jpg"
+            alt="Merry Christmas 3D Pop-Up Holiday Card"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0e2018]/60 via-transparent to-transparent pointer-events-none" />
+        </div>
+      );
+
     case "polaroid":
     default:
       return (
@@ -601,7 +620,7 @@ export default function LandingPage() {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 border border-[#e3d4c0] text-[11px] font-semibold tracking-wider uppercase text-[#5a483e] mb-4 sm:mb-6">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#cf493e] shrink-0" />
                 <span className="sm:hidden">100% Free Digital Keepsakes</span>
-                <span className="hidden sm:inline">100% Free · Scrapbooks, 3D Books &amp; Photo Booth</span>
+                <span className="hidden sm:inline">100% Free · Books, Photo Booth &amp; 3D Holiday Cards</span>
               </div>
 
               <h1 className="text-[30px] xs:text-[34px] sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.03em] text-[#221712] leading-[1.09] mb-3.5 sm:mb-5">
@@ -669,12 +688,41 @@ export default function LandingPage() {
                   </span>
                 </Link>
 
+                <Link
+                  href="/holiday-cards"
+                  className="group flex items-center justify-between gap-3.5 w-full p-4 rounded-2xl bg-[#0e2018] active:bg-[#142d22] text-[#f5efe4] border border-[#2d5240] shadow-[0_10px_24px_-12px_rgba(14,32,24,0.5)] transition-all active:scale-[0.985]"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="h-11 w-11 rounded-xl bg-[#f0d894]/15 border border-[#f0d894]/30 flex items-center justify-center shrink-0">
+                      <Gift className="h-5 w-5 text-[#f0d894]" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[15px] font-bold tracking-[-0.01em] text-[#f7f2e8] leading-tight">
+                          3D Holiday Card
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[10px] font-bold leading-none">
+                          Vol. 0{LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#bfd0c5] leading-snug mt-0.5 truncate">
+                        3D pop-up winter village &amp; moving train
+                      </p>
+                    </div>
+                  </div>
+                  <span className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                    <ArrowRight className="h-4 w-4 text-[#f0d894]" />
+                  </span>
+                </Link>
+
                 <div className="pt-1 flex items-center justify-between px-1">
                   <Link
                     href="/templates"
                     className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#5a483e] active:text-[#4a0f17] transition-colors"
                   >
-                    <span>Browse all {8 + PHOTO_BOOTH_TEMPLATES.length} templates</span>
+                    <span>
+                      Browse all {8 + PHOTO_BOOTH_TEMPLATES.length + LIVE_HOLIDAY_CARD_TEMPLATES.length} templates
+                    </span>
                     <ArrowRight className="h-3.5 w-3.5 text-[#cf493e]" />
                   </Link>
                   <span className="text-[11px] font-medium text-[#8a7668]">
@@ -683,11 +731,11 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* ── DESKTOP / TABLET (>= sm): Clean Editorial Button Pair ── */}
-              <div className="hidden sm:flex flex-row items-center gap-3 mb-8">
+              {/* ── DESKTOP / TABLET (>= sm): Clean Editorial Button Group ── */}
+              <div className="hidden sm:flex flex-wrap flex-row items-center gap-2.5 mb-8">
                 <a
                   href="#collection"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-98"
                 >
                   <BookOpen className="h-4 w-4 text-[#e5c678] shrink-0" />
                   <span>Scrapbooks &amp; 3D Books</span>
@@ -696,12 +744,23 @@ export default function LandingPage() {
 
                 <Link
                   href="/photo-booth"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3c8bc] hover:border-[#cf493e]/50 shadow-2xs transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3c8bc] hover:border-[#cf493e]/50 shadow-2xs transition-all active:scale-98"
                 >
                   <Camera className="h-4 w-4 text-[#cf493e] shrink-0" />
                   <span>Photo Booth</span>
                   <span className="px-2 py-0.5 rounded-full bg-[#cf493e]/12 text-[#cf493e] text-[11px] font-bold leading-none">
-                    {PHOTO_BOOTH_TEMPLATES.length} Strips
+                    {PHOTO_BOOTH_TEMPLATES.length}
+                  </span>
+                </Link>
+
+                <Link
+                  href="/holiday-cards"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#0e2018] hover:bg-[#152f23] text-[#f5efe4] text-sm font-semibold border border-[#2d5240] shadow-xs transition-all active:scale-98"
+                >
+                  <Gift className="h-4 w-4 text-[#f0d894] shrink-0" />
+                  <span>3D Holiday Card</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[11px] font-bold leading-none">
+                    Vol. 01
                   </span>
                 </Link>
               </div>
@@ -730,8 +789,8 @@ export default function LandingPage() {
                 <div className="relative aspect-[4/3] w-full overflow-hidden">
                   {activeHero.id === "velvet" && <TemplateStageThumb style="anniversary" />}
                   {activeHero.id === "tenthings" && <TemplateStageThumb style="tenthings" />}
-                  {activeHero.id === "polaroid" && <TemplateStageThumb style="polaroid" />}
                   {activeHero.id === "photobooth" && <TemplateStageThumb style="photobooth" />}
+                  {activeHero.id === "holidaycard" && <TemplateStageThumb style="holidaycard" />}
 
                   {/* Floating Live Preview Pill */}
                   <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
@@ -1144,10 +1203,124 @@ export default function LandingPage() {
 
           {/* Mobile Swipe Hint */}
           <div className="mt-3 sm:hidden flex items-center justify-between text-[11px] font-semibold text-[#7d6a5d] px-1">
-            <span>Swipe to browse all 10 strips →</span>
+            <span>Swipe to browse all {PHOTO_BOOTH_TEMPLATES.length} strips →</span>
             <Link href="/photo-booth" className="text-[#4a0f17] underline underline-offset-2">
-              Open Booth (10)
+              Open Booth ({PHOTO_BOOTH_TEMPLATES.length})
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          3C. 3D HOLIDAY CARD COLLECTION (Dedicated Category · Vol. 01 of 3)
+      ───────────────────────────────────────────────────────────── */}
+      <section id="holiday-cards" className="pb-16 sm:pb-24 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#123325] mb-2 inline-flex items-center gap-1.5">
+                <Gift className="h-3.5 w-3.5 text-[#b3303b]" />
+                <span>3D Holiday Card · Vol. 01 of 3</span>
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
+                Interactive 3D pop-up holiday cards.
+              </h2>
+              <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
+                A brand-new category of die-cut 3D cards resting on a cozy mantel at night — write your note, attach a Polaroid photo, and share a link that pops open in 3D.
+              </p>
+            </div>
+
+            <Link
+              href="/holiday-cards"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0e2018] hover:bg-[#173326] text-[#f0d894] text-xs font-semibold shadow-sm transition-colors self-start md:self-auto shrink-0"
+            >
+              <span>Explore 3D Holiday Cards</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
+              tpl.ready ? (
+                <Link
+                  key={tpl.id}
+                  href={`/holiday-cards/${tpl.id}`}
+                  className="group rounded-2xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] hover:border-[#d9b25e] shadow-[0_14px_34px_-16px_rgba(14,32,24,0.55)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                >
+                  <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#224132]">
+                    {tpl.previewImage && (
+                      <img
+                        src={tpl.previewImage}
+                        alt={tpl.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    )}
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                      Free
+                    </span>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-[#f7f2e8] group-hover:text-[#f0d894] transition-colors mb-1">
+                        {tpl.name}
+                      </h3>
+                      <p className="text-xs text-[#bfd0c5] leading-relaxed line-clamp-2 mb-4">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#224132] flex items-center justify-between text-xs font-semibold">
+                      <span className="text-[#9fb3a6] font-normal">3D WebGL · Photo, Note &amp; Song</span>
+                      <span className="inline-flex items-center gap-1 text-[#f0d894] group-hover:translate-x-0.5 transition-transform">
+                        <span>Customize</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div
+                  key={tpl.id}
+                  className="rounded-2xl bg-[#fffdf9] border border-dashed border-[#dac9b4] flex flex-col overflow-hidden opacity-90"
+                >
+                  <div
+                    className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] flex flex-col items-center justify-center p-5 text-center"
+                    style={{ backgroundColor: tpl.accentBg }}
+                  >
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/45 text-[#f0d894] text-[10px] font-bold uppercase tracking-wider">
+                      Vol. {tpl.vol} of {tpl.totalVols}
+                    </span>
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[#f4efe6] text-[10px] font-semibold">
+                      <Clock className="h-3 w-3" />
+                      <span>Coming Soon</span>
+                    </span>
+                    <Sparkles className="h-6 w-6 text-[#f0d894] mb-2" />
+                    <p className="text-sm font-bold text-[#f4efe6]">{tpl.name}</p>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-[#221712] mb-1">
+                        {tpl.name}
+                      </h3>
+                      <p className="text-xs text-[#6a584c] leading-relaxed line-clamp-2 mb-4">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold text-[#8a7668]">
+                      <span>Vol. {tpl.vol} · In Studio</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#efe6d8] text-[#6e5c50] text-[10px]">
+                        Coming Soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )
+            )}
           </div>
         </div>
       </section>
@@ -1535,6 +1708,11 @@ export default function LandingPage() {
                 <li>
                   <Link href="/photo-booth" className="hover:text-[#4a0f17] transition-colors">
                     Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/holiday-cards" className="hover:text-[#4a0f17] transition-colors">
+                    3D Holiday Card (Vol. 01 of 3)
                   </Link>
                 </li>
                 <li>

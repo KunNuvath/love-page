@@ -29,6 +29,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/photo-booth/holiday-memories",
     "/photo-booth/christmas-gingham",
     "/photo-booth/santas-list",
+    "/holiday-cards",
+    "/holiday-cards/merry-christmas",
     "/terms",
     "/privacy",
     "/refund",

@@ -58,6 +58,14 @@ export function normalizeTemplateFolder(
     if (strip) return `photo-booth/${strip}`;
   }
 
+  // Nest individual 3D holiday cards neatly inside `holiday-cards/<card-id>`
+  if (raw.startsWith("holiday-card-") && raw.length > "holiday-card-".length) {
+    const card = raw
+      .slice("holiday-card-".length)
+      .replace(/[^a-z0-9_-]/g, "");
+    if (card) return `holiday-cards/${card}`;
+  }
+
   // Allow safe nested paths like `photo-booth/denim-lace` while blocking traversal
   const segments = raw
     .split("/")

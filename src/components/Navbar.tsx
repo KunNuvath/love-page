@@ -15,12 +15,15 @@ import {
   Crown,
   Camera,
   FolderHeart,
+  Gift,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { usePreferences } from "@/src/context/PreferencesContext";
 import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+import { LIVE_HOLIDAY_CARD_TEMPLATES } from "@/src/lib/holiday-card";
 
 const PHOTO_BOOTH_COUNT = PHOTO_BOOTH_TEMPLATES.length;
+const HOLIDAY_CARD_LIVE_COUNT = LIVE_HOLIDAY_CARD_TEMPLATES.length;
 
 interface NavbarProps {
   onLaunchTemplate?: (tier?: "all" | "free" | "premium") => void;
@@ -34,6 +37,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
 
   const isTemplatesActive = pathname.startsWith("/templates");
   const isPhotoBoothActive = pathname.startsWith("/photo-booth");
+  const isHolidayCardsActive = pathname.startsWith("/holiday-cards");
   const isDraftsActive = pathname.startsWith("/drafts");
   const displayLabel =
     preferences.displayName.trim() ||
@@ -152,22 +156,30 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
           </Link>
 
           <Link
+            href="/holiday-cards"
+            aria-current={isHolidayCardsActive ? "page" : undefined}
+            className={`px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              isHolidayCardsActive
+                ? "bg-white text-[#123325] shadow-xs"
+                : "text-[#3d2f27] hover:text-[#123325] hover:bg-white"
+            }`}
+          >
+            <span>3D Holiday Card</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325] leading-none">
+              Vol. 0{HOLIDAY_CARD_LIVE_COUNT}
+            </span>
+          </Link>
+
+          <Link
             href="/#collection"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden xl:inline-flex"
           >
             Collection
           </Link>
 
           <Link
-            href="/#how-it-works"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden lg:inline-flex"
-          >
-            How It Works
-          </Link>
-
-          <Link
             href="/#faq"
-            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
+            className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden lg:inline-flex"
           >
             FAQ
           </Link>
@@ -424,6 +436,29 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#cf493e] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                 </Link>
 
+                <Link
+                  href="/holiday-cards"
+                  role="menuitem"
+                  onClick={() => setIsCreateMenuOpen(false)}
+                  className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#123325]/8 transition-colors text-left group mt-0.5"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Gift className="h-3.5 w-3.5 text-[#123325]" />
+                      <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#123325]">
+                        3D Holiday Card
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325]">
+                        Vol. 0{HOLIDAY_CARD_LIVE_COUNT} of 3
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#7d6a5d] mt-0.5">
+                      Interactive 3D pop-up winter village card
+                    </p>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#123325] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                </Link>
+
                 <div className="mt-1.5 pt-1.5 border-t border-[#ede1d2] px-2">
                   <Link
                     href="/templates"
@@ -506,6 +541,35 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   <p className="text-sm font-bold text-[#2b1f1a] leading-tight">Photo Booth</p>
                   <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
                     {PHOTO_BOOTH_COUNT} free vintage photo strips
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#9a8576] shrink-0" />
+            </Link>
+
+            <Link
+              href="/holiday-cards"
+              onClick={() => setIsMobileMenuOpen(false)}
+              aria-current={isHolidayCardsActive ? "page" : undefined}
+              className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all active:scale-[0.99] ${
+                isHolidayCardsActive
+                  ? "bg-white border-[#123325]/35 shadow-xs"
+                  : "bg-white/75 border-[#e6d7c3] hover:bg-white"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-xl bg-[#123325]/10 text-[#123325] flex items-center justify-center shrink-0">
+                  <Gift className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-sm font-bold text-[#2b1f1a] leading-tight">3D Holiday Card</p>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#123325]/12 text-[#123325] text-[10px] font-bold leading-none">
+                      Vol. 01
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#7d6a5d] leading-tight mt-0.5">
+                    Interactive 3D pop-up winter village
                   </p>
                 </div>
               </div>

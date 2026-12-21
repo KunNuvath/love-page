@@ -3,17 +3,30 @@ import { getAdminClient } from "@/src/lib/supabase-admin";
 import { getUserFromRequest } from "@/src/lib/server-auth";
 import { buildUserFolderKey, normalizeTemplateFolder } from "@/src/lib/user-storage";
 import { getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+import { getHolidayCardTemplate } from "@/src/lib/holiday-card";
 
 export const dynamic = "force-dynamic";
 
 function resolveTemplateMeta(templateType: string | null | undefined, slug: string): {
   templateName: string;
-  category: "Scrapbook" | "3D Flipbook" | "Photo Booth";
+  category: "Scrapbook" | "3D Flipbook" | "Photo Booth" | "3D Holiday Card";
   publicUrl: string;
   editorHref: string;
   accentBg: string;
 } {
   const t = (templateType || "polaroid-scrapbook").toLowerCase();
+
+  if (t.startsWith("holiday-card")) {
+    const cardId = t.startsWith("holiday-card-") ? t.slice("holiday-card-".length) : "";
+    const tpl = cardId ? getHolidayCardTemplate(cardId) : null;
+    return {
+      templateName: tpl ? `3D Holiday Card · ${tpl.name}` : "3D Holiday Card",
+      category: "3D Holiday Card",
+      publicUrl: `/holiday-cards/s/${slug}`,
+      editorHref: tpl && tpl.ready ? `/holiday-cards/${tpl.id}` : "/holiday-cards",
+      accentBg: tpl?.accentBg || "#12291f",
+    };
+  }
 
   if (t.startsWith("photo-booth")) {
     const stripId = t.startsWith("photo-booth-") ? t.slice("photo-booth-".length) : "";
