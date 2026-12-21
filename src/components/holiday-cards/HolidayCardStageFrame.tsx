@@ -126,6 +126,7 @@ export default function HolidayCardStageFrame({
       ref={iframeRef}
       src={src}
       title={title}
+      data-audio-safe="true"
       className={className}
       allow="accelerometer; gyroscope"
       loading="eager"
