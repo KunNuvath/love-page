@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { getAdminClient } from "@/src/lib/supabase-admin";
-import { PREMIUM_TEMPLATES, getUnlockedTemplates } from "@/src/lib/premium";
+import { PAYMENTS_ENABLED, PREMIUM_TEMPLATES, getUnlockedTemplates } from "@/src/lib/premium";
 import { getUserFromRequest, type RequestOwner } from "@/src/lib/server-auth";
 import { buildUserFolderKey } from "@/src/lib/user-storage";
 
@@ -130,6 +130,7 @@ export async function hasServerTemplateAccess(
   user: User,
   templateId: string
 ): Promise<boolean> {
+  if (!PAYMENTS_ENABLED) return Boolean(user);
   if (!user || !templateId) return false;
   if (user.app_metadata?.premium_all === true) return true;
   if (getUnlockedTemplates(user).includes(templateId)) return true;

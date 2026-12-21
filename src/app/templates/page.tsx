@@ -106,7 +106,7 @@ export default function TemplatesPage() {
                   : "text-[#68584f] hover:text-emerald-700"
               }`}
             >
-              <span className="truncate">Free Collection (2)</span>
+              <span className="truncate">Classic (2)</span>
             </button>
             <button
               type="button"
@@ -118,7 +118,7 @@ export default function TemplatesPage() {
               }`}
             >
               <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a] shrink-0" />
-              <span className="truncate">Premium (6)</span>
+              <span className="truncate">3D Flipbooks (6)</span>
             </button>
             <button
               type="button"
@@ -301,7 +301,7 @@ export default function TemplatesPage() {
               </div>
             </div>
             <span className="px-3.5 py-1 rounded-full bg-[#1d2742] text-[#f7d56a] text-xs font-extrabold border border-[#1d2742]">
-              {isUnlocked ? "✓ Owned" : "$4.99 One-Time"}
+              {isUnlocked ? "FREE" : "$4.99 One-Time"}
             </span>
           </div>
 
@@ -309,7 +309,7 @@ export default function TemplatesPage() {
             {/* Corner Badge */}
             <div className="absolute top-0 right-0 bg-[#f7d56a] text-[#1d2742] text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl border-l-2 border-b-2 border-[#1d2742] flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#e5533d] fill-[#e5533d]" />
-              <span>{isUnlocked ? "PREMIUM UNLOCKED" : "VOL. 03 • PREMIUM"}</span>
+              <span>{isUnlocked ? "VOL. 03 • FREE" : "VOL. 03 • PREMIUM"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -440,7 +440,7 @@ export default function TemplatesPage() {
           <div className="mt-8 rounded-3xl p-5 xs:p-6 sm:p-9 bg-[#faf6ef] text-[#4a3f38] border-2 border-[#8aa67c] shadow-[0_20px_50px_rgba(74,63,56,0.16)] relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#8aa67c] text-white text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#e9c46a] fill-[#e9c46a]" />
-              <span>{isAlbumUnlocked ? "PREMIUM UNLOCKED" : "VOL. 04 • PREMIUM"}</span>
+              <span>{isAlbumUnlocked ? "VOL. 04 • FREE" : "VOL. 04 • PREMIUM"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -548,7 +548,7 @@ export default function TemplatesPage() {
           <div className="mt-8 rounded-3xl p-5 xs:p-6 sm:p-9 bg-[#2a1209] text-[#f4e9dc] border-2 border-[#e6c26a]/60 shadow-[0_24px_60px_rgba(42,18,9,0.45)] relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#e6c26a] text-[#2a1209] text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#2a1209] fill-[#2a1209]" />
-              <span>{isFlipbookUnlocked ? "PREMIUM UNLOCKED" : "VOL. 05 • $9.99 DELUXE"}</span>
+              <span>{isFlipbookUnlocked ? "VOL. 05 • FREE" : "VOL. 05 • $9.99 DELUXE"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -596,7 +596,7 @@ export default function TemplatesPage() {
                     <BookOpen className="h-3.5 w-3.5 text-[#e6c26a]" />
                     <span>
                       {isFlipbookUnlocked
-                        ? "Vol. 05 • 16-Page Leather Book • Owned"
+                        ? "Vol. 05 • 16-Page Leather Book • Free"
                         : "Vol. 05 • 16-Page Leather Book • $9.99"}
                     </span>
                   </div>
@@ -670,7 +670,7 @@ export default function TemplatesPage() {
           <div className="mt-8 rounded-3xl p-5 xs:p-6 sm:p-9 bg-[#3a0c13] text-[#f2e7d0] border-2 border-[#c9a24a]/65 shadow-[0_24px_60px_rgba(26,5,8,0.45)] relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#c9a24a] text-[#2a070c] text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#4a0f17] fill-[#4a0f17]" />
-              <span>{isLoveStoryUnlocked ? "PREMIUM UNLOCKED" : "VOL. 06 • $5.99 PREMIUM"}</span>
+              <span>{isLoveStoryUnlocked ? "VOL. 06 • FREE" : "VOL. 06 • $5.99 PREMIUM"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -718,7 +718,7 @@ export default function TemplatesPage() {
                     <BookOpen className="h-3.5 w-3.5 text-[#c9a24a]" />
                     <span>
                       {isLoveStoryUnlocked
-                        ? "Vol. 06 • 12-Page Vintage Scrapbook • Owned"
+                        ? "Vol. 06 • 12-Page Vintage Scrapbook • Free"
                         : "Vol. 06 • 12-Page Vintage Scrapbook • $5.99"}
                     </span>
                   </div>
@@ -792,7 +792,7 @@ export default function TemplatesPage() {
           <div className="mt-8 rounded-3xl p-5 xs:p-6 sm:p-9 bg-[#54121b] text-[#f4ecdc] border-2 border-[#e5c678]/70 shadow-[0_24px_60px_rgba(32,6,10,0.45)] relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#e5c678] text-[#2a0a0f] text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#54121b] fill-[#54121b]" />
-              <span>{isAnniversaryUnlocked ? "PREMIUM UNLOCKED" : "VOL. 07 • $7.99 VELVET"}</span>
+              <span>{isAnniversaryUnlocked ? "VOL. 07 • FREE" : "VOL. 07 • $7.99 VELVET"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -838,7 +838,7 @@ export default function TemplatesPage() {
                     <BookOpen className="h-3.5 w-3.5 text-[#e5c678]" />
                     <span>
                       {isAnniversaryUnlocked
-                        ? "Vol. 07 • Wine-Velvet 3D Book • Owned"
+                        ? "Vol. 07 • Wine-Velvet 3D Book • Free"
                         : "Vol. 07 • Wine-Velvet 3D Book • $7.99"}
                     </span>
                   </div>
@@ -906,7 +906,7 @@ export default function TemplatesPage() {
           <div className="mt-8 rounded-3xl p-5 xs:p-6 sm:p-9 bg-[#5a0d12] text-[#f7efe0] border-2 border-[#f6e9a6]/75 shadow-[0_24px_60px_rgba(48,8,12,0.42)] relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#f6e9a6] text-[#4a0c10] text-[10px] font-extrabold uppercase tracking-widest px-5 py-1.5 rounded-bl-2xl flex items-center gap-1">
               <Crown className="h-3 w-3 text-[#5a0d12] fill-[#5a0d12]" />
-              <span>{isTenThingsUnlocked ? "PREMIUM UNLOCKED" : "VOL. 08 • $6.00 ROMANTIC"}</span>
+              <span>{isTenThingsUnlocked ? "VOL. 08 • FREE" : "VOL. 08 • $6.00 ROMANTIC"}</span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -952,7 +952,7 @@ export default function TemplatesPage() {
                     <Heart className="h-3.5 w-3.5 text-[#f6e9a6] fill-[#f6e9a6]" />
                     <span>
                       {isTenThingsUnlocked
-                        ? "Vol. 08 • 10-Chapter 3D Flipbook • Owned"
+                        ? "Vol. 08 • 10-Chapter 3D Flipbook • Free"
                         : "Vol. 08 • 10-Chapter 3D Flipbook • $6.00"}
                     </span>
                   </div>

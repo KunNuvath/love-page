@@ -155,7 +155,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             href="/#collection"
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap"
           >
-            Pricing
+            Collection
           </Link>
 
           <Link
@@ -339,10 +339,10 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         <div className="flex items-center gap-1.5">
                           <Crown className="h-3.5 w-3.5 text-[#c9a24a] fill-[#c9a24a]" />
                           <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#4a0f17]">
-                            Premium Templates
+                            3D Flipbooks &amp; Collages
                           </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
-                            $4.99+
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-700/12 text-emerald-800">
+                            Free
                           </span>
                         </div>
                         <p className="text-[11px] text-[#7d6a5d] mt-0.5">
@@ -386,10 +386,10 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                         <div className="flex items-center gap-1.5">
                           <Crown className="h-3.5 w-3.5 text-[#c9a24a] fill-[#c9a24a]" />
                           <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#4a0f17]">
-                            Premium Templates
+                            3D Flipbooks &amp; Collages
                           </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17]">
-                            $4.99+
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-700/12 text-emerald-800">
+                            Free
                           </span>
                         </div>
                         <p className="text-[11px] text-[#7d6a5d] mt-0.5">

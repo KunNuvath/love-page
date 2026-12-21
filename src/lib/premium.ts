@@ -1,5 +1,11 @@
 import type { User } from "@supabase/supabase-js";
 
+/**
+ * Master switch for payments. Set to `false` while all templates are 100% free
+ * (ABA PayWay backend files remain dormant so payments can be re-enabled later).
+ */
+export const PAYMENTS_ENABLED = false;
+
 export interface PremiumTemplate {
   id: string;
   name: string;
@@ -60,6 +66,7 @@ export function hasTemplateAccess(
   user: Pick<User, "app_metadata" | "user_metadata" | "id"> | null | undefined,
   templateId: string
 ): boolean {
+  if (!PAYMENTS_ENABLED) return true;
   if (!user) return false;
   if (user.app_metadata?.premium_all === true) {
     return true;

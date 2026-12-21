@@ -14,16 +14,45 @@ const ESPRESSO_DOTS =
     .split(" ")
     .map((p) => p.split(",").map(Number) as [number, number]);
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+function loadImageElement(src: string, useCrossOrigin: boolean): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    if (!src.startsWith("data:")) {
+    if (useCrossOrigin) {
       img.crossOrigin = "anonymous";
     }
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+async function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  if (src.startsWith("data:") || src.startsWith("blob:")) {
+    return loadImageElement(src, false);
+  }
+
+  // Prefer fetch -> object URL for remote/same-origin images so Chrome/Safari never
+  // fail due to a cached non-CORS <img> response from the live preview.
+  try {
+    const res = await fetch(src, { mode: "cors", cache: "no-store" });
+    if (res.ok) {
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const img = await loadImageElement(objUrl, false);
+      URL.revokeObjectURL(objUrl);
+      if (img && img.naturalWidth > 0) return img;
+    }
+  } catch {
+    // Fall through to direct crossOrigin Image load
+  }
+
+  // Fallback: direct Image load with cache-buster to bypass poisoned non-CORS cache
+  const sep = src.includes("?") ? "&" : "?";
+  const busted = src.startsWith("http") ? `${src}${sep}cb=${Date.now()}` : src;
+  const direct = await loadImageElement(busted, true);
+  if (direct && direct.naturalWidth > 0) return direct;
+  return loadImageElement(src, true);
 }
 
 function drawCover(
@@ -227,16 +256,52 @@ function drawSvgMarkup(
   x: number,
   y: number,
   w: number,
-  h: number
+  h: number,
+  fit: "fill" | "meet" = "fill"
 ): Promise<void> {
   return new Promise((resolve) => {
+    // Ensure explicit high-res width/height attributes for crisp Safari SVG rasterization
+    let markup = svgMarkup;
+    let vbW = w;
+    let vbH = h;
+    const vbMatch = markup.match(/viewBox\s*=\s*["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+    if (vbMatch) {
+      const parsedW = parseFloat(vbMatch[1]);
+      const parsedH = parseFloat(vbMatch[2]);
+      if (Number.isFinite(parsedW) && parsedW > 0 && Number.isFinite(parsedH) && parsedH > 0) {
+        vbW = parsedW;
+        vbH = parsedH;
+      }
+    }
+
+    let drawX = x;
+    let drawY = y;
+    let drawW = w;
+    let drawH = h;
+    if (fit === "meet" && vbW > 0 && vbH > 0) {
+      const scale = Math.min(w / vbW, h / vbH);
+      drawW = vbW * scale;
+      drawH = vbH * scale;
+      drawX = x + (w - drawW) / 2;
+      drawY = y + (h - drawH) / 2;
+    }
+
+    if (!/\bwidth\s*=/i.test(markup.slice(0, 160))) {
+      const targetPxW = Math.max(1, Math.round(drawW * 3));
+      const targetPxH = Math.max(1, Math.round(drawH * 3));
+      markup = markup.replace(
+        /<svg\b/i,
+        `<svg width="${targetPxW}" height="${targetPxH}"`
+      );
+    }
+
     const img = new Image();
     img.onload = () => {
-      ctx.drawImage(img, x, y, w, h);
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
       resolve();
     };
     img.onerror = () => resolve();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   });
 }
 
@@ -1256,7 +1321,7 @@ export async function renderPhotoStripToBlob(
 
     // Layer 5: Curved Dashed Flight Path & Airplane
     const planeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" fill="none"><path d="M0 124 C54 124, 102 98, 134 48" stroke="#141412" stroke-width="2.6" stroke-dasharray="9 8" stroke-linecap="round"/><g transform="translate(146, 28) rotate(22)"><path d="M0 -19 C2 -19, 3.5 -14, 3.5 -6 L19 3 L19 7 L3.5 2 L3.5 11 L9 15 L9 18 L0 15.5 L-9 18 L-9 15 L-3.5 11 L-3.5 2 L-19 7 L-19 3 L-3.5 -6 C-3.5 -14, -2 -19, 0 -19 Z" fill="#141412"/></g></svg>`;
-    await drawSvgMarkup(ctx, planeSvg, 0, H * 0.09, W * 0.32, H * 0.16);
+    await drawSvgMarkup(ctx, planeSvg, 0, H * 0.09, W * 0.32, H * 0.16, "meet");
 
     // Layer 6: Hanging Nazar Charm
     const nazarSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 196" fill="none"><defs><radialGradient id="ng" cx="38%" cy="34%" r="62%"><stop offset="0%" stop-color="#3782d9"/><stop offset="55%" stop-color="#1f66b8"/><stop offset="100%" stop-color="#134585"/></radialGradient></defs><path d="M36 0 L39 38 M44 0 L41 38" stroke="#141412" stroke-width="2.4" stroke-linecap="round"/><path d="M39 38 L40 50" stroke="#141412" stroke-width="2.6"/><circle cx="40" cy="38" r="4.6" fill="#1f66b8" stroke="#141412" stroke-width="1.5"/><circle cx="40" cy="78" r="29" fill="url(#ng)"/><path d="M21 65 A23 23 0 0 1 42 54" stroke="rgba(255,255,255,0.38)" stroke-width="3" stroke-linecap="round"/><path d="M40 60 C51 66, 57 76, 55 85 C53 93, 46 97, 40 97 C34 97, 27 93, 25 85 C23 76, 29 66, 40 60 Z" fill="#f5f4ef"/><circle cx="40" cy="81" r="9.5" fill="#9bc9ea"/><circle cx="40" cy="81" r="5.6" fill="#10151c"/><circle cx="38" cy="79" r="1.5" fill="#ffffff" opacity="0.9"/><path d="M40 107 L40 132" stroke="#141412" stroke-width="2.4"/><path d="M40 114 C31 108, 27 118, 35 121 C40 123, 40 126, 34 129" stroke="#141412" stroke-width="2.2" stroke-linecap="round"/><path d="M40 114 C49 108, 53 118, 45 121 C40 123, 40 126, 46 129" stroke="#141412" stroke-width="2.2" stroke-linecap="round"/><circle cx="40" cy="132" r="3.4" fill="#141412"/><g stroke="#141412" stroke-width="1.9" stroke-linecap="round"><line x1="38" y1="134" x2="20" y2="184"/><line x1="39" y1="134" x2="27" y2="189"/><line x1="40" y1="134" x2="34" y2="192"/><line x1="40" y1="134" x2="41" y2="193"/><line x1="41" y1="134" x2="48" y2="191"/><line x1="42" y1="134" x2="55" y2="186"/><line x1="43" y1="134" x2="62" y2="178"/></g></svg>`;
@@ -1265,7 +1330,7 @@ export async function renderPhotoStripToBlob(
     ctx.shadowBlur = 4;
     ctx.shadowOffsetX = 1;
     ctx.shadowOffsetY = 3;
-    await drawSvgMarkup(ctx, nazarSvg, W * 0.405, 0, W * 0.125, H * 0.21);
+    await drawSvgMarkup(ctx, nazarSvg, W * 0.405, 0, W * 0.125, H * 0.21, "meet");
     ctx.restore();
 
     // Layer 7: Hand-Drawn Vintage Camera Doodle
@@ -1333,7 +1398,7 @@ export async function renderPhotoStripToBlob(
     const suitcaseSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 200" fill="none"><g stroke="#141412" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 52 L36 14 C36 10, 40 8, 44 8 L76 8 C80 8, 84 10, 84 14 L84 52"/><path d="M44 52 L44 16 L76 16 L76 52"/><rect x="40" y="6" width="40" height="8" rx="3" fill="#e6e6dd"/><path d="M22 54 L96 54 C102 54, 106 58, 106 64 L106 168 C106 174, 102 178, 96 178 L22 178 C16 178, 12 174, 12 168 L12 64 C12 58, 16 54, 22 54 Z"/><path d="M28 54 L28 178"/><path d="M46 66 C44 100, 44 134, 46 166" stroke-width="1.9"/><path d="M64 66 C62 100, 62 134, 64 166" stroke-width="1.9"/><path d="M82 66 C80 100, 80 134, 82 166" stroke-width="1.9"/><circle cx="24" cy="186" r="6.8" fill="#141412"/><circle cx="24" cy="186" r="2.2" fill="#e6e6dd" stroke="none"/><circle cx="72" cy="188" r="6.8" fill="#141412"/><circle cx="72" cy="188" r="2.2" fill="#e6e6dd" stroke="none"/></g></svg>`;
     const suitW = W * 0.225;
     const suitH = H * 0.285;
-    await drawSvgMarkup(ctx, suitcaseSvg, W - suitW + W * 0.025, H - suitH + H * 0.005, suitW, suitH);
+    await drawSvgMarkup(ctx, suitcaseSvg, W - suitW + W * 0.025, H - suitH + H * 0.005, suitW, suitH, "meet");
   } else if (template.id === "burgundy-scrapbook") {
     // 1. Burgundy woven cardstock base
     ctx.fillStyle = "#6e1f2d";
@@ -1508,12 +1573,13 @@ export async function renderPhotoStripToBlob(
     ctx.drawImage(assets.stamp, stX, stY, stW, stH);
     ctx.restore();
 
-    // 3. 4 stacked photo frames
-    const padX = stW * 0.072;
-    const padTop = stW * 0.036;
-    const gap = stH * 0.023;
+    // 3. 4 stacked photo frames (exact 1:1 match with CSS .hmSlots grid: padding 16px 22px 54px 22px, gap 20px)
+    const padX = 22;
+    const padTop = 16;
+    const padBottom = 54;
+    const gap = 20;
     const fw = stW - padX * 2;
-    const fh = fw / 1.04;
+    const fh = (stH - padTop - padBottom - gap * 3) / 4;
     for (let i = 0; i < 4; i++) {
       const fx = stX + padX;
       const fy = stY + padTop + i * (fh + gap);
@@ -1565,9 +1631,12 @@ export async function renderPhotoStripToBlob(
     ctx.drawImage(assets.seal, W * 0.5 - sealW / 2, H * 0.825 - sealH / 2, sealW, sealH);
     ctx.restore();
 
-    // 7. Editable "Holiday Memories" lettering
+    // 7. Editable "Holiday Memories" lettering (exact 1:1 match with CSS bottom: 2.6%, line-height: 1.12)
     const line1 = (state.texts.line1 ?? "Holiday").trim() || "Holiday";
     const line2 = (state.texts.line2 ?? "Memories").trim() || "Memories";
+    const capBottom = H * (1 - 0.026);
+    const l2Height = 23 * 1.12;
+    const l1Height = 27 * 1.12;
     ctx.save();
     ctx.fillStyle = "#5c1216";
     ctx.textAlign = "center";
@@ -1575,9 +1644,9 @@ export async function renderPhotoStripToBlob(
     ctx.shadowColor = "rgba(255, 252, 244, 0.65)";
     ctx.shadowOffsetY = 1;
     ctx.font = `700 27px ${maliFont}`;
-    ctx.fillText(line1, W / 2, H * 0.922);
+    ctx.fillText(line1, W / 2, capBottom - l2Height - l1Height / 2);
     ctx.font = `600 23px ${maliFont}`;
-    ctx.fillText(line2, W / 2, H * 0.952);
+    ctx.fillText(line2, W / 2, capBottom - l2Height / 2);
     ctx.restore();
   }
 

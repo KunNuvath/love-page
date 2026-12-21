@@ -11,6 +11,7 @@ import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+import { PAYMENTS_ENABLED } from "@/src/lib/premium";
 import {
   ArrowRight,
   Camera,
@@ -238,7 +239,7 @@ const OCCASIONS = [
 const FAQ_ITEMS = [
   {
     q: "How does pricing work? Are there any subscriptions?",
-    a: "Never. Vol. 01 (Polaroid Scrapbook), Vol. 02 (Our Little Book), and all Photo Booth strips are 100% free forever. Premium 3D templates are a single one-time payment ($4.99–$9.99 USD via ABA PayWay — KHQR, ABA Mobile & Cards) with lifetime access and a 14-day refund policy.",
+    a: "Never. Every LovePage scrapbook, 3D flipbook, and Photo Booth strip is 100% free to customize, save, and share — just sign in with your account to keep your keepsakes saved forever.",
   },
   {
     q: "Can I preview a premium flipbook before unlocking?",
@@ -634,7 +635,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#6f5d51] font-medium pt-2 border-t border-[#e5d7c4]">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  Free &amp; one-time pricing
+                  100% free to create &amp; share
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -715,10 +716,10 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2">
-                Collection &amp; Pricing
+                Collection
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
-                Eight handcrafted formats, one-time pricing.
+                Eight handcrafted formats, all free.
               </h2>
               <p className="text-sm sm:text-base text-[#624f43] leading-relaxed">
                 Preview every template live before you decide. Free templates stay free forever; premium 3D flipbooks unlock with a single payment.
@@ -767,7 +768,9 @@ export default function LandingPage() {
           {/* Mobile: Smooth Horizontal Snap Carousel (no messy vertical wall) | Tablet/Desktop: Editorial Grid */}
           <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {filteredTemplates.map((tpl) => {
-              const isOwned = tpl.tier === "premium" && Boolean(unlockedMap[tpl.id]);
+              const isOwned =
+                PAYMENTS_ENABLED && tpl.tier === "premium" && Boolean(unlockedMap[tpl.id]);
+              const showFree = !PAYMENTS_ENABLED || tpl.tier === "free";
               return (
               <Link
                 key={tpl.id}
@@ -788,7 +791,7 @@ export default function LandingPage() {
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                          tpl.tier === "free" || isOwned
+                          showFree || isOwned
                             ? "bg-emerald-700/10 text-emerald-800"
                             : "bg-[#4a0f17]/8 text-[#4a0f17]"
                         }`}
@@ -798,6 +801,8 @@ export default function LandingPage() {
                             <Check className="h-3 w-3" />
                             <span>Owned</span>
                           </>
+                        ) : showFree ? (
+                          "Free"
                         ) : (
                           tpl.price
                         )}
@@ -822,7 +827,7 @@ export default function LandingPage() {
                       <span>
                         {isOwned
                           ? "Use Template"
-                          : tpl.tier === "free"
+                          : showFree
                             ? "Create Free"
                             : "Preview"}
                       </span>
@@ -843,7 +848,8 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          {/* Transparent Pricing Summary Bar */}
+          {/* Free Access Summary Bar */}
+          {PAYMENTS_ENABLED ? (
           <div className="mt-8 px-5 py-4 rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5e4d42]">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5">
               <span className="font-bold text-[#221712] uppercase tracking-wider text-[11px]">
@@ -869,6 +875,25 @@ export default function LandingPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+          ) : (
+          <div className="mt-8 px-5 py-4 rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5e4d42]">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+              <span className="font-bold text-emerald-800 uppercase tracking-wider text-[11px]">
+                100% Free
+              </span>
+              <span>
+                All 8 scrapbooks, 3D flipbooks &amp; {PHOTO_BOOTH_TEMPLATES.length} Photo Booth strips are free to create, save, and share.
+              </span>
+            </div>
+            <Link
+              href="/templates"
+              className="font-semibold text-[#4a0f17] hover:text-[#cf493e] inline-flex items-center gap-1 shrink-0 transition-colors"
+            >
+              <span>Explore all templates</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          )}
         </div>
       </section>
 
@@ -1380,7 +1405,7 @@ export default function LandingPage() {
               href="/templates"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/16 text-[#f7efe0] font-semibold text-sm border border-white/20 transition-all"
             >
-              <span>View Pricing &amp; Details</span>
+              <span>Browse All Templates</span>
             </Link>
           </div>
         </div>
@@ -1431,7 +1456,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/photo-booth" className="hover:text-[#4a0f17] transition-colors">
-                    Photo Booth (10)
+                    Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})
                   </Link>
                 </li>
                 <li>
@@ -1441,7 +1466,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/#collection" className="hover:text-[#4a0f17] transition-colors">
-                    Pricing
+                    Collection
                   </Link>
                 </li>
                 <li>
@@ -1557,13 +1582,15 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* ABA PayWay "We Accept" Payment Acceptance Bar */}
+          {/* ABA PayWay "We Accept" Payment Acceptance Bar (only when payments enabled) */}
+          {PAYMENTS_ENABLED && (
           <div className="mt-10 pt-6 border-t border-[#e8dccb] flex flex-col sm:flex-row items-center justify-between gap-3">
             <PaymentAcceptanceBadges />
             <span className="text-[11px] font-semibold text-[#6e5c50]">
               Secured by <span className="font-bold text-[#005f87]">ABA PayWay</span>
             </span>
           </div>
+          )}
 
           {/* Bottom Legal & Copyright Strip */}
           <div className="mt-5 pt-5 border-t border-[#e8dccb]/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7e6d60]">

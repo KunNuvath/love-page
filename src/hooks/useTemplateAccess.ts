@@ -2,7 +2,7 @@
 
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/src/context/AuthContext";
-import { PREMIUM_TEMPLATES, hasTemplateAccess } from "@/src/lib/premium";
+import { PAYMENTS_ENABLED, PREMIUM_TEMPLATES, hasTemplateAccess } from "@/src/lib/premium";
 import { getAuthHeaders, supabase } from "@/src/lib/supabase";
 
 export function computeUnlockedTemplatesMap(
@@ -34,7 +34,7 @@ export function useUnlockedTemplatesMap(): Record<string, boolean> {
     ],
     queryFn: async () => {
       const map = computeUnlockedTemplatesMap(user);
-      if (!user?.id) return map;
+      if (!PAYMENTS_ENABLED || !user?.id) return map;
 
       try {
         const authHeaders = await getAuthHeaders();

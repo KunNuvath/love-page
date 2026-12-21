@@ -25,6 +25,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { getAuthHeaders, supabase } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
+import { PAYMENTS_ENABLED } from "@/src/lib/premium";
 
 interface UnlockedTemplateItem {
   id: string;
@@ -393,7 +394,7 @@ export default function DraftsView() {
     templates: CloudTemplateCard[];
   }>({
     queryKey: ["user-templates", user?.id ?? "guest"],
-    enabled: Boolean(user?.id),
+    enabled: PAYMENTS_ENABLED && Boolean(user?.id),
     staleTime: 30_000,
     queryFn: async () => {
       const authHeaders = await getAuthHeaders();
@@ -414,7 +415,7 @@ export default function DraftsView() {
 
   const { data: historyData } = useQuery<PaymentHistoryResponse>({
     queryKey: ["payment-history", user?.id ?? "guest"],
-    enabled: Boolean(user?.id),
+    enabled: PAYMENTS_ENABLED && Boolean(user?.id),
     staleTime: 30_000,
     queryFn: async () => {
       const authHeaders = await getAuthHeaders();
@@ -516,8 +517,8 @@ export default function DraftsView() {
           </Link>
         </div>
 
-        {/* Purchased Templates & Receipts (Strictly Per-User, Unlimited Lifetime Access) */}
-        {user && (unlockedTemplates.length > 0 || paymentReceipts.length > 0) && (
+        {/* Purchased Templates & Receipts (only shown when payments are enabled) */}
+        {PAYMENTS_ENABLED && user && (unlockedTemplates.length > 0 || paymentReceipts.length > 0) && (
           <section className="mb-10 rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.06)] p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
