@@ -91,6 +91,7 @@ export async function POST(request: Request) {
             await recordUserUpload({
               user_id: owner.userId,
               user_email: owner.dbOwnerLabel,
+              user_name: owner.displayName || null,
               template_type: templateType,
               slot_name: slotName,
               file_url: data.publicUrl,
@@ -182,6 +183,7 @@ export async function POST(request: Request) {
           await recordUserUpload({
             user_id: owner.userId,
             user_email: owner.dbOwnerLabel,
+            user_name: owner.displayName || null,
             template_type: templateType,
             slot_name: slotName,
             file_url: data.publicUrl,

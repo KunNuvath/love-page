@@ -377,7 +377,7 @@ function scanSavedDrafts(): SavedDraftCard[] {
         href: tpl && tpl.ready ? `/holiday-cards/${tpl.id}` : "/holiday-cards",
         previewImage: customPhoto || tpl?.previewImage || null,
         photoCount: customPhoto ? 1 : 0,
-        accentBg: tpl?.accentBg || "#12291f",
+        accentBg: tpl?.accentBg || "#efe5d5",
         storageKeys: [key],
       });
     }

@@ -376,15 +376,15 @@ export default function HolidayCardEditor({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#0b1a13] text-[#f4efe6] flex flex-col">
-      {/* ── Clean Responsive Top Header (Zero crowding on any phone) ── */}
-      <header className="sticky top-0 z-30 h-14 px-3 sm:px-5 bg-[#0e2018]/95 backdrop-blur-md border-b border-[#244334] flex items-center justify-between gap-2 shrink-0">
+    <div className="min-h-[100dvh] bg-[#faf6ef] text-[#221712] flex flex-col">
+      {/* ── Clean Responsive Light-Mode Top Header ── */}
+      <header className="sticky top-0 z-30 h-14 px-3 sm:px-5 bg-[#faf4ea]/95 backdrop-blur-md border-b border-[#e5d7c4] flex items-center justify-between gap-2 shrink-0">
         {/* Left: Back + LovePage Brand Wordmark + Title */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <Link
             href="/holiday-cards"
             aria-label="Back to 3D Holiday Cards"
-            className="h-9 w-9 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/6 hover:bg-white/12 border border-[#284a3a] text-xs font-semibold text-[#d5dfd8] hover:text-white transition-colors shrink-0"
+            className="h-9 w-9 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-xs font-semibold text-[#3d2f27] hover:text-[#221712] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Back</span>
@@ -395,7 +395,7 @@ export default function HolidayCardEditor({
             aria-label="LovePage Home"
             className="inline-flex items-baseline select-none shrink-0 leading-none"
           >
-            <span className="text-[19px] sm:text-[21px] font-black tracking-[-0.045em] text-[#f7f2e8]">
+            <span className="text-[19px] sm:text-[21px] font-black tracking-[-0.045em] text-[#2b1f1a]">
               lovepage
             </span>
             <span className="text-[21px] sm:text-[23px] font-black text-[#cf493e]">
@@ -403,11 +403,11 @@ export default function HolidayCardEditor({
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-2 pl-2 border-l border-[#284a3a] min-w-0">
-            <span className="px-2 py-0.5 rounded-full bg-[#d9b25e]/15 border border-[#d9b25e]/40 text-[#f0d894] text-[10px] font-bold uppercase tracking-wider shrink-0">
+          <div className="hidden md:flex items-center gap-2 pl-2 border-l border-[#e3d4c0] min-w-0">
+            <span className="px-2 py-0.5 rounded-full bg-[#4a0f17]/10 border border-[#4a0f17]/20 text-[#4a0f17] text-[10px] font-bold uppercase tracking-wider shrink-0">
               Vol. {template.vol}
             </span>
-            <span className="text-xs font-semibold text-[#c6d4ca] truncate">
+            <span className="text-xs font-semibold text-[#5a483e] truncate">
               {template.name}
             </span>
           </div>
@@ -423,8 +423,8 @@ export default function HolidayCardEditor({
               title={state.song.title}
               className={`hidden sm:inline-flex h-9 items-center gap-1.5 px-3 rounded-full border text-xs font-semibold transition-colors cursor-pointer max-w-[180px] ${
                 isPlayingSong
-                  ? "bg-[#d9b25e]/20 border-[#d9b25e]/60 text-[#f0d894]"
-                  : "bg-white/8 hover:bg-white/15 border-[#2d5240] text-[#d5dfd8]"
+                  ? "bg-[#4a0f17]/10 border-[#4a0f17]/30 text-[#4a0f17]"
+                  : "bg-white hover:bg-[#f5ede1] border-[#dfd0bc] text-[#3d2f27]"
               }`}
             >
               {isPlayingSong ? (
@@ -439,7 +439,7 @@ export default function HolidayCardEditor({
           <button
             type="button"
             onClick={handleToggleOpen}
-            className="h-9 px-3 sm:px-3.5 rounded-full bg-white/8 hover:bg-white/15 border border-[#2d5240] text-xs font-semibold text-[#f4efe6] inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 px-3 sm:px-3.5 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-xs font-semibold text-[#2b1f1a] inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap"
           >
             {isOpen ? "Front" : "Open"}
           </button>
@@ -449,8 +449,8 @@ export default function HolidayCardEditor({
             onClick={handleToggleFriendPreview}
             className={`h-9 px-3 sm:px-3.5 rounded-full text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               previewAsFriend
-                ? "bg-[#f0d894] text-[#1b130d] border-transparent"
-                : "bg-white/8 hover:bg-white/15 border-[#2d5240] text-[#f0d894]"
+                ? "bg-[#4a0f17] text-[#f7efe0] border-transparent shadow-xs"
+                : "bg-white hover:bg-[#f5ede1] border-[#dfd0bc] text-[#4a0f17]"
             }`}
           >
             <Eye className="h-3.5 w-3.5 shrink-0" />
@@ -502,9 +502,9 @@ export default function HolidayCardEditor({
                 <button
                   type="button"
                   onClick={toggleSongPlayback}
-                  className="sm:hidden absolute bottom-3 left-3 z-10 inline-flex items-center gap-2 max-w-[62vw] pl-1.5 pr-3 h-8 rounded-full bg-[#11271d]/88 border border-[#d9b25e]/45 backdrop-blur-md text-[11px] font-semibold text-[#f4efe6] shadow-md cursor-pointer"
+                  className="sm:hidden absolute bottom-3 left-3 z-10 inline-flex items-center gap-2 max-w-[62vw] pl-1.5 pr-3 h-8 rounded-full bg-[#fffdf9]/92 border border-[#e3d4c0] backdrop-blur-md text-[11px] font-semibold text-[#221712] shadow-md cursor-pointer"
                 >
-                  <span className="h-5 w-5 rounded-full bg-[#f0d894] text-[#1b130d] flex items-center justify-center shrink-0">
+                  <span className="h-5 w-5 rounded-full bg-[#4a0f17] text-[#f7efe0] flex items-center justify-center shrink-0">
                     {isPlayingSong ? (
                       <Pause className="h-2.5 w-2.5 fill-current" />
                     ) : (
@@ -515,7 +515,7 @@ export default function HolidayCardEditor({
                 </button>
               )}
 
-              <div className="hidden sm:flex items-center gap-2 absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] text-[#d5dfd8] pointer-events-none">
+              <div className="hidden sm:flex items-center gap-2 absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] text-[#f4efe6] pointer-events-none">
                 <Sparkles className="h-3 w-3 text-[#f0d894]" />
                 <span>
                   {template.stageTpl === "holidays"
@@ -539,9 +539,9 @@ export default function HolidayCardEditor({
                 <button
                   type="button"
                   onClick={toggleSongPlayback}
-                  className="absolute top-3 right-3 sm:top-4 sm:right-5 z-20 inline-flex items-center gap-2 max-w-[min(60vw,240px)] h-9 pl-1.5 pr-3 rounded-full bg-[#11271d]/85 hover:bg-[#173326] border border-[#d9b25e]/45 backdrop-blur-md text-xs font-semibold text-[#f4efe6] shadow-lg transition-all active:scale-95 cursor-pointer"
+                  className="absolute top-3 right-3 sm:top-4 sm:right-5 z-20 inline-flex items-center gap-2 max-w-[min(60vw,240px)] h-9 pl-1.5 pr-3 rounded-full bg-[#fffdf9]/92 hover:bg-white border border-[#e3d4c0] backdrop-blur-md text-xs font-semibold text-[#221712] shadow-lg transition-all active:scale-95 cursor-pointer"
                 >
-                  <span className="h-6 w-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] flex items-center justify-center shrink-0">
+                  <span className="h-6 w-6 rounded-full bg-[#4a0f17] text-[#f7efe0] flex items-center justify-center shrink-0">
                     {isPlayingSong ? (
                       <Pause className="h-3 w-3 fill-current" />
                     ) : (
@@ -552,7 +552,7 @@ export default function HolidayCardEditor({
                     {state.song.title}
                   </span>
                   <Music
-                    className={`h-3 w-3 text-[#f0d894] shrink-0 ${
+                    className={`h-3 w-3 text-[#cf493e] shrink-0 ${
                       isPlayingSong ? "animate-pulse" : ""
                     }`}
                   />
@@ -568,9 +568,9 @@ export default function HolidayCardEditor({
                       stageRef.current?.setOpen(true, 2.2);
                       if (state.song?.src) startSongPlayback();
                     }}
-                    className="pointer-events-auto h-11 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
+                    className="pointer-events-auto h-11 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/50 text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                   >
-                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <Sparkles className="h-4 w-4 text-[#f0d894] shrink-0" />
                     <span>Open the card</span>
                   </button>
                 ) : (
@@ -578,9 +578,9 @@ export default function HolidayCardEditor({
                     <button
                       type="button"
                       onClick={() => stageRef.current?.openNote()}
-                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 border border-[#2d5240] text-[#f4efe6] text-xs sm:text-sm font-semibold backdrop-blur-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#fffdf9]/92 hover:bg-white border border-[#e3d4c0] text-[#221712] text-xs sm:text-sm font-semibold backdrop-blur-md shadow-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-[#f0d894] shrink-0" />
+                      <BookOpen className="h-3.5 w-3.5 text-[#4a0f17] shrink-0" />
                       <span>Read note</span>
                     </button>
                     <button
@@ -589,7 +589,7 @@ export default function HolidayCardEditor({
                         setIsOpen(false);
                         stageRef.current?.setOpen(false, 1.6);
                       }}
-                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 border border-[#2d5240] text-[#f4efe6] text-xs sm:text-sm font-semibold backdrop-blur-md inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+                      className="pointer-events-auto h-10 px-4 rounded-full bg-[#fffdf9]/92 hover:bg-white border border-[#e3d4c0] text-[#221712] text-xs sm:text-sm font-semibold backdrop-blur-md shadow-lg inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                     >
                       Close
                     </button>
@@ -600,21 +600,21 @@ export default function HolidayCardEditor({
           )}
         </div>
 
-        {/* Right / Bottom Editorial Customizer Panel */}
+        {/* Right / Bottom Warm Light-Mode Editorial Customizer Panel */}
         {!previewAsFriend && (
-          <aside className="bg-[#11271d] border-t lg:border-t-0 lg:border-l border-[#254636] flex flex-col lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto">
+          <aside className="bg-[#fffdf9] border-t lg:border-t-0 lg:border-l border-[#e5d7c4] flex flex-col lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto">
             <div className="p-4 sm:p-6 space-y-5 flex-1">
               {/* Intro */}
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#d9b25e] mb-1">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#cf493e] mb-1">
                     <Gift className="h-3.5 w-3.5" />
                     <span>3D Holiday Card · Vol. {template.vol} of 3</span>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-[#f7f2e8] leading-tight">
+                  <h2 className="text-lg sm:text-xl font-extrabold text-[#221712] leading-tight">
                     Personalize Your Card
                   </h2>
-                  <p className="text-xs text-[#a8bdb0] mt-0.5">
+                  <p className="text-xs text-[#6f5d51] mt-0.5">
                     Updates live on the 3D pop-up card.
                   </p>
                 </div>
@@ -623,21 +623,21 @@ export default function HolidayCardEditor({
                   onClick={handleReset}
                   title="Reset to default sample"
                   aria-label="Reset card to sample"
-                  className="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-[#284a3a] text-[#a8bdb0] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="h-9 w-9 rounded-xl bg-[#faf4ea] hover:bg-[#f1e7d8] border border-[#e3d4c0] text-[#6f5d51] hover:text-[#221712] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Step 1: Words */}
-              <section className="space-y-3 pt-4 border-t border-[#224132]">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#d9b25e]">
+              <section className="space-y-3 pt-4 border-t border-[#ede1d2]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#4a0f17]">
                   1. Your Words
                 </h3>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block">
-                    <span className="block text-xs font-semibold text-[#c0d1c6] mb-1.5">
+                    <span className="block text-xs font-semibold text-[#43342c] mb-1.5">
                       To
                     </span>
                     <input
@@ -653,12 +653,12 @@ export default function HolidayCardEditor({
                         }
                       }}
                       placeholder="Ana"
-                      className="w-full h-11 px-3 rounded-xl bg-[#0b1c14] border border-[#284a3a] text-[#f4efe6] text-base sm:text-sm placeholder:text-[#6f8778] focus:outline-none focus:border-[#d9b25e]"
+                      className="w-full h-11 px-3 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-base sm:text-sm placeholder:text-[#a89587] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/12"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-[#c0d1c6] mb-1.5">
+                    <span className="block text-xs font-semibold text-[#43342c] mb-1.5">
                       From
                     </span>
                     <input
@@ -674,17 +674,17 @@ export default function HolidayCardEditor({
                         }
                       }}
                       placeholder="Your name"
-                      className="w-full h-11 px-3 rounded-xl bg-[#0b1c14] border border-[#284a3a] text-[#f4efe6] text-base sm:text-sm placeholder:text-[#6f8778] focus:outline-none focus:border-[#d9b25e]"
+                      className="w-full h-11 px-3 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-base sm:text-sm placeholder:text-[#a89587] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/12"
                     />
                   </label>
                 </div>
 
                 <label className="block">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-[#c0d1c6]">
+                    <span className="text-xs font-semibold text-[#43342c]">
                       Message
                     </span>
-                    <span className="text-[11px] font-mono text-[#8ea597]">
+                    <span className="text-[11px] font-mono text-[#8c786a]">
                       {state.msg.length} / 500
                     </span>
                   </div>
@@ -701,17 +701,17 @@ export default function HolidayCardEditor({
                       }
                     }}
                     placeholder="Write something warm they'll want to keep."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b1c14] border border-[#284a3a] text-[#f4efe6] text-base sm:text-sm leading-relaxed placeholder:text-[#6f8778] focus:outline-none focus:border-[#d9b25e] resize-y"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#d9cbb8] text-[#221712] text-base sm:text-sm leading-relaxed placeholder:text-[#a89587] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/12 resize-y"
                   />
                 </label>
               </section>
 
               {/* Step 2: Optional Polaroid Photo */}
-              <section className="space-y-3 pt-4 border-t border-[#224132]">
+              <section className="space-y-3 pt-4 border-t border-[#ede1d2]">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#d9b25e]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#4a0f17]">
                     2. Polaroid Photo{" "}
-                    <span className="font-normal normal-case text-[#8ea597]">
+                    <span className="font-normal normal-case text-[#8c786a]">
                       (optional)
                     </span>
                   </h3>
@@ -722,7 +722,7 @@ export default function HolidayCardEditor({
                         setState((prev) => ({ ...prev, photo: "sample" }));
                         setShareUrl(null);
                       }}
-                      className="text-[11px] font-semibold text-[#f0d894] hover:underline cursor-pointer shrink-0"
+                      className="text-[11px] font-semibold text-[#cf493e] hover:underline cursor-pointer shrink-0"
                     >
                       Use sample art
                     </button>
@@ -742,21 +742,21 @@ export default function HolidayCardEditor({
                 />
 
                 {state.photo && state.photo !== "sample" ? (
-                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#0b1c14] border border-[#284a3a]">
-                    <div className="relative h-14 w-14 rounded-xl overflow-hidden bg-[#173326] border border-[#2d5240] shrink-0">
+                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#faf4ea] border border-[#e3d4c0]">
+                    <div className="relative h-14 w-14 rounded-xl overflow-hidden bg-white border border-[#dfd0bc] shrink-0">
                       <img
                         src={state.photo}
                         alt="Uploaded holiday memory"
                         className="w-full h-full object-cover"
                       />
                       {uploadingPhoto && (
-                        <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                           <Loader2 className="h-5 w-5 text-[#f0d894] animate-spin" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-[#f4efe6] truncate">
+                      <p className="text-xs font-semibold text-[#221712] truncate">
                         {uploadingPhoto
                           ? "Optimizing & uploading…"
                           : "Photo placed on card"}
@@ -766,7 +766,7 @@ export default function HolidayCardEditor({
                           type="button"
                           disabled={uploadingPhoto}
                           onClick={() => fileInputRef.current?.click()}
-                          className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#f4efe6] transition-colors cursor-pointer disabled:opacity-50"
+                          className="h-8 px-3 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-[11px] font-semibold text-[#221712] transition-colors cursor-pointer disabled:opacity-50"
                         >
                           Change
                         </button>
@@ -777,7 +777,7 @@ export default function HolidayCardEditor({
                             setState((prev) => ({ ...prev, photo: null }));
                             setShareUrl(null);
                           }}
-                          className="h-8 px-3 inline-flex items-center justify-center gap-1 rounded-full bg-red-500/15 hover:bg-red-500/25 text-[11px] font-semibold text-red-200 transition-colors cursor-pointer disabled:opacity-50"
+                          className="h-8 px-3 inline-flex items-center justify-center gap-1 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="h-3 w-3 shrink-0" />
                           <span>Remove</span>
@@ -791,13 +791,13 @@ export default function HolidayCardEditor({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingPhoto}
-                      className="w-full flex flex-col items-center justify-center gap-1.5 py-4 px-4 rounded-2xl border border-dashed border-[#345d4a] hover:border-[#d9b25e] bg-[#0b1c14]/70 hover:bg-[#0b1c14] transition-colors cursor-pointer"
+                      className="w-full flex flex-col items-center justify-center gap-1.5 py-4 px-4 rounded-2xl border border-dashed border-[#d6c4ae] hover:border-[#4a0f17] bg-[#faf4ea]/75 hover:bg-[#faf4ea] transition-colors cursor-pointer"
                     >
-                      <ImagePlus className="h-5 w-5 text-[#f0d894]" />
-                      <span className="text-xs font-bold text-[#f0d894]">
+                      <ImagePlus className="h-5 w-5 text-[#4a0f17]" />
+                      <span className="text-xs font-bold text-[#221712]">
                         Upload your photo (JPG, PNG, HEIC)
                       </span>
-                      <span className="text-[11px] text-[#8ea597]">
+                      <span className="text-[11px] text-[#7d6a5d]">
                         {state.photo === "sample"
                           ? "Currently showing cozy sample snapshot"
                           : "No photo on card — tap to add one"}
@@ -811,7 +811,7 @@ export default function HolidayCardEditor({
                           setState((prev) => ({ ...prev, photo: null }));
                           setShareUrl(null);
                         }}
-                        className="text-[11px] font-medium text-[#9fb3a6] hover:text-white underline underline-offset-2 cursor-pointer"
+                        className="text-[11px] font-medium text-[#7d6a5d] hover:text-[#221712] underline underline-offset-2 cursor-pointer"
                       >
                         Remove sample photo (text-only note)
                       </button>
@@ -820,20 +820,20 @@ export default function HolidayCardEditor({
                 )}
 
                 {photoError && (
-                  <p className="text-xs text-[#ff9b8f] font-medium">
+                  <p className="text-xs text-red-600 font-medium">
                     {photoError}
                   </p>
                 )}
               </section>
 
               {/* Step 3: Optional Background Song */}
-              <section className="space-y-3 pt-4 border-t border-[#224132]">
+              <section className="space-y-3 pt-4 border-t border-[#ede1d2]">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#d9b25e] flex items-center gap-1.5">
-                    <Music className="h-3.5 w-3.5 shrink-0" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#4a0f17] flex items-center gap-1.5">
+                    <Music className="h-3.5 w-3.5 shrink-0 text-[#cf493e]" />
                     <span>
                       3. Background Song{" "}
-                      <span className="font-normal normal-case text-[#8ea597]">
+                      <span className="font-normal normal-case text-[#8c786a]">
                         (optional)
                       </span>
                     </span>
@@ -842,7 +842,7 @@ export default function HolidayCardEditor({
                     <button
                       type="button"
                       onClick={handleRemoveSong}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9fb3a6] hover:text-red-300 transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7d6a5d] hover:text-red-600 transition-colors cursor-pointer shrink-0"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Remove</span>
@@ -851,12 +851,12 @@ export default function HolidayCardEditor({
                 </div>
 
                 {state.song ? (
-                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#0b1c14] border border-[#284a3a]">
+                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#faf4ea] border border-[#e3d4c0]">
                     <button
                       type="button"
                       onClick={toggleSongPlayback}
                       aria-label={isPlayingSong ? "Pause song" : "Play song"}
-                      className="relative h-11 w-11 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] flex items-center justify-center shrink-0 shadow-sm cursor-pointer overflow-hidden active:scale-95 transition-transform"
+                      className="relative h-11 w-11 rounded-full bg-[#4a0f17] text-[#f7efe0] flex items-center justify-center shrink-0 shadow-sm cursor-pointer overflow-hidden active:scale-95 transition-transform"
                     >
                       {state.song.albumArt ? (
                         <>
@@ -865,7 +865,7 @@ export default function HolidayCardEditor({
                             alt=""
                             className="absolute inset-0 w-full h-full object-cover opacity-35"
                           />
-                          <span className="relative z-10 h-7 w-7 rounded-full bg-[#11271d]/85 text-[#f0d894] flex items-center justify-center">
+                          <span className="relative z-10 h-7 w-7 rounded-full bg-[#4a0f17]/90 text-[#f0d894] flex items-center justify-center">
                             {isPlayingSong ? (
                               <Pause className="h-3.5 w-3.5 fill-current" />
                             ) : (
@@ -881,10 +881,10 @@ export default function HolidayCardEditor({
                     </button>
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-[#f4efe6] truncate">
+                      <p className="text-xs font-bold text-[#221712] truncate">
                         {state.song.title}
                       </p>
-                      <p className="text-[11px] text-[#8ea597] mt-0.5 truncate">
+                      <p className="text-[11px] text-[#7d6a5d] mt-0.5 truncate">
                         {isPlayingSong
                           ? "Playing — stays on as you interact"
                           : "Plays when your friend opens the card"}
@@ -894,7 +894,7 @@ export default function HolidayCardEditor({
                     <button
                       type="button"
                       onClick={() => setIsSongPickerOpen(true)}
-                      className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#f4efe6] shrink-0 transition-colors cursor-pointer"
+                      className="h-8 px-3 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-[11px] font-semibold text-[#221712] shrink-0 transition-colors cursor-pointer"
                     >
                       Change
                     </button>
@@ -903,13 +903,13 @@ export default function HolidayCardEditor({
                   <button
                     type="button"
                     onClick={() => setIsSongPickerOpen(true)}
-                    className="w-full flex flex-col items-center justify-center gap-1.5 py-4 px-4 rounded-2xl border border-dashed border-[#345d4a] hover:border-[#d9b25e] bg-[#0b1c14]/70 hover:bg-[#0b1c14] transition-colors cursor-pointer"
+                    className="w-full flex flex-col items-center justify-center gap-1.5 py-4 px-4 rounded-2xl border border-dashed border-[#d6c4ae] hover:border-[#4a0f17] bg-[#faf4ea]/75 hover:bg-[#faf4ea] transition-colors cursor-pointer"
                   >
-                    <Music className="h-5 w-5 text-[#f0d894]" />
-                    <span className="text-xs font-bold text-[#f0d894]">
+                    <Music className="h-5 w-5 text-[#cf493e]" />
+                    <span className="text-xs font-bold text-[#221712]">
                       Add a Song or Upload MP3
                     </span>
-                    <span className="text-[11px] text-[#8ea597]">
+                    <span className="text-[11px] text-[#7d6a5d]">
                       Plays automatically when they open your 3D card
                     </span>
                   </button>
@@ -918,28 +918,28 @@ export default function HolidayCardEditor({
             </div>
 
             {/* Sticky Bottom Save & Share Action Bar */}
-            <div className="sticky bottom-0 z-20 px-4 sm:px-6 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] bg-[#11271d]/96 backdrop-blur-md border-t border-[#254636] space-y-2">
+            <div className="sticky bottom-0 z-20 px-4 sm:px-6 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] bg-[#fffdf9]/96 backdrop-blur-md border-t border-[#e5d7c4] space-y-2">
               <button
                 type="button"
                 onClick={handleSaveAndShare}
                 disabled={saving || uploadingPhoto}
-                className="w-full h-12 px-5 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] hover:brightness-105 text-[#1b130d] font-bold text-sm shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                className="w-full h-12 px-5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/45 font-bold text-sm shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[#e5c678]" />
                     <span>Creating Share Link…</span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="h-4 w-4" />
+                    <Share2 className="h-4 w-4 text-[#e5c678]" />
                     <span>Save &amp; Get Share Link</span>
                   </>
                 )}
               </button>
-              <p className="text-[11px] text-[#8ea597] text-center">
+              <p className="text-[11px] text-[#7d6a5d] text-center">
                 Crafted on{" "}
-                <span className="font-bold text-[#d5dfd8]">
+                <span className="font-bold text-[#2b1f1a]">
                   lovepage<span className="text-[#cf493e]">.</span>
                 </span>{" "}
                 · Free to save &amp; share
@@ -949,26 +949,26 @@ export default function HolidayCardEditor({
         )}
       </div>
 
-      {/* ── Share Link Ready Modal ───────────────────────────── */}
+      {/* ── Share Link Ready Modal (Light Mode) ───────────────────────────── */}
       {shareUrl && (
         <div
-          className="fixed inset-0 z-50 bg-black/72 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#140e0c]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setShareUrl(null)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#11271d] border-t sm:border border-[#2d5240] p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl text-[#f4efe6]"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#fffdf9] border-t sm:border border-[#e5d7c4] p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl text-[#221712]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold mb-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600/12 text-emerald-800 text-[11px] font-bold mb-2">
                   <Check className="h-3 w-3" />
                   <span>Saved to Your Account</span>
                 </span>
-                <h3 className="text-xl font-extrabold text-[#f7f2e8]">
+                <h3 className="text-xl font-extrabold text-[#221712]">
                   Your 3D Holiday Card is Ready!
                 </h3>
-                <p className="text-xs text-[#a8bdb0] mt-1">
+                <p className="text-xs text-[#6f5d51] mt-1">
                   Send this link to {state.to.trim() || "your friend"}. They can open the 3D card{state.song ? " with your song" : ""} right away — no login required.
                 </p>
               </div>
@@ -976,33 +976,33 @@ export default function HolidayCardEditor({
                 type="button"
                 onClick={() => setShareUrl(null)}
                 aria-label="Close"
-                className="p-1.5 rounded-xl text-[#a8bdb0] hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+                className="p-1.5 rounded-xl text-[#7d6a5d] hover:text-[#221712] hover:bg-[#f5ede1] cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 p-2 rounded-2xl bg-[#0b1c14] border border-[#284a3a] mb-4">
+            <div className="flex items-center gap-2 p-2 rounded-2xl bg-[#faf4ea] border border-[#e3d4c0] mb-4">
               <input
                 type="text"
                 readOnly
                 value={shareUrl}
                 onFocus={(e) => e.currentTarget.select()}
-                className="flex-1 bg-transparent px-2 text-xs font-mono text-[#f0d894] focus:outline-none min-w-0"
+                className="flex-1 bg-transparent px-2 text-xs font-mono text-[#4a0f17] focus:outline-none min-w-0"
               />
               <button
                 type="button"
                 onClick={handleCopyShareUrl}
-                className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-[#f0d894] hover:bg-[#f6e3ad] text-[#1b130d] text-xs font-bold shrink-0 cursor-pointer"
+                className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-xs font-bold shrink-0 cursor-pointer"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-3.5 w-3.5 text-[#e5c678]" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5 text-[#e5c678]" />
                     <span>Copy</span>
                   </>
                 )}
@@ -1014,9 +1014,9 @@ export default function HolidayCardEditor({
                 href={shareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-[#2d5240] text-xs font-bold text-[#f4efe6] transition-colors"
+                className="h-11 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-[#faf4ea] hover:bg-[#f2e8da] border border-[#dfd0bc] text-xs font-bold text-[#221712] transition-colors"
               >
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5 text-[#4a0f17]" />
                 <span>Open Friend View</span>
               </a>
               {typeof navigator !== "undefined" &&
@@ -1024,9 +1024,9 @@ export default function HolidayCardEditor({
                   <button
                     type="button"
                     onClick={handleNativeShare}
-                    className="h-11 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] text-xs font-bold cursor-pointer"
+                    className="h-11 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-xs font-bold cursor-pointer"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <Share2 className="h-3.5 w-3.5 text-[#e5c678]" />
                     <span>Share Link</span>
                   </button>
                 )}

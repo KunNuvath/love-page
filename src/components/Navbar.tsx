@@ -31,7 +31,7 @@ interface NavbarProps {
 
 export default function Navbar({ onLaunchTemplate }: NavbarProps) {
   const pathname = usePathname() || "/";
-  const { user, openAuthModal, signOut } = useAuth();
+  const { user, profileDisplayName, openAuthModal, openProfileModal, signOut } = useAuth();
   const { preferences } = usePreferences();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -40,6 +40,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
   const isHolidayCardsActive = pathname.startsWith("/holiday-cards");
   const isDraftsActive = pathname.startsWith("/drafts");
   const displayLabel =
+    profileDisplayName ||
     preferences.displayName.trim() ||
     user?.user_metadata?.name ||
     user?.email?.split("@")[0] ||
@@ -160,12 +161,12 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
             aria-current={isHolidayCardsActive ? "page" : undefined}
             className={`px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
               isHolidayCardsActive
-                ? "bg-white text-[#123325] shadow-xs"
-                : "text-[#3d2f27] hover:text-[#123325] hover:bg-white"
+                ? "bg-white text-[#4a0f17] shadow-xs"
+                : "text-[#3d2f27] hover:text-[#4a0f17] hover:bg-white"
             }`}
           >
             <span>3D Holiday Card</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325] leading-none">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#c9a24a]/18 text-[#7a5216] leading-none">
               {HOLIDAY_CARD_LIVE_COUNT}/3
             </span>
           </Link>
@@ -239,6 +240,17 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     <FolderHeart className="h-3.5 w-3.5 text-[#cf493e]" />
                     <span>My Saved Drafts</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      openProfileModal();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-[#3d2f27] hover:bg-white transition-colors mb-0.5 cursor-pointer"
+                  >
+                    <UserIcon className="h-3.5 w-3.5 text-[#8a5d19]" />
+                    <span>Edit Username</span>
+                  </button>
                   {confirmingSignOut ? (
                     <div className="px-3 py-2 rounded-xl bg-red-50 border border-red-100">
                       <p className="text-[11px] text-red-700 font-semibold mb-2">
@@ -440,15 +452,15 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                   href="/holiday-cards"
                   role="menuitem"
                   onClick={() => setIsCreateMenuOpen(false)}
-                  className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#123325]/8 transition-colors text-left group mt-0.5"
+                  className="w-full flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:bg-[#4a0f17]/8 transition-colors text-left group mt-0.5"
                 >
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <Gift className="h-3.5 w-3.5 text-[#123325]" />
-                      <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#123325]">
+                      <Gift className="h-3.5 w-3.5 text-[#8a5d19]" />
+                      <span className="text-xs font-bold text-[#2b1f1a] group-hover:text-[#4a0f17]">
                         3D Holiday Card
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#123325]/10 text-[#123325]">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#c9a24a]/18 text-[#7a5216]">
                         {HOLIDAY_CARD_LIVE_COUNT} of 3 Live
                       </span>
                     </div>
@@ -456,7 +468,7 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                       Interactive 3D pop-up holiday cards with music
                     </p>
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#123325] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 text-[#9a8576] group-hover:text-[#4a0f17] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                 </Link>
 
                 <div className="mt-1.5 pt-1.5 border-t border-[#ede1d2] px-2">
@@ -553,18 +565,18 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
               aria-current={isHolidayCardsActive ? "page" : undefined}
               className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all active:scale-[0.99] ${
                 isHolidayCardsActive
-                  ? "bg-white border-[#123325]/35 shadow-xs"
+                  ? "bg-white border-[#4a0f17]/25 shadow-xs"
                   : "bg-white/75 border-[#e6d7c3] hover:bg-white"
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="h-9 w-9 rounded-xl bg-[#123325]/10 text-[#123325] flex items-center justify-center shrink-0">
+                <span className="h-9 w-9 rounded-xl bg-[#c9a24a]/18 text-[#8a5d19] flex items-center justify-center shrink-0">
                   <Gift className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <p className="text-sm font-bold text-[#2b1f1a] leading-tight">3D Holiday Card</p>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#123325]/12 text-[#123325] text-[10px] font-bold leading-none">
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#c9a24a]/18 text-[#7a5216] text-[10px] font-bold leading-none">
                       {HOLIDAY_CARD_LIVE_COUNT}/3 Live
                     </span>
                   </div>
@@ -643,16 +655,28 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsMobileMenuOpen(false);
-                    await signOut();
-                  }}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 active:bg-red-100 transition-colors cursor-pointer"
-                >
-                  Sign Out
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      openProfileModal();
+                    }}
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-[#3d2f27] bg-[#faf4ea] hover:bg-[#f2e8da] border border-[#e3d4c0] transition-colors cursor-pointer"
+                  >
+                    Edit Username
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsMobileMenuOpen(false);
+                      await signOut();
+                    }}
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 active:bg-red-100 transition-colors cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
               </div>
             ) : (
               <button

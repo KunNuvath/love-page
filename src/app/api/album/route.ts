@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     template_type: "family-album",
     user_id: owner.userId,
     user_email: owner.dbOwnerLabel,
+    user_name: owner.displayName || null,
     photo_urls: finalized.photoUrls,
   });
 

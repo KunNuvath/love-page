@@ -159,13 +159,13 @@ export default function TemplatesPage() {
               onClick={() => selectCategory("holiday-cards")}
               className={`h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center transition-all cursor-pointer ${
                 activeCategory === "holiday-cards"
-                  ? "bg-[#0e2018] text-[#f0d894] shadow-xs"
-                  : "text-[#123325] hover:bg-[#123325]/10"
+                  ? "bg-[#4a0f17] text-[#f7efe0] shadow-xs"
+                  : "text-[#4a0f17] hover:bg-[#4a0f17]/10"
               }`}
             >
               <Gift
                 className={`h-3.5 w-3.5 shrink-0 ${
-                  activeCategory === "holiday-cards" ? "text-[#f0d894]" : "text-[#123325]"
+                  activeCategory === "holiday-cards" ? "text-[#e5c678]" : "text-[#8a5d19]"
                 }`}
               />
               <span className="truncate">3D Holiday Card ({LIVE_HOLIDAY_CARD_TEMPLATES.length}/3)</span>
@@ -1117,10 +1117,10 @@ export default function TemplatesPage() {
         <div className="w-full max-w-6xl mb-12">
           <div className="flex items-center justify-between gap-2 mb-5 px-1">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2 min-w-0">
-              <Gift className="h-5 w-5 text-[#123325] shrink-0" />
+              <Gift className="h-5 w-5 text-[#cf493e] shrink-0" />
               <span className="truncate">3D Holiday Card</span>
             </h2>
-            <span className="text-[11px] sm:text-xs font-bold text-[#123325] bg-[#123325]/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+            <span className="text-[11px] sm:text-xs font-bold text-[#4a0f17] bg-[#4a0f17]/10 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
               {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Live • 100% Free
             </span>
           </div>
@@ -1131,9 +1131,9 @@ export default function TemplatesPage() {
                 <Link
                   key={tpl.id}
                   href={`/holiday-cards/${tpl.id}`}
-                  className="group flex flex-col rounded-3xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] hover:border-[#d9b25e] shadow-[0_14px_34px_rgba(14,32,24,0.3)] hover:-translate-y-1 transition-all duration-200 overflow-hidden"
+                  className="group flex flex-col rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_rgba(43,31,26,0.08)] hover:shadow-[0_18px_36px_rgba(43,31,26,0.14)] hover:-translate-y-1 transition-all duration-200 overflow-hidden"
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#224132]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2] bg-[#efe5d5]">
                     {tpl.previewImage && (
                       <img
                         src={tpl.previewImage}
@@ -1141,25 +1141,25 @@ export default function TemplatesPage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase">
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase">
                       Vol. {tpl.vol} of {tpl.totalVols}
                     </span>
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
                   </div>
                   <div className="flex flex-col flex-1 p-5">
-                    <h3 className="text-lg font-extrabold text-[#f7f2e8] group-hover:text-[#f0d894] transition-colors mb-1">
+                    <h3 className="text-lg font-extrabold text-[#221712] group-hover:text-[#4a0f17] transition-colors mb-1">
                       {tpl.name}
                     </h3>
-                    <p className="text-xs text-[#bfd0c5] leading-relaxed mb-4 flex-1">
+                    <p className="text-xs text-[#6a584c] leading-relaxed mb-4 flex-1">
                       {tpl.tagline}
                     </p>
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#224132]">
-                      <span className="text-[11px] font-semibold text-[#9fb3a6]">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f0e6d8]">
+                      <span className="text-[11px] font-semibold text-[#8c786a]">
                         3D Pop-Up Scene
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#f0d894] group-hover:gap-2 transition-all">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all">
                         <span>Customize 3D Card</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>

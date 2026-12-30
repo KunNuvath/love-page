@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { PAYMENTS_ENABLED, PREMIUM_TEMPLATES, getUnlockedTemplates } from "@/src/lib/premium";
-import { getUserFromRequest, type RequestOwner } from "@/src/lib/server-auth";
+import {
+  extractUserDisplayName,
+  getUserFromRequest,
+  type RequestOwner,
+} from "@/src/lib/server-auth";
 import { buildUserFolderKey } from "@/src/lib/user-storage";
 
 const VALID_PREMIUM_IDS = new Set(Object.keys(PREMIUM_TEMPLATES));
@@ -197,6 +201,7 @@ export async function requirePremiumTemplateAccess(
       guestId: null,
       folder: buildUserFolderKey(user.email, user.id),
       dbOwnerLabel: user.email || user.id,
+      displayName: extractUserDisplayName(user),
       setGuestCookie: null,
     },
   };

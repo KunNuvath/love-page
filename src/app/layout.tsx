@@ -7,6 +7,7 @@ import QueryProvider from "@/src/providers/QueryProvider";
 import { AuthProvider } from "@/src/context/AuthContext";
 import { PreferencesProvider } from "@/src/context/PreferencesContext";
 import AuthModal from "@/src/components/AuthModal";
+import ProfileNameModal from "@/src/components/ProfileNameModal";
 import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
 import MobileKeyboardGuard from "@/src/components/MobileKeyboardGuard";
 import "./globals.css";
@@ -144,6 +145,7 @@ export default function RootLayout({
               <MobileKeyboardGuard />
               {children}
               <AuthModal />
+              <ProfileNameModal />
               <Toaster
                 position="bottom-center"
                 richColors

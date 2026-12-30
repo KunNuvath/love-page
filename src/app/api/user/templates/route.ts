@@ -24,7 +24,7 @@ function resolveTemplateMeta(templateType: string | null | undefined, slug: stri
       category: "3D Holiday Card",
       publicUrl: `/holiday-cards/s/${slug}`,
       editorHref: tpl && tpl.ready ? `/holiday-cards/${tpl.id}` : "/holiday-cards",
-      accentBg: tpl?.accentBg || "#12291f",
+      accentBg: tpl?.accentBg || "#efe5d5",
     };
   }
 

@@ -80,9 +80,9 @@ export default function HolidayCardShareView({
                 ? `Pause ${data.song.title}`
                 : `Play ${data.song.title}`
             }
-            className="pointer-events-auto inline-flex items-center gap-2 max-w-[min(56vw,240px)] h-9 pl-1.5 pr-3 rounded-full bg-[#11271d]/82 hover:bg-[#173326] border border-[#d9b25e]/45 backdrop-blur-md text-xs font-semibold text-[#f4efe6] shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition-all active:scale-95 cursor-pointer"
+            className="pointer-events-auto inline-flex items-center gap-2 max-w-[min(56vw,240px)] h-9 pl-1.5 pr-3 rounded-full bg-[#fffdf9]/92 hover:bg-white border border-[#e3d4c0] backdrop-blur-md text-xs font-semibold text-[#221712] shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition-all active:scale-95 cursor-pointer"
           >
-            <span className="relative h-6 w-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] text-[#1b130d] flex items-center justify-center shrink-0 overflow-hidden">
+            <span className="relative h-6 w-6 rounded-full bg-[#4a0f17] text-[#f7efe0] flex items-center justify-center shrink-0 overflow-hidden">
               {data.song.albumArt && (
                 <img
                   src={data.song.albumArt}
@@ -100,7 +100,7 @@ export default function HolidayCardShareView({
             </span>
             <span className="truncate flex-1 text-left">{data.song.title}</span>
             <Music
-              className={`h-3 w-3 text-[#f0d894] shrink-0 ${
+              className={`h-3 w-3 text-[#cf493e] shrink-0 ${
                 isPlaying ? "animate-pulse" : ""
               }`}
             />
@@ -132,7 +132,7 @@ export default function HolidayCardShareView({
         }
       />
 
-      {/* Single Clean Floating Pill Row at Bottom (Zero clutter, equal heights, centered) */}
+      {/* Single Clean Floating Pill Row at Bottom (Warm Light-Mode Glass, zero green) */}
       <div className="fixed inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] z-20 px-4 flex justify-center pointer-events-none">
         {!isOpen ? (
           <div className="inline-flex items-center justify-center gap-2.5">
@@ -143,15 +143,15 @@ export default function HolidayCardShareView({
                 stageRef.current?.setOpen(true, 2.2);
                 startMusic();
               }}
-              className="pointer-events-auto h-11 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] hover:brightness-105 text-[#1b130d] text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
+              className="pointer-events-auto h-11 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/50 text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 shrink-0" />
+              <Sparkles className="h-4 w-4 text-[#f0d894] shrink-0" />
               <span>Open the card</span>
             </button>
 
             <Link
               href={`/holiday-cards/${template.id}`}
-              className="pointer-events-auto h-11 px-5 rounded-full bg-[#11271d]/80 hover:bg-[#173326] text-[#f0d894] border border-[#d9b25e]/55 backdrop-blur-md text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95"
+              className="pointer-events-auto h-11 px-5 rounded-full bg-[#fffdf9]/92 hover:bg-white text-[#221712] border border-[#e3d4c0] backdrop-blur-md text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95"
             >
               Make yours
             </Link>
@@ -161,9 +161,9 @@ export default function HolidayCardShareView({
             <button
               type="button"
               onClick={() => stageRef.current?.openNote()}
-              className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 hover:bg-[#173326] text-[#f4efe6] border border-[#2d5240] backdrop-blur-md text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
+              className="pointer-events-auto h-10 px-4 rounded-full bg-[#fffdf9]/92 hover:bg-white text-[#221712] border border-[#e3d4c0] backdrop-blur-md text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#f0d894] shrink-0" />
+              <BookOpen className="h-3.5 w-3.5 text-[#4a0f17] shrink-0" />
               <span>Read note</span>
             </button>
 
@@ -173,14 +173,14 @@ export default function HolidayCardShareView({
                 setIsOpen(false);
                 stageRef.current?.setOpen(false, 1.6);
               }}
-              className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/85 hover:bg-[#173326] text-[#f4efe6] border border-[#2d5240] backdrop-blur-md text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95 cursor-pointer"
+              className="pointer-events-auto h-10 px-4 rounded-full bg-[#fffdf9]/92 hover:bg-white text-[#221712] border border-[#e3d4c0] backdrop-blur-md text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95 cursor-pointer"
             >
               Close
             </button>
 
             <Link
               href={`/holiday-cards/${template.id}`}
-              className="pointer-events-auto h-10 px-4 rounded-full bg-[#11271d]/80 hover:bg-[#173326] text-[#f0d894] border border-[#d9b25e]/55 backdrop-blur-md text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95"
+              className="pointer-events-auto h-10 px-4 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/45 text-xs sm:text-sm font-semibold shadow-lg inline-flex items-center justify-center whitespace-nowrap transition-all active:scale-95"
             >
               Make yours
             </Link>

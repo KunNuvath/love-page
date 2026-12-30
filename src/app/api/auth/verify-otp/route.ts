@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { verifyOtpToken } from "@/src/lib/otp-token";
-import { ensureUserStorageFolder } from "@/src/lib/user-storage";
+import {
+  ensureUserStorageFolder,
+  syncUserProfileToDatabase,
+} from "@/src/lib/user-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -29,15 +32,31 @@ async function activateAndSetPassword(
   );
 
   if (existingUser) {
+    const resolvedName =
+      displayName ||
+      (typeof existingUser.user_metadata?.display_name === "string"
+        ? existingUser.user_metadata.display_name
+        : "") ||
+      (typeof existingUser.user_metadata?.full_name === "string"
+        ? existingUser.user_metadata.full_name
+        : "") ||
+      (typeof existingUser.user_metadata?.name === "string"
+        ? existingUser.user_metadata.name
+        : "");
+    // Preserve any existing confirmed username; new signups confirm their username in the post-verification dashboard
+    const alreadyConfirmed =
+      existingUser.user_metadata?.name_confirmed === true;
+
     const { error: updateError } =
       await adminClient.auth.admin.updateUserById(existingUser.id, {
         password,
         email_confirm: true,
         user_metadata: {
           ...existingUser.user_metadata,
-          name: displayName || existingUser.user_metadata?.name || "",
-          display_name:
-            displayName || existingUser.user_metadata?.display_name || "",
+          name: resolvedName,
+          full_name: resolvedName,
+          display_name: resolvedName,
+          name_confirmed: alreadyConfirmed,
           pending_otp_verification: false,
           email_verified: true,
         },
@@ -46,25 +65,32 @@ async function activateAndSetPassword(
     if (updateError) {
       return { success: false, error: updateError.message };
     }
-    await ensureUserStorageFolder({
-      id: existingUser.id,
-      email: normalizedEmail,
-      user_metadata: {
-        ...existingUser.user_metadata,
-        name: displayName || existingUser.user_metadata?.name || "",
-      },
-    });
+    if (alreadyConfirmed && resolvedName.trim().length >= 2) {
+      await syncUserProfileToDatabase({
+        userId: existingUser.id,
+        email: normalizedEmail,
+        displayName: resolvedName,
+      });
+    } else {
+      await ensureUserStorageFolder({
+        id: existingUser.id,
+        email: normalizedEmail,
+        user_metadata: existingUser.user_metadata,
+      });
+    }
     return { success: true };
   }
 
-  // Create brand new confirmed user
+  // Create brand new confirmed user — post-verification Username dashboard will prompt them to confirm/save their username
   const { data: createdData, error: createError } = await adminClient.auth.admin.createUser({
     email: normalizedEmail,
     password,
     email_confirm: true,
     user_metadata: {
       name: displayName,
+      full_name: displayName,
       display_name: displayName,
+      name_confirmed: false,
       pending_otp_verification: false,
       email_verified: true,
     },

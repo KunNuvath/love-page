@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { useQueryClient } from "@tanstack/react-query";
 import { User, Session, AuthError } from "@supabase/supabase-js";
 import { supabase, getOrCreateGuestId, resetGuestId } from "@/src/lib/supabase";
+import { usePreferences } from "@/src/context/PreferencesContext";
 
 interface AuthModalOptions {
   title?: string;
@@ -30,6 +31,25 @@ interface AuthContextType {
   authModalOptions: AuthModalOptions;
   openAuthModal: (options?: AuthModalOptions) => void;
   closeAuthModal: () => void;
+  // Post-login required display name & profile modal
+  profileDisplayName: string;
+  needsProfileName: boolean;
+  isProfileModalOpen: boolean;
+  openProfileModal: () => void;
+  closeProfileModal: () => void;
+  saveProfileName: (displayName: string) => Promise<{ error: string | null }>;
+}
+
+function getMetadataDisplayName(u: User | null): string {
+  if (!u) return "";
+  const meta = u.user_metadata || {};
+  const candidates = [meta.username, meta.display_name, meta.full_name, meta.name];
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim().length > 0) {
+      return c.trim().replace(/\s+/g, " ").slice(0, 60);
+    }
+  }
+  return "";
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,6 +58,7 @@ const GOOGLE_OTP_PENDING_KEY = "lovepage_google_otp_pending";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const { updatePreferences } = usePreferences();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +71,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Modal state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalOptions, setAuthModalOptions] = useState<AuthModalOptions>({});
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  const profileDisplayName = getMetadataDisplayName(user);
+  const needsProfileName = Boolean(
+    !loading &&
+      user &&
+      !pendingGoogleEmail &&
+      (user.user_metadata?.name_confirmed !== true ||
+        profileDisplayName.length < 2)
+  );
 
   const applyOrGateSession = useCallback((currentSession: Session | null) => {
     const isGoogleOtpPending =
@@ -187,6 +218,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (confirmedSession) {
       setSession(confirmedSession);
       setUser(confirmedSession.user);
+      // Pull fresh user_metadata from Supabase in case this returning user already set a username
+      supabase.auth
+        .refreshSession()
+        .then(({ data }) => {
+          if (data.session) {
+            setSession(data.session);
+            setUser(data.session.user);
+          }
+        })
+        .catch(() => {});
     }
   }, []);
 
@@ -299,6 +340,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingGoogleSessionRef.current = null;
       setPendingGoogleEmail(null);
       setPendingGoogleName("");
+      setIsProfileModalOpen(false);
       await supabase.auth.signOut();
       setUser(null);
       setSession(null);
@@ -319,6 +361,90 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAuthModalOpen(false);
   }, []);
 
+  const openProfileModal = useCallback(() => {
+    setIsProfileModalOpen(true);
+  }, []);
+
+  const closeProfileModal = useCallback(() => {
+    setIsProfileModalOpen(false);
+  }, []);
+
+  const saveProfileName = useCallback(
+    async (rawDisplayName: string): Promise<{ error: string | null }> => {
+      const cleanName = rawDisplayName.trim().replace(/\s+/g, " ");
+      if (cleanName.length < 2) {
+        return { error: "Please enter your name (at least 2 characters)." };
+      }
+
+      try {
+        let accessToken = session?.access_token;
+        if (!accessToken) {
+          const { data } = await supabase.auth.getSession();
+          accessToken = data.session?.access_token;
+        }
+        if (!accessToken) {
+          return { error: "Your session expired. Please sign in again." };
+        }
+
+        const res = await fetch("/api/user/profile", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ displayName: cleanName }),
+        });
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            error: json.error || "Could not save your name. Please try again.",
+          };
+        }
+
+        // Refresh Supabase JWT + client user_metadata immediately
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        if (refreshed.session) {
+          setSession(refreshed.session);
+          setUser(refreshed.session.user);
+        } else {
+          // Optimistically mirror updated metadata if refreshSession didn't return a new session
+          setUser((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  user_metadata: {
+                    ...prev.user_metadata,
+                    username: cleanName,
+                    name: cleanName,
+                    full_name: cleanName,
+                    display_name: cleanName,
+                    name_confirmed: true,
+                  },
+                }
+              : prev
+          );
+        }
+
+        updatePreferences({ displayName: cleanName });
+        queryClient.invalidateQueries({ queryKey: ["user-templates"] });
+        return { error: null };
+      } catch (err: any) {
+        return {
+          error: err?.message || "Could not save your name right now.",
+        };
+      }
+    },
+    [session?.access_token, updatePreferences, queryClient]
+  );
+
+  // Keep local displayName preference in sync when user has a confirmed account name
+  useEffect(() => {
+    if (profileDisplayName && user?.user_metadata?.name_confirmed === true) {
+      updatePreferences({ displayName: profileDisplayName });
+    }
+  }, [profileDisplayName, user?.user_metadata?.name_confirmed, updatePreferences]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -337,6 +463,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authModalOptions,
         openAuthModal,
         closeAuthModal,
+        profileDisplayName,
+        needsProfileName,
+        isProfileModalOpen,
+        openProfileModal,
+        closeProfileModal,
+        saveProfileName,
       }}
     >
       {children}

@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
-import { getUserFromRequest } from "@/src/lib/server-auth";
+import {
+  extractUserDisplayName,
+  getUserFromRequest,
+} from "@/src/lib/server-auth";
 import {
   claimGuestActivityForUser,
   ensureUserStorageFolder,
+  syncUserProfileToDatabase,
 } from "@/src/lib/user-storage";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +24,20 @@ export async function POST(request: Request) {
     }
 
     const guestId = request.headers.get("x-lovepage-guest-id");
+    const displayName = extractUserDisplayName(user);
 
     const [folderResult, claimResult] = await Promise.all([
       ensureUserStorageFolder(user),
       claimGuestActivityForUser({ user, guestId }),
     ]);
+
+    if (user.user_metadata?.name_confirmed === true && displayName.length >= 2) {
+      await syncUserProfileToDatabase({
+        userId: user.id,
+        email: user.email || null,
+        displayName,
+      });
+    }
 
     return NextResponse.json({
       success: true,

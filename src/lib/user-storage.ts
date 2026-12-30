@@ -92,8 +92,25 @@ export function extractStoragePathFromUrl(url: string): string | null {
 }
 
 /**
+ * Convert a user's display name into a clean, readable filename slug for Storage lookup.
+ * Example: `Sokha Chan` -> `sokha-chan`
+ */
+export function sanitizeNameSlug(name: string | null | undefined): string {
+  if (!name) return "";
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+}
+
+/**
  * Create (or refresh) the signed-in user's dedicated personal Gmail folder in Supabase Storage.
- * Writes `users/<gmail-slug>__<key>/_account.json` so the folder immediately exists on signup/login.
+ * Writes `users/<gmail-slug>__<key>/_account.json` AND `users/_by-name/<name-slug>__<key>.json`
+ * so support can instantly locate a user's storage folder, email, and uploads by their Name.
  */
 export async function ensureUserStorageFolder(user: {
   id: string;
@@ -106,22 +123,25 @@ export async function ensureUserStorageFolder(user: {
   try {
     const admin = getAdminClient();
     const displayName =
-      (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
-      (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name) ||
-      (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+      (typeof user.user_metadata?.username === "string" &&
+        user.user_metadata.username.trim()) ||
+      (typeof user.user_metadata?.display_name === "string" &&
+        user.user_metadata.display_name.trim()) ||
+      (typeof user.user_metadata?.full_name === "string" &&
+        user.user_metadata.full_name.trim()) ||
+      (typeof user.user_metadata?.name === "string" &&
+        user.user_metadata.name.trim()) ||
       "";
 
-    const manifest = JSON.stringify(
-      {
-        userId: user.id,
-        email: user.email || null,
-        displayName,
-        folder,
-        updatedAt: new Date().toISOString(),
-      },
-      null,
-      2
-    );
+    const manifestObj = {
+      userId: user.id,
+      email: user.email || null,
+      username: displayName,
+      displayName,
+      folder,
+      updatedAt: new Date().toISOString(),
+    };
+    const manifest = JSON.stringify(manifestObj, null, 2);
 
     const { error } = await admin.storage
       .from(STORAGE_BUCKET)
@@ -130,6 +150,23 @@ export async function ensureUserStorageFolder(user: {
         cacheControl: "60",
         upsert: true,
       });
+
+    // Also maintain a name-indexed lookup file at `users/_by-name/<name-slug>__<shortKey>.json`
+    // once the user has confirmed their username in the post-verification dashboard.
+    if (displayName && user.user_metadata?.name_confirmed === true) {
+      const shortKey = user.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase();
+      const nameSlug = sanitizeNameSlug(displayName) || "member";
+      const byNamePath = `users/_by-name/${nameSlug}__${shortKey}.json`;
+      try {
+        await admin.storage
+          .from(STORAGE_BUCKET)
+          .upload(byNamePath, Buffer.from(manifest, "utf8"), {
+            contentType: "application/json",
+            cacheControl: "60",
+            upsert: true,
+          });
+      } catch {}
+    }
 
     if (error) {
       console.warn("ensureUserStorageFolder upload warning:", error.message);
@@ -143,6 +180,110 @@ export async function ensureUserStorageFolder(user: {
 }
 
 /**
+ * Sync a user's confirmed display name into:
+ * 1. `public.user_profiles` (if table exists)
+ * 2. Backfill `user_name` on all their existing `love_pages` and `user_uploads` rows (if column exists)
+ * 3. Supabase Storage `_account.json` + `users/_by-name/<name-slug>__<key>.json`
+ */
+export async function syncUserProfileToDatabase(params: {
+  userId: string;
+  email: string | null;
+  displayName: string;
+  previousDisplayName?: string | null;
+}): Promise<{ folder: string }> {
+  const admin = getAdminClient();
+  const cleanName = params.displayName.trim().replace(/\s+/g, " ").slice(0, 60);
+  const folder = buildUserFolderKey(params.email, params.userId);
+  const now = new Date().toISOString();
+
+  // 1. Upsert `public.user_profiles` (best-effort if table hasn't been created yet)
+  try {
+    const withUsername = await admin.from("user_profiles").upsert(
+      {
+        user_id: params.userId,
+        username: cleanName,
+        display_name: cleanName,
+        email: params.email || null,
+        storage_folder: folder,
+        updated_at: now,
+      },
+      { onConflict: "user_id" }
+    );
+    if (
+      withUsername.error &&
+      (withUsername.error.message?.includes("column") ||
+        withUsername.error.code === "42703" ||
+        withUsername.error.code === "PGRST204")
+    ) {
+      await admin.from("user_profiles").upsert(
+        {
+          user_id: params.userId,
+          display_name: cleanName,
+          email: params.email || null,
+          storage_folder: folder,
+          updated_at: now,
+        },
+        { onConflict: "user_id" }
+      );
+    }
+  } catch (err) {
+    console.warn("syncUserProfileToDatabase user_profiles skipped:", err);
+  }
+
+  // 2. Backfill `user_name` across their pages & uploads so older records show their name too
+  try {
+    await admin
+      .from("love_pages")
+      .update({ user_name: cleanName })
+      .eq("user_id", params.userId);
+  } catch {}
+
+  try {
+    await admin
+      .from("user_uploads")
+      .update({ user_name: cleanName })
+      .eq("user_id", params.userId);
+  } catch {}
+
+  try {
+    await admin
+      .from("payments")
+      .update({ user_name: cleanName })
+      .eq("user_id", params.userId);
+  } catch {}
+
+  // 3. Remove stale `_by-name/` lookup file if the user renamed themselves
+  const prevClean = (params.previousDisplayName || "").trim();
+  if (prevClean && prevClean.toLowerCase() !== cleanName.toLowerCase()) {
+    const shortKey = params.userId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase();
+    const oldSlug = sanitizeNameSlug(prevClean);
+    const newSlug = sanitizeNameSlug(cleanName);
+    if (oldSlug && oldSlug !== newSlug) {
+      try {
+        await admin.storage
+          .from(STORAGE_BUCKET)
+          .remove([`users/_by-name/${oldSlug}__${shortKey}.json`]);
+      } catch {}
+    }
+  }
+
+  // 4. Refresh `_account.json` and `users/_by-name/<name-slug>__<key>.json`
+  await ensureUserStorageFolder({
+    id: params.userId,
+    email: params.email,
+    user_metadata: {
+      username: cleanName,
+      display_name: cleanName,
+      full_name: cleanName,
+      name: cleanName,
+      name_confirmed: true,
+    },
+  });
+
+  return { folder };
+}
+
+/**
  * Copy a single guest-uploaded photo into the signed-in user's personal Gmail + template folder.
  * Returns the new permanent public URL inside `users/<gmail>__<key>/<templateFolder>/`, or null on failure.
  */
@@ -153,6 +294,7 @@ async function copyGuestPhotoToUserFolder(params: {
   templateFolder: string;
   userId: string;
   userEmail: string;
+  userName?: string | null;
 }): Promise<{ publicUrl: string; storagePath: string } | null> {
   const admin = getAdminClient();
   const baseName = params.guestStoragePath.split("/").pop();
@@ -188,6 +330,7 @@ async function copyGuestPhotoToUserFolder(params: {
     await recordUserUpload({
       user_id: params.userId,
       user_email: params.userEmail,
+      user_name: params.userName || null,
       template_type: params.templateType,
       slot_name: "adopted-from-guest",
       file_url: data.publicUrl,
@@ -315,6 +458,7 @@ export async function finalizeTemplateInUserFolder<T>(params: {
             templateFolder,
             userId: params.owner.userId!,
             userEmail: params.owner.dbOwnerLabel,
+            userName: params.owner.displayName || null,
           });
           if (copied?.publicUrl) {
             replacements.set(oldUrl, copied.publicUrl);
@@ -338,6 +482,7 @@ export async function finalizeTemplateInUserFolder<T>(params: {
         templateType: params.templateType,
         templateFolder,
         ownerFolder: params.owner.folder,
+        ownerName: params.owner.displayName || null,
         ownerEmail: params.owner.dbOwnerLabel,
         userId: params.owner.userId,
         photoCount: nextPhotoUrls.length,

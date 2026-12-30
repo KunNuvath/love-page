@@ -55,7 +55,7 @@ export const HOLIDAY_CARD_TEMPLATES: HolidayCardTemplate[] = [
     description:
       "A warm 3D die-cut Christmas pop-up card resting on a wooden mantel at night. Open the gold-foiled cover to reveal a layered snowy village with a circling toy train, waving bear, glowing cottage windows, falling snow, your handwritten message, and an optional Polaroid snapshot.",
     ready: true,
-    accentBg: "#12291f",
+    accentBg: "#efe5d5",
     previewImage: "/holiday-cards/merry-christmas-preview.jpg",
     highlights: [
       "Interactive 3D pop-up winter village & moving toy train",

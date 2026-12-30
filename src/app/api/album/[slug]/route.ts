@@ -60,6 +60,7 @@ export async function PUT(
     photo_urls: finalized.photoUrls,
     user_id: owner.userId || null,
     user_email: owner.kind === "user" ? owner.dbOwnerLabel : null,
+    user_name: owner.kind === "user" ? owner.displayName || null : null,
   });
 
   if (error) {

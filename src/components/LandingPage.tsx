@@ -496,13 +496,13 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
 
     case "holidaycard":
       return (
-        <div className="relative w-full h-full bg-[#0e2018] flex items-center justify-center overflow-hidden">
+        <div className="relative w-full h-full bg-[#efe5d5] flex items-center justify-center overflow-hidden">
           <img
             src="/holiday-cards/merry-christmas-preview.jpg"
             alt="Merry Christmas 3D Pop-Up Holiday Card"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0e2018]/60 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
         </div>
       );
 
@@ -690,28 +690,28 @@ export default function LandingPage() {
 
                 <Link
                   href="/holiday-cards"
-                  className="group flex items-center justify-between gap-3.5 w-full p-4 rounded-2xl bg-[#0e2018] active:bg-[#142d22] text-[#f5efe4] border border-[#2d5240] shadow-[0_10px_24px_-12px_rgba(14,32,24,0.5)] transition-all active:scale-[0.985]"
+                  className="group flex items-center justify-between gap-3.5 w-full p-4 rounded-2xl bg-[#fffdf9] active:bg-[#f7efe4] text-[#221712] border border-[#e3d2be] shadow-[0_8px_22px_-12px_rgba(43,31,26,0.22)] transition-all active:scale-[0.985]"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="h-11 w-11 rounded-xl bg-[#f0d894]/15 border border-[#f0d894]/30 flex items-center justify-center shrink-0">
-                      <Gift className="h-5 w-5 text-[#f0d894]" />
+                    <span className="h-11 w-11 rounded-xl bg-[#c9a24a]/15 border border-[#c9a24a]/30 flex items-center justify-center shrink-0">
+                      <Gift className="h-5 w-5 text-[#8a5d19]" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-bold tracking-[-0.01em] text-[#f7f2e8] leading-tight">
+                        <span className="text-[15px] font-bold tracking-[-0.01em] text-[#221712] leading-tight">
                           3D Holiday Card
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[10px] font-bold leading-none">
+                        <span className="px-2 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17] text-[10px] font-bold leading-none">
                           {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Free
                         </span>
                       </div>
-                      <p className="text-[12px] text-[#bfd0c5] leading-snug mt-0.5 truncate">
+                      <p className="text-[12px] text-[#6d5a4e] leading-snug mt-0.5 truncate">
                         3D winter village, aurora pond &amp; music
                       </p>
                     </div>
                   </div>
-                  <span className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                    <ArrowRight className="h-4 w-4 text-[#f0d894]" />
+                  <span className="h-8 w-8 rounded-full bg-[#f4ece0] flex items-center justify-center shrink-0">
+                    <ArrowRight className="h-4 w-4 text-[#4a0f17]" />
                   </span>
                 </Link>
 
@@ -755,11 +755,11 @@ export default function LandingPage() {
 
                 <Link
                   href="/holiday-cards"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#0e2018] hover:bg-[#152f23] text-[#f5efe4] text-sm font-semibold border border-[#2d5240] shadow-xs transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3d2be] hover:border-[#c9a24a] shadow-2xs transition-all active:scale-98"
                 >
-                  <Gift className="h-4 w-4 text-[#f0d894] shrink-0" />
+                  <Gift className="h-4 w-4 text-[#8a5d19] shrink-0" />
                   <span>3D Holiday Card</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#f0d894]/20 text-[#f0d894] text-[11px] font-bold leading-none">
+                  <span className="px-2 py-0.5 rounded-full bg-[#4a0f17]/10 text-[#4a0f17] text-[11px] font-bold leading-none">
                     {LIVE_HOLIDAY_CARD_TEMPLATES.length}/3
                   </span>
                 </Link>
@@ -1218,8 +1218,8 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div className="max-w-xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#123325] mb-2 inline-flex items-center gap-1.5">
-                <Gift className="h-3.5 w-3.5 text-[#b3303b]" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#4a0f17] mb-2 inline-flex items-center gap-1.5">
+                <Gift className="h-3.5 w-3.5 text-[#cf493e]" />
                 <span>3D Holiday Card · {LIVE_HOLIDAY_CARD_TEMPLATES.length} of 3 Live</span>
               </p>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#221712] mb-2.5">
@@ -1232,10 +1232,10 @@ export default function LandingPage() {
 
             <Link
               href="/holiday-cards"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0e2018] hover:bg-[#173326] text-[#f0d894] text-xs font-semibold shadow-sm transition-colors self-start md:self-auto shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-xs font-semibold border border-[#c9a24a]/45 shadow-sm transition-colors self-start md:self-auto shrink-0"
             >
               <span>Explore 3D Holiday Cards</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#e5c678]" />
             </Link>
           </div>
 
@@ -1245,9 +1245,9 @@ export default function LandingPage() {
                 <Link
                   key={tpl.id}
                   href={`/holiday-cards/${tpl.id}`}
-                  className="group rounded-2xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] hover:border-[#d9b25e] shadow-[0_14px_34px_-16px_rgba(14,32,24,0.55)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                  className="group rounded-2xl bg-[#fffdf9] text-[#221712] border border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_-18px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.3)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
                 >
-                  <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#224132]">
+                  <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] bg-[#efe5d5]">
                     {tpl.previewImage && (
                       <img
                         src={tpl.previewImage}
@@ -1256,26 +1256,26 @@ export default function LandingPage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
                       Vol. {tpl.vol} of {tpl.totalVols}
                     </span>
-                    <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                    <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-[#f7f2e8] group-hover:text-[#f0d894] transition-colors mb-1">
+                      <h3 className="text-base font-bold text-[#221712] group-hover:text-[#4a0f17] transition-colors mb-1">
                         {tpl.name}
                       </h3>
-                      <p className="text-xs text-[#bfd0c5] leading-relaxed line-clamp-2 mb-4">
+                      <p className="text-xs text-[#6a584c] leading-relaxed line-clamp-2 mb-4">
                         {tpl.tagline}
                       </p>
                     </div>
-                    <div className="pt-3 border-t border-[#224132] flex items-center justify-between text-xs font-semibold">
-                      <span className="text-[#9fb3a6] font-normal">3D WebGL · Photo, Note &amp; Song</span>
-                      <span className="inline-flex items-center gap-1 text-[#f0d894] group-hover:translate-x-0.5 transition-transform">
+                    <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold">
+                      <span className="text-[#8a7668] font-normal">3D WebGL · Photo, Note &amp; Song</span>
+                      <span className="inline-flex items-center gap-1 text-[#cf493e] group-hover:translate-x-0.5 transition-transform">
                         <span>Customize</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>

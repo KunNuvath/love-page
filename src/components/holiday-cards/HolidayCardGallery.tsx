@@ -38,8 +38,8 @@ export default function HolidayCardGallery() {
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20">
         {/* ── Editorial Header ───────────────────────────────── */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#123325]/10 text-[#123325] text-[11px] font-bold tracking-wider uppercase mb-3">
-            <Gift className="h-3.5 w-3.5 text-[#b3303b]" />
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#4a0f17]/8 border border-[#4a0f17]/15 text-[#4a0f17] text-[11px] font-bold tracking-wider uppercase mb-3">
+            <Gift className="h-3.5 w-3.5 text-[#cf493e]" />
             <span>3D Holiday Card · 3-Volume Collection</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#221712] tracking-[-0.025em] leading-[1.1] mb-3.5">
@@ -50,11 +50,11 @@ export default function HolidayCardGallery() {
           </p>
         </div>
 
-        {/* ── Featured Live Hero Showcase (Switchable across live volumes) ── */}
-        <section className="rounded-3xl bg-[#0e2018] text-[#f5efe4] border border-[#284a3a] shadow-[0_24px_60px_-20px_rgba(14,32,24,0.55)] overflow-hidden mb-10 sm:mb-14">
+        {/* ── Featured Live Hero Showcase (Light Mode Warm Editorial Card) ── */}
+        <section className="rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e5d7c4] shadow-[0_24px_60px_-24px_rgba(43,31,26,0.22)] overflow-hidden mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             {/* Left: Real 3D Render or Live Interactive 3D Stage */}
-            <div className="lg:col-span-7 relative bg-[#110c09] min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] flex items-center justify-center overflow-hidden">
+            <div className="lg:col-span-7 relative bg-[#1a1410] min-h-[320px] sm:min-h-[420px] lg:min-h-[480px] flex items-center justify-center overflow-hidden">
               {livePreview ? (
                 <HolidayCardStageFrame
                   key={featured.id}
@@ -74,33 +74,33 @@ export default function HolidayCardGallery() {
                     alt={`${featured.name} 3D Pop-Up Holiday Card`}
                     className="w-full h-full object-cover absolute inset-0"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e2018]/85 via-black/15 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
                   <button
                     type="button"
                     onClick={() => setLivePreview(true)}
-                    className="relative z-10 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#f0d894] hover:bg-[#f6e3ad] text-[#1b130d] text-xs sm:text-sm font-bold shadow-[0_12px_30px_rgba(0,0,0,0.45)] transition-all active:scale-95 cursor-pointer"
+                    className="relative z-10 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#fffdf9] hover:bg-white text-[#221712] border border-[#e5d7c4] text-xs sm:text-sm font-bold shadow-[0_12px_30px_rgba(0,0,0,0.4)] transition-all active:scale-95 cursor-pointer"
                   >
-                    <Play className="h-4 w-4 fill-current" />
+                    <Play className="h-4 w-4 fill-[#4a0f17] text-[#4a0f17]" />
                     <span>Interact with 3D Card Live</span>
                   </button>
                 </>
               )}
 
               <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#0e2018]/85 backdrop-blur-md border border-[#d9b25e]/45 text-[#f0d894] text-[11px] font-bold tracking-wider uppercase">
+                <span className="px-3 py-1 rounded-full bg-[#fffdf9]/92 backdrop-blur-md border border-[#e5d7c4] text-[#4a0f17] text-[11px] font-bold tracking-wider uppercase shadow-sm">
                   Vol. {featured.vol} of {featured.totalVols} · Live Now
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase tracking-wider">
+                <span className="px-2.5 py-1 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
                   Free
                 </span>
               </div>
             </div>
 
             {/* Right: Copy, Volume Switcher & Primary CTA */}
-            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
+            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-9 flex flex-col justify-between bg-[#fffdf9]">
               <div>
                 {LIVE_HOLIDAY_CARD_TEMPLATES.length > 1 && (
-                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/6 border border-[#284a3a] mb-4">
+                  <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#f5ede1] border border-[#e5d7c4] mb-4">
                     {LIVE_HOLIDAY_CARD_TEMPLATES.map((item) => (
                       <button
                         key={item.id}
@@ -111,8 +111,8 @@ export default function HolidayCardGallery() {
                         }}
                         className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
                           featured.id === item.id
-                            ? "bg-[#f0d894] text-[#1b130d]"
-                            : "text-[#c6d4ca] hover:text-white"
+                            ? "bg-[#4a0f17] text-[#f7efe0] shadow-xs"
+                            : "text-[#5a483e] hover:text-[#221712]"
                         }`}
                       >
                         Vol. {item.vol} · {item.name}
@@ -121,21 +121,21 @@ export default function HolidayCardGallery() {
                   </div>
                 )}
 
-                <div className="inline-flex items-center gap-1.5 text-[#d9b25e] text-[11px] font-bold uppercase tracking-[0.16em] mb-2.5">
+                <div className="inline-flex items-center gap-1.5 text-[#cf493e] text-[11px] font-bold uppercase tracking-[0.16em] mb-2.5">
                   <Trees className="h-3.5 w-3.5" />
                   <span>3D Holiday Card · Vol. {featured.vol}</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#f7f2e8] tracking-tight mb-3">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#221712] tracking-tight mb-3">
                   {featured.name}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#c6d4ca] leading-relaxed mb-6">
+                <p className="text-xs sm:text-sm text-[#5e4d42] leading-relaxed mb-6">
                   {featured.description}
                 </p>
 
-                <ul className="space-y-2.5 text-xs sm:text-sm text-[#e5ede7] mb-7">
+                <ul className="space-y-2.5 text-xs sm:text-sm text-[#3d2f27] mb-7">
                   {featured.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#d9b25e] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-[#cf493e] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -145,13 +145,13 @@ export default function HolidayCardGallery() {
               <div className="space-y-2.5">
                 <Link
                   href={`/holiday-cards/${featured.id}`}
-                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#f0d894] to-[#cfa04b] hover:brightness-105 text-[#1b130d] font-bold text-sm shadow-[0_10px_28px_rgba(0,0,0,0.35)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                  className="w-full py-3.5 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/45 font-bold text-sm shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4 text-[#e5c678]" />
                   <span>Customize Vol. {featured.vol} Free</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 text-[#e5c678]" />
                 </Link>
-                <p className="text-[11px] text-[#9fb3a6] text-center">
+                <p className="text-[11px] text-[#7d6a5d] text-center">
                   Tap to open · Drag to orbit · Background song &amp; no login for friends
                 </p>
               </div>
@@ -194,17 +194,17 @@ export default function HolidayCardGallery() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0e2018]/85 text-[#f0d894] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
                       Vol. {tpl.vol} of {tpl.totalVols}
                     </span>
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold uppercase">
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
-                      <h3 className="text-lg font-extrabold text-[#221712] group-hover:text-[#123325] transition-colors mb-1.5">
+                      <h3 className="text-lg font-extrabold text-[#221712] group-hover:text-[#4a0f17] transition-colors mb-1.5">
                         {tpl.name}
                       </h3>
                       <p className="text-xs text-[#6a584c] leading-relaxed mb-4">
@@ -212,8 +212,8 @@ export default function HolidayCardGallery() {
                       </p>
                     </div>
                     <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-bold">
-                      <span className="text-[#123325]">Interactive 3D Scene</span>
-                      <span className="inline-flex items-center gap-1 text-[#b3303b] group-hover:translate-x-0.5 transition-transform">
+                      <span className="text-[#5a483e]">Interactive 3D Scene</span>
+                      <span className="inline-flex items-center gap-1 text-[#cf493e] group-hover:translate-x-0.5 transition-transform">
                         <span>Customize</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
