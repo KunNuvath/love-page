@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Share2,
   Copy,
   Check,
@@ -1125,20 +1127,26 @@ export default function TenThingsBook({
         <div className={styles.ctl}>
           <button
             type="button"
+            className={styles.ctlBtn}
             onClick={() => go(-1)}
             disabled={cur === 0}
             aria-label="Previous page"
           >
-            ‹
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
-          <span className={styles.pgLabel}>{pageLabel}</span>
+          <span className={styles.pgLabel} aria-live="polite">
+            {pageLabel}
+          </span>
           <button
             type="button"
+            className={styles.ctlBtn}
             onClick={() => go(1)}
             disabled={cur === TEN_THINGS_LEAF_COUNT}
             aria-label="Next page"
           >
-            ›
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           </button>
         </div>
       </div>

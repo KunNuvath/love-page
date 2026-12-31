@@ -4,6 +4,8 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from
 import Link from "next/link";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   Share2,
   Copy,
@@ -152,7 +154,7 @@ export default function LoveFlipbook({
 
       const vh = window.innerHeight;
       const sidePad = vw < 640 ? 8 : 24;
-      const topReserve = readOnly ? (vw < 640 ? 150 : 140) : vw < 640 ? 230 : 195;
+      const topReserve = readOnly ? (vw < 640 ? 204 : 214) : vw < 768 ? 260 : 228;
       const availW = Math.max(260, containerW - sidePad);
       const availH = Math.max(200, vh - topReserve);
       const s = Math.min(availW / 1004, availH / 724, 1.25);
@@ -1177,9 +1179,12 @@ export default function LoveFlipbook({
             aria-label="Previous spread"
             className={styles.navBtn}
           >
-            ‹
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
-          <div className={styles.lbl}>{spreadLabel}</div>
+          <div className={styles.lbl} aria-live="polite">
+            {spreadLabel}
+          </div>
           <button
             type="button"
             onClick={() => go(1)}
@@ -1187,7 +1192,8 @@ export default function LoveFlipbook({
             aria-label="Next spread"
             className={styles.navBtn}
           >
-            ›
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           </button>
         </div>
       </main>

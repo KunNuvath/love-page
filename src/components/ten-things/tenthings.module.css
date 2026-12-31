@@ -7,7 +7,7 @@
   --butter: #f6e9a6;
   --ink: #2b1a14;
   /* Full-screen flipbook sizing using 100svh so opening a mobile keyboard never shrinks the book */
-  --pw: min(46.5vw, calc((100svh - 132px) / 1.38), 540px);
+  --pw: min(46.5vw, calc((100svh - 196px) / 1.38), 520px);
   --ph: calc(var(--pw) * 1.38);
   --script: var(--font-tt-script), "Great Vibes", "Snell Roundhand", cursive;
   --sans: var(--font-tt-sans), "Quicksand", "Trebuchet MS", sans-serif;
@@ -33,7 +33,7 @@
 }
 
 .rootReadOnly {
-  --pw: min(47.5vw, calc((100svh - 96px) / 1.38), 580px);
+  --pw: min(47vw, calc((100svh - 176px) / 1.38), 550px);
 }
 
 .root *,
@@ -91,11 +91,15 @@
   transition: background 0.18s, transform 0.14s, border-color 0.18s;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .root {
-    --pw: min(46.5vw, calc((100svh - 154px) / 1.38), 540px);
+    --pw: min(46.5vw, calc((100svh - 228px) / 1.38), 520px);
     padding-left: 8px;
     padding-right: 8px;
+  }
+
+  .rootReadOnly {
+    --pw: min(47vw, calc((100svh - 168px) / 1.38), 540px);
   }
 
   .pillBtn {
@@ -1065,56 +1069,70 @@
 
 /* ── Bottom Controls ── */
 .ctl {
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
-  gap: 16px;
-  z-index: 5;
-  font: 700 14px var(--sans);
+  justify-content: center;
+  gap: 12px;
+  font: 700 13px var(--sans);
   color: #f6e9b8;
 }
 
-.ctl button {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+.ctlBtn {
+  appearance: none;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
   border: 2px solid #f6e9b8;
-  background: rgba(26, 12, 10, 0.7);
-  color: #f6e9b8;
-  font-size: 20px;
+  background: linear-gradient(145deg, #4a0c10, #240608);
+  color: #fbf2d4;
+  font: 700 13px / 1 var(--sans);
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background 0.2s, transform 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background 0.18s, transform 0.14s, opacity 0.18s, filter 0.18s;
+  flex-shrink: 0;
 }
 
-.ctl button:hover:not(:disabled) {
+.ctlBtn:hover:not(:disabled) {
   background: #f6e9b8;
   color: var(--maroon);
 }
 
-.ctl button:active:not(:disabled) {
-  transform: scale(0.92);
+.ctlBtn:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
-.ctl button:disabled {
-  opacity: 0.3;
-  cursor: default;
+.ctlBtn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }
 
-.ctl button:focus-visible {
-  outline: 3px solid #b3202a;
+.ctlBtn:focus-visible {
+  outline: 3px solid #f6e9b8;
   outline-offset: 3px;
 }
 
 .pgLabel {
   min-width: 108px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 5px 12px;
+  padding: 0 14px;
   border-radius: 999px;
-  background: rgba(26, 12, 10, 0.72);
-  color: #f6e9b8;
-  border: 1px solid rgba(246, 233, 184, 0.35);
-  font: 700 13px var(--sans);
+  background: rgba(26, 12, 10, 0.88);
+  color: #fbf2d4;
+  border: 1.5px solid rgba(246, 233, 184, 0.55);
+  font: 700 13px / 1 var(--sans);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Share Banner & Toast ── */

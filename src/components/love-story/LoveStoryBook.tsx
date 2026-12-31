@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   Share2,
   Copy,
@@ -755,17 +757,19 @@ export default function LoveStoryBook({
           )}
         </div>
 
-        {/* Clean Bottom Navigation (no + add frame button) */}
+        {/* High-Contrast Bottom Page Navigation */}
         <nav className={styles.nav} aria-label="Flipbook page navigation">
           <button
             type="button"
             className={styles.navBtn}
             onClick={() => go(-1)}
             disabled={pageIdx === 0}
+            aria-label="Previous page"
           >
-            ‹ back
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
-          <span>
+          <span className={styles.navCount} aria-live="polite">
             {pageIdx + 1} / {LOVE_STORY_PAGE_COUNT}
           </span>
           <button
@@ -773,8 +777,10 @@ export default function LoveStoryBook({
             className={styles.navBtn}
             onClick={() => go(1)}
             disabled={pageIdx === LOVE_STORY_PAGE_COUNT - 1}
+            aria-label="Next page"
           >
-            next ›
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           </button>
         </nav>
       </main>

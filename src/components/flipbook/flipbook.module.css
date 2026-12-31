@@ -603,45 +603,65 @@
 }
 
 .ui {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 10px;
-  font-family: "Rock Salt", cursive;
-  z-index: 10;
-}
-
-.navBtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: linear-gradient(145deg, #4a281b, #1f0e08);
-  color: #f3e8dc;
-  font-size: 22px;
-  cursor: pointer;
-  box-shadow:
-    0 6px 12px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  transition: transform 0.15s, opacity 0.2s;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  z-index: 25;
 }
 
-.navBtn:active {
-  transform: scale(0.9);
+.navBtn {
+  appearance: none;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid #d9b88c;
+  background: linear-gradient(145deg, #4a281b, #1f0e08);
+  color: #faf4e6;
+  font: 700 13px / 1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 6px 14px rgba(42, 18, 9, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.15s, opacity 0.2s, filter 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.navBtn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.navBtn:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .navBtn:disabled {
-  opacity: 0.3;
-  cursor: default;
+  opacity: 0.46;
+  cursor: not-allowed;
 }
 
 .lbl {
-  min-width: 130px;
+  min-width: 124px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 13px;
+  font-family: var(--font-fb-title), "Rock Salt", cursive;
+  font-size: 12px;
+  color: #351a0f;
+  background: rgba(255, 253, 248, 0.9);
+  border: 1px solid rgba(53, 26, 15, 0.16);
+  box-shadow: 0 3px 10px rgba(42, 18, 9, 0.08);
 }
 
 .muteBtn {

@@ -21,16 +21,6 @@
   padding-right: max(0.875rem, env(safe-area-inset-right, 0.875rem));
 }
 
-@media (prefers-color-scheme: dark) {
-  .scene {
-    background-color: #211c19;
-    background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(234, 183, 170, 0.12), transparent 60%),
-      radial-gradient(ellipse at 50% 100%, rgba(138, 166, 124, 0.12), transparent 60%);
-    color: #f3ece2;
-  }
-}
-
 .serif {
   font-family: var(--font-album-serif), "Playfair Display", Georgia, serif;
 }

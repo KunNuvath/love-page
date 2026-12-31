@@ -509,7 +509,7 @@ export default function ScrapbookAlbum({
 
         {/* ─── 9-PAGE PRE-MOUNTED FLIP ALBUM STAGE ─── */}
         <main
-          className={`${styles.bookStage} w-full max-w-[440px] sm:max-w-[490px] aspect-[3/4.1] min-h-[430px] xs:min-h-[480px] sm:min-h-[550px] my-auto ${
+          className={`${styles.bookStage} w-full max-w-[430px] sm:max-w-[470px] aspect-[3/4.1] max-h-[calc(100svh-215px)] min-h-[380px] xs:min-h-[420px] sm:min-h-[470px] my-auto ${
             !canEdit ? "cursor-pointer select-none" : ""
           }`}
           onClick={(e) => {
@@ -575,22 +575,22 @@ export default function ScrapbookAlbum({
         </main>
 
         {/* ─── BOTTOM PAGE-FLIP CONTROLS & "3 / 9" COUNTER ─── */}
-        <div className="w-full max-w-[440px] sm:max-w-[490px] mt-4 sm:mt-5 flex flex-col items-center gap-2.5">
+        <div className="relative z-20 w-full max-w-[430px] sm:max-w-[470px] mt-3.5 sm:mt-4 flex flex-col items-center gap-2.5">
           <div className="w-full flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={goPrev}
               disabled={currentPage === 1}
               aria-label="Previous page"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#382f29] border-2 border-[#4a3f38]/25 shadow-md text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              <ChevronLeft className="h-4 w-4 text-[#8aa67c]" />
+              <ChevronLeft className="h-4 w-4 text-[#5f7d52] shrink-0" strokeWidth={2.6} />
               <span>Prev</span>
             </button>
 
             <div
               aria-live="polite"
-              className={`${styles.serif} italic px-4 py-1.5 rounded-full bg-white/75 border border-[#4a3f38]/15 text-sm sm:text-base font-bold text-[#4a3f38] shadow-2xs`}
+              className={`${styles.serif} italic px-4 py-1.5 rounded-full bg-white/95 border border-[#4a3f38]/25 text-sm sm:text-base font-bold text-[#382f29] shadow-xs`}
             >
               {currentPage} / {ALBUM_PAGE_COUNT}
             </div>
@@ -600,10 +600,10 @@ export default function ScrapbookAlbum({
               onClick={goNext}
               disabled={currentPage === ALBUM_PAGE_COUNT}
               aria-label="Next page"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-sm text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] border-2 border-[#e9c46a]/65 shadow-md text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <span>Next</span>
-              <ChevronRight className="h-4 w-4 text-[#e9c46a]" />
+              <ChevronRight className="h-4 w-4 text-[#e9c46a] shrink-0" strokeWidth={2.6} />
             </button>
           </div>
 

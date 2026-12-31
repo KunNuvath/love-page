@@ -184,9 +184,9 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
                   setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
                 }
                 aria-label="Previous photo"
-                className="absolute left-1 sm:left-4 z-10 p-2.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white transition-colors cursor-pointer"
+                className="absolute left-2 sm:left-4 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-white/92 hover:bg-white border border-white text-[#141416] shadow-xl transition-transform active:scale-95 cursor-pointer"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
               </button>
             )}
 
@@ -202,9 +202,9 @@ export default function PhotoBoothShareView({ data }: { data: StoredPhotoBooth }
                 type="button"
                 onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
                 aria-label="Next photo"
-                className="absolute right-1 sm:right-4 z-10 p-2.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white transition-colors cursor-pointer"
+                className="absolute right-2 sm:right-4 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-white/92 hover:bg-white border border-white text-[#141416] shadow-xl transition-transform active:scale-95 cursor-pointer"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
               </button>
             )}
           </div>

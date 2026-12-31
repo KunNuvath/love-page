@@ -31,7 +31,7 @@
 }
 
 .book {
-  height: min(calc(100svh - 180px), calc(90vw * 16 / 9), 760px);
+  height: min(calc(100svh - 216px), calc(90vw * 16 / 9), 740px);
   max-width: 92vw;
   aspect-ratio: 9 / 16;
   position: relative;
@@ -42,7 +42,16 @@
 }
 
 .bookReadOnly {
-  height: min(calc(100svh - 125px), calc(92vw * 16 / 9), 820px);
+  height: min(calc(100svh - 180px), calc(92vw * 16 / 9), 780px);
+}
+
+@media (max-width: 767px) {
+  .book {
+    height: min(calc(100svh - 246px), calc(90vw * 16 / 9), 720px);
+  }
+  .bookReadOnly {
+    height: min(calc(100svh - 172px), calc(92vw * 16 / 9), 760px);
+  }
 }
 
 .leaf {
@@ -499,27 +508,39 @@
 }
 
 .nav {
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 12px;
   color: var(--cream);
-  font: 500 14px var(--tw);
 }
 
 .navBtn {
-  background: #f2e7d01a;
-  color: var(--cream);
-  border: 1px solid #f2e7d055;
-  border-radius: 99px;
-  padding: 0.6em 1.35em;
-  font: inherit;
+  appearance: none;
+  min-height: 42px;
+  padding: 0 16px;
+  background: linear-gradient(145deg, #611621, #380a11);
+  color: #fbf3e2;
+  border: 1.5px solid #e2c275;
+  border-radius: 999px;
+  font: 700 13px / 1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: filter 0.15s ease, transform 0.12s ease, opacity 0.18s ease;
+  flex-shrink: 0;
 }
 
 .navBtn:hover:not(:disabled) {
-  background: #f2e7d02e;
+  filter: brightness(1.14);
 }
 
 .navBtn:active:not(:disabled) {
@@ -527,8 +548,23 @@
 }
 
 .navBtn:disabled {
-  opacity: 0.3;
-  cursor: default;
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+
+.navCount {
+  min-width: 78px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 5, 8, 0.82);
+  border: 1px solid rgba(226, 194, 117, 0.55);
+  color: #fbf3e2;
+  font: 700 13px / 1 var(--tw);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* ── 18 Vintage Sticker Sprites ─────────────────────────────── */

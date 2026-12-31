@@ -129,6 +129,25 @@ export default function LittleBookShareView({ page, config }: Props) {
 
   const spreadMotionClass =
     turnAnim?.dir === "prev" ? "spiral-spread-prev" : "spiral-spread-next";
+
+  // Keyboard ArrowLeft / ArrowRight support for turning spreads
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (lightbox) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el?.tagName === "INPUT" ||
+        el?.tagName === "TEXTAREA" ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.key === "ArrowRight") goToSpread(currentSpread + 1);
+      if (e.key === "ArrowLeft") goToSpread(currentSpread - 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentSpread, goToSpread, lightbox]);
   const [isGuestbookOpen, setIsGuestbookOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
@@ -221,7 +240,7 @@ export default function LittleBookShareView({ page, config }: Props) {
   ];
 
   return (
-    <div className="min-h-screen cutting-mat-bg text-desk-text py-5 sm:py-10 px-4 xs:px-5 sm:px-6 pb-28 relative flex flex-col items-center selection:bg-washi-cherry/30 overflow-x-hidden">
+    <div className="min-h-screen cutting-mat-bg text-desk-text py-5 sm:py-10 px-4 xs:px-5 sm:px-6 pb-32 relative flex flex-col items-center selection:bg-washi-cherry/30 overflow-x-hidden">
       {/* Vignette Overlay */}
       <div className="fixed inset-0 cutting-mat-vignette pointer-events-none z-0" />
 
@@ -323,55 +342,89 @@ export default function LittleBookShareView({ page, config }: Props) {
         </div>
       </div>
 
-      {/* 2. Spread Tabs */}
-      <div className="relative z-20 w-full max-w-4xl flex items-center justify-center gap-1.5 xs:gap-2 sm:gap-4 mb-4 sm:mb-6 flex-wrap px-1">
-        {([
-          {
-            index: 0,
-            rotate: "-rotate-1 sm:-rotate-2",
-            activeColor:
-              "bg-washi-mustard text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
-            inactiveColor:
-              "bg-[#e8a628]/80 text-washi-navy/90 hover:bg-washi-mustard",
-          },
-          {
-            index: 1,
-            rotate: "rotate-1 sm:rotate-[1.5deg]",
-            activeColor:
-              "bg-washi-sky text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
-            inactiveColor:
-              "bg-[#8ec5e6]/80 text-washi-navy/90 hover:bg-washi-sky",
-          },
-          {
-            index: 2,
-            rotate: "-rotate-1 sm:-rotate-[1.5deg]",
-            activeColor:
-              "bg-washi-cherry text-white ring-2 ring-white underline decoration-2 decoration-white",
-            inactiveColor:
-              "bg-[#c72f57]/80 text-white hover:bg-washi-cherry",
-          },
-          {
-            index: 3,
-            rotate: "rotate-1 sm:rotate-2",
-            activeColor:
-              "bg-washi-sage text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
-            inactiveColor:
-              "bg-[#a3b68d]/80 text-washi-navy/90 hover:bg-washi-sage",
-          },
-        ] as const).map(({ index, rotate, activeColor, inactiveColor }) => (
+      {/* 2. Spread Tabs + Top Prev / Next Quick Navigation (Immediately visible above the fold on mobile & desktop) */}
+      <div className="relative z-20 w-full max-w-4xl flex flex-col items-center gap-3 mb-3 sm:mb-5 px-1">
+        <div className="w-full flex items-center justify-center gap-1.5 xs:gap-2 sm:gap-4 flex-wrap">
+          {([
+            {
+              index: 0,
+              rotate: "-rotate-1 sm:-rotate-2",
+              activeColor:
+                "bg-washi-mustard text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
+              inactiveColor:
+                "bg-[#e8a628]/85 text-washi-navy hover:bg-washi-mustard",
+            },
+            {
+              index: 1,
+              rotate: "rotate-1 sm:rotate-[1.5deg]",
+              activeColor:
+                "bg-washi-sky text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
+              inactiveColor:
+                "bg-[#8ec5e6]/85 text-washi-navy hover:bg-washi-sky",
+            },
+            {
+              index: 2,
+              rotate: "-rotate-1 sm:-rotate-[1.5deg]",
+              activeColor:
+                "bg-washi-cherry text-white ring-2 ring-white underline decoration-2 decoration-white",
+              inactiveColor:
+                "bg-[#c72f57]/85 text-white hover:bg-washi-cherry",
+            },
+            {
+              index: 3,
+              rotate: "rotate-1 sm:rotate-2",
+              activeColor:
+                "bg-washi-sage text-washi-navy ring-2 ring-white underline decoration-2 decoration-washi-navy",
+              inactiveColor:
+                "bg-[#a3b68d]/85 text-washi-navy hover:bg-washi-sage",
+            },
+          ] as const).map(({ index, rotate, activeColor, inactiveColor }) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => goToSpread(index)}
+              className={`relative px-3 xs:px-4 sm:px-6 py-1.5 sm:py-2 rounded-sm font-bagel text-[11px] xs:text-xs sm:text-sm transition-all transform ${rotate} shadow-md cursor-pointer ${
+                currentSpread === index
+                  ? `${activeColor} scale-105`
+                  : `${inactiveColor} hover:scale-102`
+              }`}
+            >
+              {tabLabels[index]}
+            </button>
+          ))}
+        </div>
+
+        {/* High-Contrast Above-the-Fold Left / Right Spread Controls */}
+        <div className="flex items-center justify-center gap-2.5 sm:gap-3">
           <button
-            key={index}
             type="button"
-            onClick={() => goToSpread(index)}
-            className={`relative px-3 xs:px-4 sm:px-6 py-1.5 sm:py-2 rounded-sm font-bagel text-[11px] xs:text-xs sm:text-sm transition-all transform ${rotate} shadow-md cursor-pointer ${
-              currentSpread === index
-                ? `${activeColor} scale-105`
-                : `${inactiveColor} hover:scale-102`
-            }`}
+            disabled={currentSpread === 0}
+            onClick={() => goToSpread(currentSpread - 1)}
+            aria-label="Previous spread"
+            className="h-9 px-3.5 sm:px-4 rounded-full bg-[#fbfaf4] hover:bg-white text-[#1d2742] border border-[#1d2742]/20 shadow-md text-xs sm:text-sm font-bold inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            {tabLabels[index]}
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
-        ))}
+
+          <span
+            aria-live="polite"
+            className="h-8 px-3.5 rounded-full bg-[#16382e]/90 border border-white/25 text-white font-gaegu text-sm sm:text-base font-bold inline-flex items-center justify-center shadow-xs"
+          >
+            {currentSpread + 1} / 4
+          </span>
+
+          <button
+            type="button"
+            disabled={currentSpread === 3}
+            onClick={() => goToSpread(currentSpread + 1)}
+            aria-label="Next spread"
+            className="h-9 px-3.5 sm:px-4 rounded-full bg-[#f7d56a] hover:bg-[#ffe180] text-[#1d2742] border border-[#1d2742]/25 shadow-md text-xs sm:text-sm font-bold inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+          </button>
+        </div>
       </div>
 
       {/* 3. Open Book Spreads (Identical 18-frame structure to Creator View) */}
@@ -863,20 +916,21 @@ export default function LittleBookShareView({ page, config }: Props) {
         </div>
       </div>
 
-      {/* 4. Spread Navigation Arrows */}
-      <div className="relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-4xl flex items-center justify-between mt-4 px-1 gap-2">
+      {/* 4. Bottom Spread Navigation Arrows (High-contrast solid pills above RealtimeLiveBar) */}
+      <div className="relative z-20 w-full max-w-[92vw] xs:max-w-[90vw] sm:max-w-4xl flex items-center justify-between mt-5 mb-8 px-1 gap-2">
         <button
           type="button"
           disabled={currentSpread === 0}
           onClick={() => goToSpread(currentSpread - 1)}
-          className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold disabled:opacity-30 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
+          aria-label="Previous spread"
+          className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-full bg-[#fbfaf4] hover:bg-white text-[#1d2742] border border-[#1d2742]/20 shadow-lg text-xs sm:text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed transition-all active:scale-95 cursor-pointer"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           <span className="hidden xs:inline">Previous Spread</span>
-          <span className="xs:hidden">Back</span>
+          <span className="xs:hidden">Prev</span>
         </button>
 
-        <div className="text-white/90 font-gaegu text-sm xs:text-base sm:text-lg px-3 py-1 rounded-full bg-black/20 border border-white/10">
+        <div className="text-white font-gaegu text-sm xs:text-base sm:text-lg px-3.5 py-1.5 rounded-full bg-[#16382e]/90 border border-white/25 shadow-sm">
           {tabLabels[currentSpread]} ({currentSpread + 1} / 4)
         </div>
 
@@ -884,11 +938,12 @@ export default function LittleBookShareView({ page, config }: Props) {
           type="button"
           disabled={currentSpread === 3}
           onClick={() => goToSpread(currentSpread + 1)}
-          className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold disabled:opacity-30 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
+          aria-label="Next spread"
+          className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-full bg-[#f7d56a] hover:bg-[#ffe180] text-[#1d2742] border border-[#1d2742]/25 shadow-lg text-xs sm:text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed transition-all active:scale-95 cursor-pointer"
         >
           <span className="hidden xs:inline">Next Spread</span>
           <span className="xs:hidden">Next</span>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
         </button>
       </div>
 

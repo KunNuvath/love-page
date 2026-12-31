@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   Share2,
   Copy,
@@ -1438,25 +1440,30 @@ export default function AnniversaryFlipbook({
           </div>
         </div>
 
-        {/* Exact Circular Prev / Next Controls (.ui) */}
+        {/* High-Contrast Prev / Counter / Next Controls (.ui) */}
         <div className={styles.ui}>
           <button
             type="button"
             className={styles.uiBtn}
             onClick={() => go(-1)}
             disabled={n === 0}
-            aria-label="Previous"
+            aria-label="Previous page"
           >
-            ‹
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
+          <span className={styles.uiCount} aria-live="polite">
+            {n + 1} / {LEAF_COUNT + 1}
+          </span>
           <button
             type="button"
             className={styles.uiBtn}
             onClick={() => go(1)}
             disabled={n === LEAF_COUNT}
-            aria-label="Next"
+            aria-label="Next page"
           >
-            ›
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           </button>
         </div>
       </main>

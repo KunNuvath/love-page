@@ -1570,19 +1570,20 @@ export default function LittleBook() {
           4. CONTROLS & FOOTER ACTION BUTTONS
       ───────────────────────────────────────────────────────────── */}
       <div className="relative z-20 w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 mt-6 sm:mt-8 pt-5 border-t border-white/10">
-        {/* Navigation Controls: Back / Next Pill Buttons */}
-        <div className="flex items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto">
+        {/* Navigation Controls: Back / Next High-Contrast Pill Buttons */}
+        <div className="flex items-center justify-center gap-2.5 sm:gap-3 w-full sm:w-auto">
           <button
             type="button"
             disabled={currentSpread === 0}
             onClick={() => goToSpread(currentSpread - 1)}
-            className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+            aria-label="Previous spread"
+            className="flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full bg-[#fbfaf4] hover:bg-white text-[#1d2742] border border-[#1d2742]/20 shadow-md disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer"
           >
-            <ChevronLeft className="h-4 w-4" />
-            <span>Back</span>
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+            <span>Prev</span>
           </button>
 
-          <span className="font-gaegu text-sm xs:text-base sm:text-xl text-desk-text px-3 py-1 bg-white/10 rounded-full border border-white/10">
+          <span className="font-gaegu text-sm xs:text-base sm:text-xl text-white px-3.5 py-1 bg-[#16382e]/85 rounded-full border border-white/20 shadow-2xs">
             {tabLabels[currentSpread] || SPREAD_NAMES[currentSpread]} ({currentSpread + 1}/4)
           </span>
 
@@ -1590,10 +1591,11 @@ export default function LittleBook() {
             type="button"
             disabled={currentSpread === 3}
             onClick={() => goToSpread(currentSpread + 1)}
-            className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+            aria-label="Next spread"
+            className="flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full bg-[#f7d56a] hover:bg-[#ffe180] text-[#1d2742] border border-[#1d2742]/25 shadow-md disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer"
           >
             <span>Next</span>
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
           </button>
         </div>
 
