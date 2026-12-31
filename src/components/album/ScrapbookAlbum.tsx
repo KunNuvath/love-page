@@ -16,7 +16,8 @@ import {
   KeyRound,
   ExternalLink,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -87,6 +88,7 @@ export default function ScrapbookAlbum({
   const [editToken, setEditToken] = useState<string>(initialEditToken || "");
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
@@ -297,16 +299,39 @@ export default function ScrapbookAlbum({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      // Upload any lingering local base64 photos to Supabase Storage so POST never hits 413
+      const nextPhotos: Record<string, string> = { ...data.photos };
+      for (const [slotId, url] of Object.entries(nextPhotos)) {
+        if (url && url.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(url, {
+            templateType: "family-album",
+            slotName: slotId,
+          });
+          if (uploaded) nextPhotos[slotId] = uploaded;
+        }
+      }
+      const cleanData: AlbumData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
       // If we already have a slug + secret editToken, update the existing album
       if (savedSlug && editToken) {
         const res = await fetch(`/api/album/${savedSlug}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ editToken, data }),
+          body: JSON.stringify({ editToken, data: cleanData }),
         });
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          openAuthModal({
+            title: "Sign In to Save Changes",
+            subtitle: "Please sign in to save your album updates.",
+            onSuccess: () => executeSave(),
+          });
+          return;
+        }
         if (!res.ok) throw new Error(json.error || "Could not update album.");
+        setIsShareModalOpen(true);
         showToast("Album changes saved!");
         return;
       }
@@ -315,9 +340,17 @@ export default function ScrapbookAlbum({
       const res = await fetch("/api/album", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Save & Share Album",
+          subtitle: "Sign in so we can create your permanent public album link.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.slug) {
         throw new Error(json.error || "Could not save album.");
       }
@@ -327,7 +360,8 @@ export default function ScrapbookAlbum({
       try {
         localStorage.setItem(`lovepage_album_token_${json.slug}`, json.editToken || "");
       } catch {}
-      showToast("Album saved! Share your public link below.");
+      setIsShareModalOpen(true);
+      showToast("Album saved! Your share link is ready.");
     } catch (err: any) {
       showToast(err?.message || "Could not save right now. Please try again.");
     } finally {
@@ -377,22 +411,26 @@ export default function ScrapbookAlbum({
         return;
       } catch {}
     }
-    try {
-      await navigator.clipboard.writeText(fullPublicUrl);
+    const ok = await copyTextToClipboard(fullPublicUrl);
+    if (ok) {
       setCopiedPublic(true);
       showToast("Public album link copied!");
       setTimeout(() => setCopiedPublic(false), 2400);
-    } catch {}
+    } else {
+      setIsShareModalOpen(true);
+    }
   };
 
   const handleCopySecretLink = async () => {
     if (!fullEditUrl) return;
-    try {
-      await navigator.clipboard.writeText(fullEditUrl);
+    const ok = await copyTextToClipboard(fullEditUrl);
+    if (ok) {
       setCopiedSecret(true);
       showToast("Secret owner edit link copied!");
       setTimeout(() => setCopiedSecret(false), 2400);
-    } catch {}
+    } else {
+      setIsShareModalOpen(true);
+    }
   };
 
   const pillBtn =
@@ -453,7 +491,7 @@ export default function ScrapbookAlbum({
           isSaving={isSaving}
           saveDisabled={Boolean(uploadingSlot)}
           saveLabel={savedSlug ? "Save" : "Share"}
-          onQuickShareClick={savedSlug ? handleSharePublic : undefined}
+          onQuickShareClick={savedSlug ? () => setIsShareModalOpen(true) : undefined}
           copiedQuickShare={copiedPublic}
         />
 
@@ -637,6 +675,18 @@ export default function ScrapbookAlbum({
             </Link>
           )}
         </div>
+
+        {/* Share Modal */}
+        {savedSlug && (
+          <ShareModal
+            isOpen={isShareModalOpen}
+            onClose={() => setIsShareModalOpen(false)}
+            slug={savedSlug}
+            customUrl={fullPublicUrl}
+            editUrl={fullEditUrl || undefined}
+            title={data.texts["p1-title"] || "Our Family Album"}
+          />
+        )}
 
         {/* Stripe Premium Unlock Modal */}
         <PremiumUnlockModal

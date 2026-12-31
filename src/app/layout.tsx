@@ -134,7 +134,7 @@ export default function RootLayout({
       lang="en"
       className={`${caveat.variable} ${courierPrime.variable} ${jakarta.variable} ${bagel.variable} ${gaegu.variable}`}
     >
-      <body className="min-h-screen min-h-[100dvh] bg-[#faf6ef] font-sans antialiased selection:bg-[#e29578]/30 overflow-x-hidden">
+      <body className="min-h-screen min-h-[100dvh] bg-[#faf6ef] font-sans antialiased selection:bg-[#e29578]/30 overflow-x-clip">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataJsonLd) }}

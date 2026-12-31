@@ -18,7 +18,8 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -80,6 +81,7 @@ export default function TenThingsBook({
   const [editToken, setEditToken] = useState<string>(initialEditToken || "");
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
@@ -349,15 +351,38 @@ export default function TenThingsBook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      const nextPhotos = [...data.photos];
+      for (let i = 0; i < nextPhotos.length; i++) {
+        const u = nextPhotos[i];
+        if (u && u.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(u, {
+            templateType: "ten-things",
+            slotName: `photo-${i + 1}`,
+          });
+          nextPhotos[i] = uploaded || u;
+        }
+      }
+      const cleanData: TenThingsData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
       if (savedSlug && editToken) {
         const res = await fetch(`/api/ten-things/${savedSlug}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ editToken, data }),
+          body: JSON.stringify({ editToken, data: cleanData }),
         });
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          openAuthModal({
+            title: "Sign In to Save Flipbook",
+            subtitle: "Please sign in to save your 10 Things flipbook updates.",
+            onSuccess: () => executeSave(),
+          });
+          return;
+        }
         if (!res.ok) throw new Error(json.error || "Could not update flipbook.");
+        setIsShareModalOpen(true);
         showToast("Flipbook changes saved!");
         return;
       }
@@ -365,9 +390,17 @@ export default function TenThingsBook({
       const res = await fetch("/api/ten-things", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Publish Your Flipbook",
+          subtitle: "Sign in so your 10 Things I Love About You flipbook stays saved to your account.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.slug) {
         throw new Error(json.error || "Could not save flipbook.");
       }
@@ -377,7 +410,8 @@ export default function TenThingsBook({
       try {
         localStorage.setItem(`lovepage_ten_things_token_${json.slug}`, json.editToken || "");
       } catch {}
-      showToast("Flipbook published! Copy your share link below.");
+      setIsShareModalOpen(true);
+      showToast("Flipbook published! Your share link is ready.");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Could not save right now.";
       showToast(message);
@@ -505,8 +539,8 @@ export default function TenThingsBook({
     savedSlug && editToken ? `${origin}/ten-things/${savedSlug}?edit=${editToken}` : "";
 
   const copyText = async (text: string, which: "public" | "secret") => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
       if (which === "public") {
         setCopiedPublic(true);
         setTimeout(() => setCopiedPublic(false), 2000);
@@ -515,7 +549,9 @@ export default function TenThingsBook({
         setTimeout(() => setCopiedSecret(false), 2000);
       }
       showToast("Link copied to clipboard!");
-    } catch {}
+    } else {
+      setIsShareModalOpen(true);
+    }
   };
 
   return (
@@ -585,6 +621,7 @@ export default function TenThingsBook({
         onSaveClick={handleSaveClick}
         isSaving={isSaving}
         saveLabel={savedSlug ? "Save" : "Share"}
+        onQuickShareClick={savedSlug ? () => setIsShareModalOpen(true) : undefined}
       />
 
       {/* Share Links Banner */}
@@ -1154,6 +1191,18 @@ export default function TenThingsBook({
 
       {/* Toast */}
       {toast && <div className={styles.toast}>{toast}</div>}
+
+      {/* Share Modal */}
+      {savedSlug && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          slug={savedSlug}
+          customUrl={publicShareUrl}
+          editUrl={secretEditUrl || undefined}
+          title="10 Things I Love About You"
+        />
+      )}
 
       {/* Premium Unlock Modal ($6.00) */}
       <PremiumUnlockModal

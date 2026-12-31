@@ -36,28 +36,25 @@ export default function NavigationFlowTracker() {
     const getSearch = () => window.location.search || "";
     const initialSearch = getSearch();
 
-    // Restore scroll position cleanly if returning from a template or revisiting this browse view
+    // ONLY restore saved scroll position when explicitly returning from a template editor
+    // (never hijack scroll on normal page visits or logo clicks!)
     const wasReturning = consumeReturningFromTemplate();
-    const savedY = readBrowseScroll(pathname, initialSearch);
-    const lastTpl = readLastVisitedTemplate();
+    const savedY = wasReturning ? readBrowseScroll(pathname, initialSearch) : 0;
+    const lastTpl = wasReturning ? readLastVisitedTemplate() : null;
 
-    if (!window.location.hash && savedY > 0) {
+    if (wasReturning && !window.location.hash && savedY > 0) {
       const restore = () => {
         window.scrollTo({ top: savedY, behavior: "instant" as ScrollBehavior });
       };
-      // Restore after initial paint, then re-verify once async category hydration settles (e.g. /templates?tier=...)
       requestAnimationFrame(restore);
-      const t1 = window.setTimeout(restore, 90);
-      const t2 = wasReturning
-        ? window.setTimeout(() => {
-            if (Math.abs(window.scrollY - savedY) > 120 && lastTpl?.key) {
-              const card = document.querySelector<HTMLElement>(
-                `[data-template-key="${CSS.escape(lastTpl.key)}"]`
-              );
-              card?.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "center" });
-            }
-          }, 220)
-        : 0;
+      const t1 = window.setTimeout(() => {
+        if (Math.abs(window.scrollY - savedY) > 120 && lastTpl?.key) {
+          const card = document.querySelector<HTMLElement>(
+            `[data-template-key="${CSS.escape(lastTpl.key)}"]`
+          );
+          card?.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "center" });
+        }
+      }, 180);
 
       // Record this browse view as the active origin for the next template click
       recordBrowseOrigin(pathname, initialSearch);
@@ -86,7 +83,6 @@ export default function NavigationFlowTracker() {
 
       return () => {
         window.clearTimeout(t1);
-        if (t2) window.clearTimeout(t2);
         if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener("scroll", onScroll);
         document.removeEventListener("click", onLinkClick, true);

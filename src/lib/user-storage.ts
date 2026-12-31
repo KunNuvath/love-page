@@ -892,6 +892,13 @@ export async function claimGuestActivityForUser(params: {
  *    folder ALWAYS exists inside the user's username folder (even when using sample photos).
  * 3. Returns `templateFolder` and `storageFolder` so `love_pages` records them directly.
  */
+function withSoftTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    promise.catch(() => fallback),
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
 export async function finalizeTemplateInUserFolder<T>(params: {
   owner: RequestOwner;
   templateType: string;
@@ -909,34 +916,40 @@ export async function finalizeTemplateInUserFolder<T>(params: {
   const fullTemplateDir = `${params.owner.folder}/${templateFolder}`;
   const replacements = new Map<string, string>();
 
-  // Step 1: If signed in, ensure all bucket photos for this template live inside
-  //         `users/<username>__<key>/<templateFolder>/`
+  // Step 1: If signed in, ensure bucket photos live inside `users/<username>__<key>/<templateFolder>/`
+  //         Bounded with a fast 3.5s budget so saving a large book NEVER hits serverless timeout!
   if (params.owner.kind === "user" && params.owner.user && params.owner.userId) {
     const targetPrefix = `${fullTemplateDir}/`;
-    const urlsToRelocate = params.photoUrls.filter((u) => {
-      const storagePath = extractStoragePathFromUrl(u);
-      return Boolean(storagePath && !storagePath.startsWith(targetPrefix));
-    });
+    const urlsToRelocate = params.photoUrls
+      .filter((u) => {
+        const storagePath = extractStoragePathFromUrl(u);
+        return Boolean(storagePath && !storagePath.startsWith(targetPrefix));
+      })
+      .slice(0, 12);
 
     if (urlsToRelocate.length > 0) {
-      await Promise.all(
-        urlsToRelocate.map(async (oldUrl) => {
-          const srcPath = extractStoragePathFromUrl(oldUrl);
-          if (!srcPath) return;
-          const copied = await copyBucketPhotoToUserTemplateFolder({
-            sourceStoragePath: srcPath,
-            userFolder: params.owner.folder,
-            templateType: params.templateType,
-            templateFolder,
-            userId: params.owner.userId!,
-            userEmail: params.owner.dbOwnerLabel,
-            userName: params.owner.displayName || null,
-            recordUpload: srcPath.startsWith("guests/"),
-          });
-          if (copied?.publicUrl) {
-            replacements.set(oldUrl, copied.publicUrl);
-          }
-        })
+      await withSoftTimeout(
+        Promise.all(
+          urlsToRelocate.map(async (oldUrl) => {
+            const srcPath = extractStoragePathFromUrl(oldUrl);
+            if (!srcPath) return;
+            const copied = await copyBucketPhotoToUserTemplateFolder({
+              sourceStoragePath: srcPath,
+              userFolder: params.owner.folder,
+              templateType: params.templateType,
+              templateFolder,
+              userId: params.owner.userId!,
+              userEmail: params.owner.dbOwnerLabel,
+              userName: params.owner.displayName || null,
+              recordUpload: srcPath.startsWith("guests/"),
+            });
+            if (copied?.publicUrl) {
+              replacements.set(oldUrl, copied.publicUrl);
+            }
+          })
+        ),
+        3500,
+        []
       );
     }
   }
@@ -944,7 +957,7 @@ export async function finalizeTemplateInUserFolder<T>(params: {
   const nextPayload = replaceUrlsDeep(params.payload, replacements);
   const nextPhotoUrls = params.photoUrls.map((u) => replacements.get(u) ?? u);
 
-  // Step 2: Write `<usernameFolder>/<templateFolder>/_pages/<slug>.json`
+  // Step 2: Write `<usernameFolder>/<templateFolder>/_pages/<slug>.json` (bounded 2s budget)
   try {
     const admin = getAdminClient();
     const manifestPath = `${fullTemplateDir}/_pages/${params.slug}.json`;
@@ -966,13 +979,17 @@ export async function finalizeTemplateInUserFolder<T>(params: {
       2
     );
 
-    await admin.storage
-      .from(STORAGE_BUCKET)
-      .upload(manifestPath, Buffer.from(manifest, "utf8"), {
-        contentType: "application/json",
-        cacheControl: "60",
-        upsert: true,
-      });
+    await withSoftTimeout(
+      admin.storage
+        .from(STORAGE_BUCKET)
+        .upload(manifestPath, Buffer.from(manifest, "utf8"), {
+          contentType: "application/json",
+          cacheControl: "60",
+          upsert: true,
+        }),
+      2000,
+      null
+    );
   } catch (err) {
     console.warn("finalizeTemplateInUserFolder manifest skipped:", err);
   }

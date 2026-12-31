@@ -99,18 +99,10 @@ export default function ProfileNameModal() {
       role="dialog"
       aria-modal="true"
       aria-label={isRequired ? "Complete Your Profile" : "Edit Your Display Name"}
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#140e0c]/65 backdrop-blur-sm"
-      style={{ paddingBottom: "var(--kb-offset, 0px)" }}
-      onClick={() => {
-        if (!isRequired && !saving) closeProfileModal();
-      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3.5 sm:p-6 bg-[#140e0c]/65 backdrop-blur-sm overflow-y-auto overscroll-contain"
     >
       <div
-        className="relative w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.48)] overflow-y-auto overscroll-contain font-sans"
-        style={{
-          maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 16px))",
-          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))",
-        }}
+        className="relative w-full max-w-[420px] my-auto rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.48)] max-h-[90dvh] overflow-y-auto overscroll-contain font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Subtle Brand Top Accent */}

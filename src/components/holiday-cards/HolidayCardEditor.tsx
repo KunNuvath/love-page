@@ -33,7 +33,7 @@ import {
   getDefaultHolidayCardState,
 } from "@/src/lib/holiday-card";
 import { useAuth } from "@/src/context/AuthContext";
-import { getAuthHeaders, uploadImage } from "@/src/lib/supabase";
+import { copyTextToClipboard, getAuthHeaders, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 
@@ -352,13 +352,13 @@ export default function HolidayCardEditor({
 
   const handleCopyShareUrl = async () => {
     if (!shareUrl) return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const ok = await copyTextToClipboard(shareUrl);
+    if (ok) {
       setCopied(true);
       toast.success("Share link copied!");
       setTimeout(() => setCopied(false), 2200);
-    } catch {
-      toast.error("Could not copy automatically — tap the link box to copy.");
+    } else {
+      toast.info("Tap the link box to copy your link.");
     }
   };
 
@@ -397,7 +397,7 @@ export default function HolidayCardEditor({
           <Link
             href="/"
             aria-label="LovePage Home"
-            className="inline-flex items-baseline select-none shrink-0 leading-none"
+            className="hidden sm:inline-flex items-baseline select-none shrink-0 leading-none"
           >
             <span className="text-[19px] sm:text-[21px] font-black tracking-[-0.045em] text-[#2b1f1a]">
               lovepage

@@ -29,7 +29,7 @@ import {
   type PhotoBoothTemplateId,
 } from "@/src/lib/photo-booth";
 import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
-import { getAuthHeaders, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
+import { copyTextToClipboard, getAuthHeaders, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
@@ -338,6 +338,19 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
       });
 
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setIsShareOpen(false);
+        openAuthModal({
+          title: "Sign In to Share",
+          subtitle:
+            "Sign in with your Gmail or email account to save this photo strip and create a share link.",
+          onSuccess: () => {
+            setIsShareOpen(true);
+            shareMutation.mutate();
+          },
+        });
+        throw new Error("Please sign in to create a share link.");
+      }
       if (!res.ok || !data.publicUrl) {
         throw new Error(data.error || "Could not create share link.");
       }
@@ -360,20 +373,20 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
 
   const handleCopyShareUrl = async () => {
     if (!shareUrl) return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const ok = await copyTextToClipboard(shareUrl);
+    if (ok) {
       setCopiedLink(true);
       toast.success("Link copied!");
       setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      toast.error("Could not copy link.");
+    } else {
+      toast.info("Tap the link box to copy your link.");
     }
   };
 
   return (
     <div
       ref={rootRef}
-      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom), var(--kb-offset, 0px))" }}
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       className="h-[100svh] sm:h-[100dvh] w-full overflow-x-clip overflow-y-auto sm:overflow-hidden overscroll-y-contain touch-manipulation bg-[#141416] bg-[radial-gradient(circle_at_50%_0%,#22222a_0%,#141416_65%)] text-[#f4f4f6] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col items-center justify-between gap-2"
     >
       <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFile} />
@@ -525,13 +538,10 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
           role="dialog"
           aria-modal="true"
           aria-label="Share Photo Strip"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
-          style={{ paddingBottom: "var(--kb-offset, 0px)" }}
-          onClick={() => setIsShareOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3.5 sm:p-6 overflow-y-auto overscroll-contain"
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1d1d22] border-t sm:border border-white/12 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-white shadow-2xl space-y-4 overflow-y-auto overscroll-contain"
-            style={{ maxHeight: "min(88dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
+            className="w-full max-w-md my-auto rounded-3xl bg-[#1d1d22] border border-white/12 p-5 sm:p-6 text-white shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -660,6 +670,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
                         "Sign in with your Gmail or email account to save this photo strip and create a share link.",
                       onSuccess: () => {
                         setIsShareOpen(true);
+                        shareMutation.mutate();
                       },
                     });
                     return;

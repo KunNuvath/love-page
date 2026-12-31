@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createLovePage, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
+import { copyTextToClipboard, createLovePage, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import {
   Heart,
   Play,
@@ -587,7 +587,6 @@ function EditSidebar({
         className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#faf7ef] border-l border-[#dfd4c5] shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
-        style={{ paddingBottom: "var(--kb-offset, 0px)" }}
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#dfd4c5] bg-[#f4eee1]">
@@ -1025,9 +1024,9 @@ function LovePageContent() {
       setSavedSlug(page.slug);
       setIsShareModalOpen(true);
       const origin =
-        process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+        window.location.origin || process.env.NEXT_PUBLIC_SITE_URL || "";
       const shareUrl = `${origin}/p/${page.slug}`;
-      await navigator.clipboard.writeText(shareUrl).catch(() => {});
+      await copyTextToClipboard(shareUrl);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
     } catch (err) {

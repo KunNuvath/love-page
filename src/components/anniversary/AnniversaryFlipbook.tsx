@@ -19,7 +19,8 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -91,6 +92,7 @@ export default function AnniversaryFlipbook({
   const [editToken, setEditToken] = useState<string>(initialEditToken || "");
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
@@ -360,15 +362,38 @@ export default function AnniversaryFlipbook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      const nextPhotos = [...data.photos];
+      for (let i = 0; i < nextPhotos.length; i++) {
+        const u = nextPhotos[i];
+        if (u && u.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(u, {
+            templateType: "anniversary-velvet",
+            slotName: `photo-${i + 1}`,
+          });
+          nextPhotos[i] = uploaded || u;
+        }
+      }
+      const cleanData: AnniversaryData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
       if (savedSlug && editToken) {
         const res = await fetch(`/api/anniversary/${savedSlug}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ editToken, data }),
+          body: JSON.stringify({ editToken, data: cleanData }),
         });
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          openAuthModal({
+            title: "Sign In to Save Flipbook",
+            subtitle: "Please sign in to save your Velvet Flipbook updates.",
+            onSuccess: () => executeSave(),
+          });
+          return;
+        }
         if (!res.ok) throw new Error(json.error || "Could not update flipbook.");
+        setIsShareModalOpen(true);
         showToast("Flipbook changes saved!");
         return;
       }
@@ -376,9 +401,17 @@ export default function AnniversaryFlipbook({
       const res = await fetch("/api/anniversary", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Publish Your Flipbook",
+          subtitle: "Sign in so your Velvet Anniversary Flipbook stays saved to your account.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.slug) {
         throw new Error(json.error || "Could not save flipbook.");
       }
@@ -388,7 +421,8 @@ export default function AnniversaryFlipbook({
       try {
         localStorage.setItem(`lovepage_anniversary_token_${json.slug}`, json.editToken || "");
       } catch {}
-      showToast("Velvet Flipbook published! Copy your share link below.");
+      setIsShareModalOpen(true);
+      showToast("Velvet Flipbook published! Your share link is ready.");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Could not save right now.";
       showToast(message);
@@ -591,6 +625,7 @@ export default function AnniversaryFlipbook({
         onSaveClick={handleSaveClick}
         isSaving={isSaving}
         saveLabel={savedSlug ? "Save" : "Share"}
+        onQuickShareClick={savedSlug ? () => setIsShareModalOpen(true) : undefined}
       />
 
       {/* Centered 3:2 Velvet Flipbook Stage */}
@@ -1479,7 +1514,7 @@ export default function AnniversaryFlipbook({
           <button
             type="button"
             onClick={() => {
-              navigator.clipboard.writeText(publicShareUrl);
+              void copyTextToClipboard(publicShareUrl);
               setCopiedPublic(true);
               setTimeout(() => setCopiedPublic(false), 2200);
             }}
@@ -1493,7 +1528,7 @@ export default function AnniversaryFlipbook({
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(secretEditUrl);
+                void copyTextToClipboard(secretEditUrl);
                 setCopiedSecret(true);
                 setTimeout(() => setCopiedSecret(false), 2200);
               }}
@@ -1521,6 +1556,18 @@ export default function AnniversaryFlipbook({
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#3d0c0c] text-[#f7f1df] text-xs font-semibold font-sans shadow-xl border border-[#eee6b6]/50">
           {toast}
         </div>
+      )}
+
+      {/* Share Modal */}
+      {savedSlug && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          slug={savedSlug}
+          customUrl={publicShareUrl}
+          editUrl={secretEditUrl || undefined}
+          title={data.texts["c-title"] || "1 Year With You"}
+        />
       )}
 
       {/* Premium Unlock Modal ($7.99) */}

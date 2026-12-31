@@ -24,7 +24,7 @@ import {
 import Navbar from "@/src/components/Navbar";
 import { useAuth } from "@/src/context/AuthContext";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { getAuthHeaders, supabase } from "@/src/lib/supabase";
+import { copyTextToClipboard, getAuthHeaders, supabase } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getDefaultHolidayCardState, getHolidayCardTemplate } from "@/src/lib/holiday-card";
 import { PAYMENTS_ENABLED } from "@/src/lib/premium";
@@ -501,27 +501,27 @@ export default function DraftsView() {
   const paymentReceipts = historyData?.payments ?? [];
 
   const handleCopyTxId = async (txId: string) => {
-    try {
-      await navigator.clipboard.writeText(txId);
+    const ok = await copyTextToClipboard(txId);
+    if (ok) {
       setCopiedTxId(txId);
       toast.success("Receipt ID copied!");
       setTimeout(() => setCopiedTxId((cur) => (cur === txId ? null : cur)), 2000);
-    } catch {
+    } else {
       toast.error("Could not copy receipt ID.");
     }
   };
 
   const handleCopyShareLink = async (item: CloudTemplateCard) => {
-    try {
-      const fullUrl =
-        typeof window !== "undefined"
-          ? `${window.location.origin}${item.publicUrl}`
-          : item.publicUrl;
-      await navigator.clipboard.writeText(fullUrl);
+    const fullUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${item.publicUrl}`
+        : item.publicUrl;
+    const ok = await copyTextToClipboard(fullUrl);
+    if (ok) {
       setCopiedSlug(item.slug);
       toast.success("Share link copied!");
       setTimeout(() => setCopiedSlug((cur) => (cur === item.slug ? null : cur)), 2000);
-    } catch {
+    } else {
       toast.error("Could not copy link.");
     }
   };

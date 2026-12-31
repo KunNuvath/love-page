@@ -92,13 +92,10 @@ export default function AiLetterModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 xs:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
-      style={{ paddingBottom: "max(0.75rem, var(--kb-offset, 0px))" }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto overscroll-contain">
       <div
-        className="relative w-full max-w-xl bg-[#faf6ee] rounded-3xl p-4.5 xs:p-6 sm:p-8 shadow-2xl border border-[#e4d6c4] text-[#362e2b] overflow-y-auto overscroll-contain"
-        style={{ maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 24px))" }}
+        className="relative w-full max-w-xl my-auto bg-[#faf6ee] rounded-3xl p-5 sm:p-7 shadow-2xl border border-[#e4d6c4] text-[#362e2b] max-h-[90dvh] overflow-y-auto overscroll-contain"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button

@@ -5,15 +5,15 @@ import React, { useEffect, useRef, useState } from "react";
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
-  /** Optional subtle stagger delay in ms (kept small, e.g. 0–140ms) for fallback browsers */
+  /** Optional subtle stagger delay in ms (kept small, e.g. 0–140ms) */
   delayMs?: number;
 }
 
 /**
- * Subtle, compositor-only scroll reveal:
- * - Uses native CSS View Timeline (`animation-timeline: view(block)`) where supported.
- * - Falls back cleanly to a one-shot `IntersectionObserver` on browsers without CSS view timelines.
- * - Respects `prefers-reduced-motion` and LovePage's `data-reduce-motion` setting, never leaving content hidden.
+ * Glitch-free one-shot scroll reveal:
+ * - Never hides content that is already visible or above the fold on mount (zero initial flash).
+ * - Uses opacity-only transition (never leaves a transform on large containers that could break
+ *   sticky headers, fixed modals, or margin alignment).
  */
 export default function ScrollReveal({
   children,
@@ -21,8 +21,8 @@ export default function ScrollReveal({
   delayMs = 0,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<"idle" | "native" | "fallback">("idle");
-  const [revealed, setRevealed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [revealed, setRevealed] = useState(true);
 
   useEffect(() => {
     const el = ref.current;
@@ -31,32 +31,16 @@ export default function ScrollReveal({
     const reduced =
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.getAttribute("data-reduce-motion") === "true";
+    if (reduced) return;
 
-    if (reduced) {
-      setMode("idle");
-      setRevealed(true);
-      return;
-    }
-
-    const supportsNativeViewTimeline =
-      typeof CSS !== "undefined" &&
-      typeof CSS.supports === "function" &&
-      CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
-
-    if (supportsNativeViewTimeline) {
-      setMode("native");
-      return;
-    }
-
-    // Fallback for browsers without native CSS scroll-driven view timelines
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92) {
-      setMode("idle");
-      setRevealed(true);
+    // Only gently fade elements that start genuinely below the current viewport
+    if (rect.top <= window.innerHeight * 1.05) {
       return;
     }
 
-    setMode("fallback");
+    setPending(true);
+    setRevealed(false);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -68,30 +52,23 @@ export default function ScrollReveal({
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -32px 0px" }
+      { threshold: 0.04, rootMargin: "0px 0px 40px 0px" }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  const revealClass =
-    mode === "native"
-      ? "lp-scroll-reveal"
-      : mode === "fallback"
-        ? "lp-reveal-fallback"
-        : "";
-
   return (
     <div
       ref={ref}
       data-revealed={revealed ? "true" : undefined}
       style={
-        mode === "fallback" && delayMs > 0
-          ? { transitionDelay: `${Math.min(delayMs, 180)}ms` }
+        pending && delayMs > 0
+          ? { transitionDelay: `${Math.min(delayMs, 140)}ms` }
           : undefined
       }
-      className={`${revealClass} ${className}`.trim()}
+      className={`${pending ? "lp-reveal-pending" : ""} ${className}`.trim()}
     >
       {children}
     </div>

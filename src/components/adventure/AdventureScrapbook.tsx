@@ -16,7 +16,8 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -71,6 +72,7 @@ export default function AdventureScrapbook({
   const [isSaving, setIsSaving] = useState(false);
   const [savedId, setSavedId] = useState<string>(initialId || "");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Full-song soundtrack state
@@ -236,21 +238,44 @@ export default function AdventureScrapbook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      // Upload any lingering local base64 photos so POST never hits 413
+      const nextPhotos = { ...data.photos };
+      for (const [shape, url] of Object.entries(nextPhotos)) {
+        if (url && url.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(url, {
+            templateType: "adventure-scrapbook",
+            slotName: shape,
+          });
+          if (uploaded) nextPhotos[shape as keyof typeof nextPhotos] = uploaded;
+        }
+      }
+      const cleanData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
 
       const res = await fetch("/api/adventure", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
 
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Save & Share",
+          subtitle: "Sign in so we can create your permanent scrapbook share link.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.id) {
         throw new Error(json.error || "Could not save scrapbook.");
       }
 
       setSavedId(json.id);
-      showToast("Scrapbook saved! Copy your share link below.");
+      setIsShareModalOpen(true);
+      showToast("Scrapbook saved! Your share link is ready.");
     } catch (err: any) {
       showToast(err?.message || "Could not save right now. Please try again.");
     } finally {
@@ -286,12 +311,14 @@ export default function AdventureScrapbook({
 
   const handleCopyShareLink = async () => {
     if (!fullShareUrl) return;
-    try {
-      await navigator.clipboard.writeText(fullShareUrl);
+    const ok = await copyTextToClipboard(fullShareUrl);
+    if (ok) {
       setCopiedLink(true);
       showToast("Copied share link to clipboard!");
       setTimeout(() => setCopiedLink(false), 2400);
-    } catch {}
+    } else {
+      setIsShareModalOpen(true);
+    }
   };
 
   const pillBtn =
@@ -440,6 +467,17 @@ export default function AdventureScrapbook({
           showToast(`🎵 Selected "${track.title}"`);
         }}
       />
+
+      {/* Share Modal */}
+      {savedId && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          slug={savedId}
+          customUrl={fullShareUrl}
+          title={data.title || "Our Little Adventure"}
+        />
+      )}
 
       {/* Premium Checkout / Unlock Modal */}
       <PremiumUnlockModal

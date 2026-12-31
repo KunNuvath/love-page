@@ -154,13 +154,16 @@ export async function insertTrackedLovePage(params: {
       .single();
   }
 
-  // Refresh user's template folder summary in `user_profiles`, `user_template_folders`, & `_account.json`
+  // Refresh user's template folder summary (bounded to 1.8s so save never times out)
   if (!result.error && params.user_id) {
-    await refreshUserTemplateTracking({
-      userId: params.user_id,
-      email: params.user_email || null,
-      username: cleanName,
-    }).catch(() => {});
+    await Promise.race([
+      refreshUserTemplateTracking({
+        userId: params.user_id,
+        email: params.user_email || null,
+        username: cleanName,
+      }).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 1800)),
+    ]);
   }
 
   return result;
@@ -238,11 +241,14 @@ export async function updateTrackedLovePage(params: {
   }
 
   if (!res.error && params.user_id) {
-    await refreshUserTemplateTracking({
-      userId: params.user_id,
-      email: params.user_email || null,
-      username: cleanName,
-    }).catch(() => {});
+    await Promise.race([
+      refreshUserTemplateTracking({
+        userId: params.user_id,
+        email: params.user_email || null,
+        username: cleanName,
+      }).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 1800)),
+    ]);
   }
 
   return res;

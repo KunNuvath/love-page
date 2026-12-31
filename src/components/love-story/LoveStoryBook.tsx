@@ -19,7 +19,8 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -77,6 +78,7 @@ export default function LoveStoryBook({
   const [editToken, setEditToken] = useState<string>(initialEditToken || "");
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
@@ -312,15 +314,38 @@ export default function LoveStoryBook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      const nextPhotos = [...data.photos];
+      for (let i = 0; i < nextPhotos.length; i++) {
+        const u = nextPhotos[i];
+        if (u && u.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(u, {
+            templateType: "love-story",
+            slotName: `photo-${i + 1}`,
+          });
+          nextPhotos[i] = uploaded || u;
+        }
+      }
+      const cleanData: LoveStoryData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
       if (savedSlug && editToken) {
         const res = await fetch(`/api/love-story/${savedSlug}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ editToken, data }),
+          body: JSON.stringify({ editToken, data: cleanData }),
         });
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          openAuthModal({
+            title: "Sign In to Save Love Story",
+            subtitle: "Please sign in to save your Love Story updates.",
+            onSuccess: () => executeSave(),
+          });
+          return;
+        }
         if (!res.ok) throw new Error(json.error || "Could not update Love Story.");
+        setIsShareModalOpen(true);
         showToast("Love Story changes saved!");
         return;
       }
@@ -328,9 +353,17 @@ export default function LoveStoryBook({
       const res = await fetch("/api/love-story", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Publish Your Love Story",
+          subtitle: "Sign in so your 12-page Love Story link stays saved to your account.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.slug) {
         throw new Error(json.error || "Could not save Love Story.");
       }
@@ -340,7 +373,8 @@ export default function LoveStoryBook({
       try {
         localStorage.setItem(`lovepage_love_story_token_${json.slug}`, json.editToken || "");
       } catch {}
-      showToast("Love Story published! Copy your share link below.");
+      setIsShareModalOpen(true);
+      showToast("Love Story published! Your share link is ready.");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Could not save right now.";
       showToast(message);
@@ -701,6 +735,7 @@ export default function LoveStoryBook({
         onSaveClick={handleSaveClick}
         isSaving={isSaving}
         saveLabel={savedSlug ? "Save" : "Share"}
+        onQuickShareClick={savedSlug ? () => setIsShareModalOpen(true) : undefined}
       />
 
       {/* Centered 9:16 Book Stage */}
@@ -796,7 +831,7 @@ export default function LoveStoryBook({
           <button
             type="button"
             onClick={() => {
-              navigator.clipboard.writeText(publicShareUrl);
+              void copyTextToClipboard(publicShareUrl);
               setCopiedPublic(true);
               setTimeout(() => setCopiedPublic(false), 2200);
             }}
@@ -810,7 +845,7 @@ export default function LoveStoryBook({
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(secretEditUrl);
+                void copyTextToClipboard(secretEditUrl);
                 setCopiedSecret(true);
                 setTimeout(() => setCopiedSecret(false), 2200);
               }}
@@ -842,6 +877,18 @@ export default function LoveStoryBook({
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#2a070c] text-[#f2e7d0] text-xs font-semibold font-sans shadow-xl border border-[#c9a24a]/50">
           {toast}
         </div>
+      )}
+
+      {/* Share Modal */}
+      {savedSlug && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          slug={savedSlug}
+          customUrl={publicShareUrl}
+          editUrl={secretEditUrl || undefined}
+          title={data.texts["p1-ttl"] || "Our Love Story"}
+        />
       )}
 
       {/* Premium Unlock Modal ($5.99) */}

@@ -236,6 +236,24 @@ export default function AuthModal() {
     return () => clearInterval(interval);
   }, [isAuthModalOpen, step, email, password, name, otpSentAt, user, completeVerifiedSignup]);
 
+  // Lock background scroll cleanly while AuthModal is open (zero layout shift)
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Never cancel active 6-digit OTP verification on stray Escape
+      if (e.key === "Escape" && step !== "verify" && !isLoading) {
+        closeAuthModal();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isAuthModalOpen, step, isLoading, closeAuthModal]);
+
   // Reset errors when switching modes
   const handleSwitchMode = (newMode: "signin" | "signup") => {
     setMode(newMode);
@@ -579,21 +597,10 @@ export default function AuthModal() {
             ? "Sign In"
             : "Create Account"
       }
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#140e0c]/60 backdrop-blur-sm"
-      style={{ paddingBottom: "var(--kb-offset, 0px)" }}
-      onClick={async () => {
-        if (pendingGoogleEmail) {
-          await cancelGoogleOtp();
-        }
-        closeAuthModal();
-      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-6 bg-[#140e0c]/60 backdrop-blur-sm overflow-y-auto overscroll-contain"
     >
       <div
-        className="relative w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.48)] overflow-y-auto overscroll-contain font-sans"
-        style={{
-          maxHeight: "min(92dvh, calc(var(--vv-height, 100dvh) - 16px))",
-          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))",
-        }}
+        className="relative w-full max-w-[420px] my-auto rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e8ddd0] shadow-[0_32px_80px_-20px_rgba(18,12,10,0.48)] max-h-[90dvh] overflow-y-auto overscroll-contain font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Subtle Brand Top Accent */}
@@ -678,7 +685,7 @@ export default function AuthModal() {
                   <label className="block text-xs font-semibold text-[#43342c] mb-2">
                     6-digit verification code
                   </label>
-                  <div className="grid grid-cols-6 gap-2">
+                  <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                     {otpDigits.map((digit, idx) => (
                       <input
                         key={idx}
@@ -687,12 +694,13 @@ export default function AuthModal() {
                         }}
                         type="text"
                         inputMode="numeric"
+                        autoComplete={idx === 0 ? "one-time-code" : "off"}
                         maxLength={1}
                         value={digit}
                         onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                         onPaste={handleOtpPaste}
-                        className="w-full h-12 sm:h-[52px] text-center text-lg sm:text-xl font-bold tabular-nums rounded-xl bg-white border border-[#d9cbb8] text-[#221712] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/15 transition-all"
+                        className="w-full min-w-0 px-0 h-12 sm:h-[52px] text-center text-lg sm:text-xl font-bold tabular-nums rounded-xl bg-white border border-[#d9cbb8] text-[#221712] focus:outline-none focus:border-[#4a0f17] focus:ring-2 focus:ring-[#4a0f17]/15 transition-colors"
                       />
                     ))}
                   </div>

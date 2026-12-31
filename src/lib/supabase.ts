@@ -565,3 +565,77 @@ export async function uploadAudio(
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Reliable clipboard copy across iOS Safari, Android Chrome, in-app WebViews
+ * (Instagram/TikTok/Messenger), and Desktop browsers.
+ */
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text || typeof window === "undefined") return false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to legacy execCommand fallback
+  }
+
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Convert a `data:image/...;base64,...` URL into a File without using fetch() (CSP-safe). */
+export function dataUrlToFile(dataUrl: string, filename = "photo.jpg"): File | null {
+  try {
+    const parts = dataUrl.split(",");
+    if (parts.length < 2) return null;
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    const binary = atob(parts[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new File([bytes], filename, { type: mime });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * If a photo slot still holds a local `data:image/` base64 URL (e.g. uploaded before signing in),
+ * upload it to Supabase Storage before saving so POST JSON payloads stay tiny and never hit 413.
+ */
+export async function ensurePhotoUrlUploaded(
+  url: string | null | undefined,
+  meta: { templateType: string; slotName?: string }
+): Promise<string | null> {
+  if (!url) return null;
+  if (url.startsWith("blob:")) return null;
+  if (!url.startsWith("data:image/")) return url;
+  const file = dataUrlToFile(url, `${meta.slotName || "photo"}.jpg`);
+  if (!file) return url;
+  try {
+    const uploaded = await uploadImage(file, meta);
+    return uploaded || url;
+  } catch {
+    return url;
+  }
+}

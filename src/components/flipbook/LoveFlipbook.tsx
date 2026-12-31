@@ -19,7 +19,8 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import { copyTextToClipboard, ensurePhotoUrlUploaded, supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
+import ShareModal from "@/src/components/ShareModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSmartBack } from "@/src/lib/navigation-memory";
 import FlipbookToolbar from "@/src/components/FlipbookToolbar";
@@ -77,6 +78,7 @@ export default function LoveFlipbook({
   const [editToken, setEditToken] = useState<string>(initialEditToken || "");
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const moveTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
@@ -382,15 +384,39 @@ export default function LoveFlipbook({
   const executeSave = async () => {
     setIsSaving(true);
     try {
+      // Upload any lingering local base64 photos so POST never hits 413
+      const nextPhotos = [...data.photos];
+      for (let i = 0; i < nextPhotos.length; i++) {
+        const u = nextPhotos[i];
+        if (u && u.startsWith("data:image/")) {
+          const uploaded = await ensurePhotoUrlUploaded(u, {
+            templateType: "love-flipbook",
+            slotName: `photo-${i + 1}`,
+          });
+          nextPhotos[i] = uploaded || u;
+        }
+      }
+      const cleanData: FlipbookData = { ...data, photos: nextPhotos };
+      setData(cleanData);
+
       const authHeaders = await getAuthHeaders();
       if (savedSlug && editToken) {
         const res = await fetch(`/api/flipbook/${savedSlug}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ editToken, data }),
+          body: JSON.stringify({ editToken, data: cleanData }),
         });
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          openAuthModal({
+            title: "Sign In to Save Flipbook",
+            subtitle: "Please sign in to save your flipbook updates.",
+            onSuccess: () => executeSave(),
+          });
+          return;
+        }
         if (!res.ok) throw new Error(json.error || "Could not update flipbook.");
+        setIsShareModalOpen(true);
         showToast("Flipbook changes saved!");
         return;
       }
@@ -398,9 +424,17 @@ export default function LoveFlipbook({
       const res = await fetch("/api/flipbook", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanData),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal({
+          title: "Sign In to Publish Your Flipbook",
+          subtitle: "Sign in so your 16-page leather flipbook link stays saved to your account.",
+          onSuccess: () => executeSave(),
+        });
+        return;
+      }
       if (!res.ok || !json.slug) {
         throw new Error(json.error || "Could not save flipbook.");
       }
@@ -410,7 +444,8 @@ export default function LoveFlipbook({
       try {
         localStorage.setItem(`lovepage_flipbook_token_${json.slug}`, json.editToken || "");
       } catch {}
-      showToast("Love Flipbook published! Copy your share link below.");
+      setIsShareModalOpen(true);
+      showToast("Love Flipbook published! Your share link is ready.");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Could not save right now.";
       showToast(message);
@@ -1062,6 +1097,7 @@ export default function LoveFlipbook({
         onSaveClick={handleSaveClick}
         isSaving={isSaving}
         saveLabel={savedSlug ? "Save" : "Share"}
+        onQuickShareClick={savedSlug ? () => setIsShareModalOpen(true) : undefined}
       />
 
       {/* Centered Book Workspace (Top Bar stays at top; Book is dead-center on all phones & desktops) */}
@@ -1209,7 +1245,7 @@ export default function LoveFlipbook({
           <button
             type="button"
             onClick={() => {
-              navigator.clipboard.writeText(publicShareUrl);
+              void copyTextToClipboard(publicShareUrl);
               setCopiedPublic(true);
               setTimeout(() => setCopiedPublic(false), 2200);
             }}
@@ -1223,7 +1259,7 @@ export default function LoveFlipbook({
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(secretEditUrl);
+                void copyTextToClipboard(secretEditUrl);
                 setCopiedSecret(true);
                 setTimeout(() => setCopiedSecret(false), 2200);
               }}
@@ -1255,6 +1291,18 @@ export default function LoveFlipbook({
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#2a1209] text-[#f3e8dc] text-xs font-semibold shadow-xl border border-[#e6c26a]/40">
           {toast}
         </div>
+      )}
+
+      {/* Share Modal */}
+      {savedSlug && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          slug={savedSlug}
+          customUrl={publicShareUrl}
+          editUrl={secretEditUrl || undefined}
+          title={data.texts["p3-title"] || data.texts["p1-title"] || "Love Flipbook"}
+        />
       )}
 
       {/* Premium Unlock Modal ($9.99) */}
