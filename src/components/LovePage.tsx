@@ -824,6 +824,7 @@ function EditSidebar({
           <SongSearchPicker
             isOpen={isSongPickerOpen}
             onClose={() => setIsSongPickerOpen(false)}
+            templateType="polaroid-scrapbook"
             onSelect={(track) => {
               onChange({
                 ...config,

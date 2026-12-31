@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { requireSignedInOwner } from "@/src/lib/server-auth";
 import { recordUserUpload } from "@/src/lib/db-tracking";
-import { normalizeTemplateFolder, STORAGE_BUCKET } from "@/src/lib/user-storage";
+import {
+  normalizeTemplateFolder,
+  refreshUserTemplateTracking,
+  STORAGE_BUCKET,
+} from "@/src/lib/user-storage";
 import {
   checkRateLimit,
   detectAllowedMediaSignature,
@@ -93,12 +97,21 @@ export async function POST(request: Request) {
               user_email: owner.dbOwnerLabel,
               user_name: owner.displayName || null,
               template_type: templateType,
+              template_folder: templateFolder,
+              storage_folder: `${owner.folder}/${templateFolder}`,
               slot_name: slotName,
               file_url: data.publicUrl,
               storage_path: storagePath,
               mime_type: verified.mimeType,
               file_size: buffer.length,
             });
+            if (owner.userId) {
+              await refreshUserTemplateTracking({
+                userId: owner.userId,
+                email: owner.dbOwnerLabel,
+                username: owner.displayName || null,
+              }).catch(() => {});
+            }
             return NextResponse.json(
               {
                 success: true,
@@ -185,12 +198,21 @@ export async function POST(request: Request) {
             user_email: owner.dbOwnerLabel,
             user_name: owner.displayName || null,
             template_type: templateType,
+            template_folder: templateFolder,
+            storage_folder: `${owner.folder}/${templateFolder}`,
             slot_name: slotName,
             file_url: data.publicUrl,
             storage_path: storagePath,
             mime_type: verified.mimeType,
             file_size: buffer.length,
           });
+          if (owner.userId) {
+            await refreshUserTemplateTracking({
+              userId: owner.userId,
+              email: owner.dbOwnerLabel,
+              username: owner.displayName || null,
+            }).catch(() => {});
+          }
           return NextResponse.json(
             {
               success: true,

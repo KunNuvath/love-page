@@ -428,6 +428,7 @@ export default function AdventureScrapbook({
         isOpen={isSongPickerOpen}
         onClose={() => setIsSongPickerOpen(false)}
         currentSongSrc={data.song?.src || "/music/miguel-sure-thing.mp3"}
+        templateType="adventure-scrapbook"
         onSelect={(track) => {
           persistDraft({
             ...data,

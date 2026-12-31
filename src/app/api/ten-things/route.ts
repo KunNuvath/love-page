@@ -54,6 +54,8 @@ export async function POST(request: Request) {
     message: JSON.stringify(finalized.payload),
     image_url: coverUrl,
     template_type: "ten-things",
+    template_folder: finalized.templateFolder,
+    storage_folder: finalized.storageFolder,
     user_id: owner.userId,
     user_email: owner.dbOwnerLabel,
     user_name: owner.displayName || null,

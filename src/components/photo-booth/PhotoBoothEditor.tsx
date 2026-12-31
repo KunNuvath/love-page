@@ -691,6 +691,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
         onClose={() => setIsSongPickerOpen(false)}
         onSelect={handleSongSelect}
         currentSongSrc={state.song?.src}
+        templateType={`photo-booth-${templateId}`}
       />
 
       {state.song?.src && (

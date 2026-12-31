@@ -47,6 +47,8 @@ interface FlipbookToolbarProps {
 
   // Optional subtle desktop-only template label
   titleBadge?: string;
+  /** Template identifier so custom audio uploads land inside the user's template folder */
+  templateType?: string;
 
   // Background song state (SongSearchPicker + audio playback built-in)
   song: FlipbookToolbarSong | null;
@@ -141,6 +143,7 @@ export default function FlipbookToolbar({
   backLabel,
   onBackClick,
   titleBadge,
+  templateType,
   song,
   onSongChange,
   externalSongControls,
@@ -602,6 +605,7 @@ export default function FlipbookToolbar({
           onClose={() => setIsPickerOpen(false)}
           onSelect={handleSelectSong}
           currentSongSrc={song?.src}
+          templateType={templateType}
         />
       )}
 

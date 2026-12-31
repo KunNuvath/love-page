@@ -9,7 +9,7 @@ export interface RequestOwner {
   user: User | null;
   userId: string | null;
   guestId: string | null;
-  /** Top-level per-user storage folder, e.g. `users/vath-gmail-com__a8f31c2e` or `guests/g_7k9m2p4q8a` */
+  /** Top-level per-user storage folder based on username, e.g. `users/trupthi__9e82b75a` */
   folder: string;
   /** Human-readable owner label saved in `user_email` column so every DB row clearly identifies its owner */
   dbOwnerLabel: string;
@@ -72,14 +72,15 @@ export async function getUserFromRequest(request: Request): Promise<User | null>
 export async function resolveRequestOwner(request: Request): Promise<RequestOwner> {
   const user = await getUserFromRequest(request).catch(() => null);
   if (user) {
+    const displayName = extractUserDisplayName(user);
     return {
       kind: "user",
       user,
       userId: user.id,
       guestId: null,
-      folder: buildUserFolderKey(user.email, user.id),
+      folder: buildUserFolderKey(user.email, user.id, displayName),
       dbOwnerLabel: user.email || user.id,
-      displayName: extractUserDisplayName(user),
+      displayName,
       setGuestCookie: null,
     };
   }
@@ -136,6 +137,7 @@ export async function requireSignedInOwner(
     };
   }
 
+  const displayName = extractUserDisplayName(user);
   return {
     ok: true,
     user,
@@ -144,9 +146,9 @@ export async function requireSignedInOwner(
       user,
       userId: user.id,
       guestId: null,
-      folder: buildUserFolderKey(user.email, user.id),
+      folder: buildUserFolderKey(user.email, user.id, displayName),
       dbOwnerLabel: user.email || user.id,
-      displayName: extractUserDisplayName(user),
+      displayName,
       setGuestCookie: null,
     },
   };

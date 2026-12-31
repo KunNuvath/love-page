@@ -1637,6 +1637,7 @@ export default function LittleBook() {
         isOpen={isSongPickerOpen}
         onClose={() => setIsSongPickerOpen(false)}
         currentSongSrc={song.src}
+        templateType="little-book"
         onSelect={(track) => {
           updateSong({
             src: track.src,

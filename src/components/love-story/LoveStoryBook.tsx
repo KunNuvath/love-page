@@ -675,6 +675,7 @@ export default function LoveStoryBook({
         maxWidthClass="max-w-5xl"
         className="px-3 sm:px-5 pt-3 pb-1 z-20"
         readOnly={readOnly}
+        templateType="love-story"
         backHref={smartBack.href}
         backLabel={smartBack.label}
         onBackClick={smartBack.onReturnClick}

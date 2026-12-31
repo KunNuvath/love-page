@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/src/lib/supabase-admin";
 import { getUserFromRequest } from "@/src/lib/server-auth";
-import { buildUserFolderKey, normalizeTemplateFolder } from "@/src/lib/user-storage";
+import { buildUserFolderFromUser, normalizeTemplateFolder } from "@/src/lib/user-storage";
 import { getPhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getHolidayCardTemplate } from "@/src/lib/holiday-card";
 
@@ -120,7 +120,7 @@ export async function GET(request: Request) {
     }
 
     const admin = getAdminClient();
-    const userFolder = buildUserFolderKey(user.email, user.id);
+    const userFolder = buildUserFolderFromUser(user);
 
     const { data: pages, error } = await admin
       .from("love_pages")

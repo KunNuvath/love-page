@@ -1016,6 +1016,7 @@ export default function LoveFlipbook({
         maxWidthClass="max-w-5xl"
         className="px-1 sm:px-4 pt-1 pb-3 z-20"
         readOnly={readOnly}
+        templateType="love-flipbook"
         backHref={smartBack.href}
         backLabel={smartBack.label}
         onBackClick={smartBack.onReturnClick}

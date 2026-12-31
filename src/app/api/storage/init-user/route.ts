@@ -12,9 +12,9 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Provision the signed-in user's dedicated personal Gmail folder in Supabase Storage
- * (`users/<gmail-slug>__<unique-key>/_account.json`) and claim any guest uploads/pages
- * created in this browser session right before logging in.
+ * Provision the signed-in user's dedicated personal username folder in Supabase Storage
+ * (`users/<username>__<unique-key>/_account.json`), mirror any pre-username templates into
+ * their username folder, and claim any guest uploads/pages from before logging in.
  */
 export async function POST(request: Request) {
   try {
@@ -26,25 +26,30 @@ export async function POST(request: Request) {
     const guestId = request.headers.get("x-lovepage-guest-id");
     const displayName = extractUserDisplayName(user);
 
-    const [folderResult, claimResult] = await Promise.all([
-      ensureUserStorageFolder(user),
-      claimGuestActivityForUser({ user, guestId }),
-    ]);
+    const claimResult = await claimGuestActivityForUser({ user, guestId });
 
-    if (user.user_metadata?.name_confirmed === true && displayName.length >= 2) {
-      await syncUserProfileToDatabase({
+    let activeFolder = "";
+    let folderReady = true;
+    if (displayName.length >= 2) {
+      const synced = await syncUserProfileToDatabase({
         userId: user.id,
         email: user.email || null,
         displayName,
       });
+      activeFolder = synced.folder;
+    } else {
+      const folderResult = await ensureUserStorageFolder(user);
+      activeFolder = folderResult.folder;
+      folderReady = folderResult.created;
     }
 
     return NextResponse.json({
       success: true,
       userId: user.id,
       email: user.email || null,
-      folder: folderResult.folder,
-      folderReady: folderResult.created,
+      username: displayName || null,
+      folder: activeFolder,
+      folderReady,
       claimedPages: claimResult.claimedPages,
       claimedUploads: claimResult.claimedUploads,
     });

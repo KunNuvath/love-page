@@ -1045,6 +1045,7 @@ export default function HolidayCardEditor({
         onClose={() => setIsSongPickerOpen(false)}
         onSelect={handleSongSelect}
         currentSongSrc={state.song?.src}
+        templateType={`holiday-card-${template.id}`}
       />
 
       {state.song?.src && (

@@ -559,6 +559,7 @@ export default function TenThingsBook({
         maxWidthClass="max-w-5xl"
         className="px-2 sm:px-4 pt-2 pb-2"
         readOnly={readOnly}
+        templateType="ten-things"
         backHref={smartBack.href}
         backLabel={smartBack.label}
         onBackClick={smartBack.onReturnClick}

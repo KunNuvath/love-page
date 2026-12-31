@@ -191,6 +191,7 @@ export async function requirePremiumTemplateAccess(
     };
   }
 
+  const displayName = extractUserDisplayName(user);
   return {
     ok: true,
     user,
@@ -199,9 +200,9 @@ export async function requirePremiumTemplateAccess(
       user,
       userId: user.id,
       guestId: null,
-      folder: buildUserFolderKey(user.email, user.id),
+      folder: buildUserFolderKey(user.email, user.id, displayName),
       dbOwnerLabel: user.email || user.id,
-      displayName: extractUserDisplayName(user),
+      displayName,
       setGuestCookie: null,
     },
   };

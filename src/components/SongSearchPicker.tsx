@@ -34,6 +34,8 @@ interface SongSearchPickerProps {
   onSelect: (track: { src: string; title: string; albumArt?: string }) => void;
   /** Currently active song src, to show "selected" indicator */
   currentSongSrc?: string;
+  /** Optional template identifier so custom audio uploads land inside the user's active template folder */
+  templateType?: string;
 }
 
 const QUICK_MOOD_PILLS = [
@@ -59,6 +61,7 @@ export default function SongSearchPicker({
   onClose,
   onSelect,
   currentSongSrc,
+  templateType = "custom-music",
 }: SongSearchPickerProps) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>("search");
@@ -177,7 +180,9 @@ export default function SongSearchPicker({
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-      const publicUrl = await uploadAudio(file, { templateType: "custom-music" });
+      const publicUrl = await uploadAudio(file, {
+        templateType: templateType || "custom-music",
+      });
       return { src: publicUrl, title: cleanTitle };
     },
     onSuccess: (newTrack) => {

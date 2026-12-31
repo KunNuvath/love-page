@@ -439,6 +439,7 @@ export default function ScrapbookAlbum({
           maxWidthClass="max-w-[520px]"
           className="mb-3 sm:mb-4"
           readOnly={readOnly}
+          templateType="family-album"
           backHref={smartBack.href}
           backLabel={smartBack.label}
           onBackClick={smartBack.onReturnClick}
