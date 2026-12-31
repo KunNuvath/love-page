@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
@@ -58,6 +60,7 @@ export default function AdventureScrapbook({
   initialId,
 }: AdventureScrapbookProps) {
   const { user, session, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
 
   const [data, setData] = useState<AdventureScrapbookData>(
     () => initialData || createDefaultAdventure()
@@ -318,117 +321,37 @@ export default function AdventureScrapbook({
         </div>
       )}
 
-      {/* ─── TOP BAR (Clean, matching the other templates) ─── */}
-      <div className="relative z-30 w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-7">
-        <Link
-          href="/"
-          className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea] group`}
-        >
-          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:-translate-x-0.5 transition-transform shrink-0" />
-          <span className="hidden xs:inline">Back</span>
-          <span className="hidden sm:inline"> to Home</span>
-        </Link>
-
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-          {/* Music Controls: shown once unlocked (or in public read-only view) */}
-          {(canEdit || readOnly) && (
-            <button
-              type="button"
-              onClick={toggleMusic}
-              className={`${pillBtn} ${
-                isPlaying
-                  ? "bg-[#a6d9c0] text-[#1d2742] border-2 border-[#1d2742]"
-                  : "bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]"
-              }`}
-              title={isPlaying ? "Pause song" : "Play song"}
-            >
-              {isPlaying ? <Pause className="h-3.5 w-3.5 shrink-0" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
-              <Music className="h-3.5 w-3.5 text-[#f7d56a] shrink-0" />
-              <span className="hidden lg:inline max-w-[120px] truncate text-xs">
-                {data.song?.title || "Song"}
-              </span>
-            </button>
-          )}
-
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setIsSongPickerOpen(true)}
-              className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
-            >
-              <span>Song</span>
-            </button>
-          )}
-
-          {readOnly ? (
-            <Link
-              href="/"
-              className={`${pillBtn} bg-[#f7d56a] hover:bg-[#efc74c] text-[#1d2742] border-2 border-[#1d2742] font-bold shadow-[2px_2px_0_#1d2742]`}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#e5533d] shrink-0" />
-              <span>Make Yours</span>
-            </Link>
-          ) : (
-            <Link
-              href="/templates"
-              className={`${pillBtn} bg-white/10 hover:bg-white/20 border border-white/20 text-[#fbf6ea]`}
-            >
-              <Layers className="h-3.5 w-3.5 text-[#f7d56a] shrink-0" />
-              <span className="hidden sm:inline">Switch Template</span>
-              <span className="sm:hidden">Templates</span>
-            </Link>
-          )}
-
-          {!readOnly && (
-            <>
-              {canEdit ? (
-                <button
-                  type="button"
-                  onClick={handleSaveClick}
-                  disabled={isSaving || Boolean(uploadingSlot)}
-                  className={`${pillBtn} bg-[#e5533d] hover:bg-[#cc442f] text-[#fbf6ea] border-2 border-[#1d2742] shadow-[3px_3px_0_#1d2742] disabled:opacity-50`}
-                >
-                  {isSaving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                  ) : (
-                    <Share2 className="h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span>{isSaving ? "Saving..." : "Save & Share"}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsUnlockModalOpen(true)}
-                  className={`${pillBtn} bg-[#f7d56a] hover:bg-[#f0c84b] text-[#1d2742] border-2 border-[#1d2742] shadow-[3px_3px_0_#1d2742] font-bold`}
-                >
-                  <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#e5533d] shrink-0" />
-                  <span>Unlock $4.99</span>
-                </button>
-              )}
-            </>
-          )}
-
-          {savedId && (
-            <button
-              type="button"
-              onClick={handleCopyShareLink}
-              className={`${pillBtn} bg-[#a6d9c0] hover:bg-[#8ecbb0] text-[#1d2742] border-2 border-[#1d2742] shadow-[3px_3px_0_#1d2742] font-bold`}
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="h-3.5 w-3.5 shrink-0" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5 shrink-0" />
-                  <span>Copy share link</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
+      {/* ─── TOP BAR (Aligned, SongSearchPicker + Smart Back) ─── */}
+      <FlipbookToolbar
+        theme="forest-mat"
+        maxWidthClass="max-w-5xl"
+        className="mb-5 sm:mb-7"
+        readOnly={readOnly}
+        backHref={smartBack.href}
+        backLabel={smartBack.label}
+        onBackClick={smartBack.onReturnClick}
+        titleBadge="Vol. 03 · Our Little Adventure"
+        song={data.song?.src ? { src: data.song.src, title: data.song.title } : null}
+        externalSongControls={
+          canEdit || readOnly
+            ? {
+                isPlaying,
+                onTogglePlay: toggleMusic,
+                onOpenPicker: () => setIsSongPickerOpen(true),
+              }
+            : undefined
+        }
+        showTemplatesLink
+        isUnlocked={canEdit}
+        unlockLabel="Unlock"
+        onUnlockClick={() => setIsUnlockModalOpen(true)}
+        onSaveClick={handleSaveClick}
+        isSaving={isSaving}
+        saveDisabled={Boolean(uploadingSlot)}
+        saveLabel="Share"
+        onQuickShareClick={savedId ? handleCopyShareLink : undefined}
+        copiedQuickShare={copiedLink}
+      />
 
       {/* Share Link Banner after saving */}
       {!readOnly && savedId && (

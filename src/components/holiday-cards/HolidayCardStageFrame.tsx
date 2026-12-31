@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback, useState } from "react";
 import type { HolidayCardStageTpl, HolidayCardState } from "@/src/lib/holiday-card";
 
 export interface HolidayCardStageHandle {
@@ -36,6 +36,7 @@ export default function HolidayCardStageFrame({
 }: HolidayCardStageFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
+  const [stageReady, setStageReady] = useState(false);
   const initialModeRef = useRef(mode);
   const initialTplRef = useRef(stageTpl);
   const latestCardRef = useRef({ stageTpl, card, placeholder });
@@ -90,6 +91,7 @@ export default function HolidayCardStageFrame({
 
       if (data.type === "HC_READY") {
         readyRef.current = true;
+        setStageReady(true);
         pushCardUpdate();
         onReady?.();
       } else if (data.type === "HC_OPEN_STATE") {
@@ -122,14 +124,27 @@ export default function HolidayCardStageFrame({
   )}&mode=${encodeURIComponent(initialModeRef.current)}`;
 
   return (
-    <iframe
-      ref={iframeRef}
-      src={src}
-      title={title}
-      data-audio-safe="true"
-      className={className}
-      allow="accelerometer; gyroscope"
-      loading="eager"
-    />
+    <div className="relative w-full h-full">
+      {!stageReady && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#15100d] pointer-events-none"
+        >
+          <div className="w-40 h-52 sm:w-48 sm:h-60 rounded-xl lp-shimmer-dark border border-white/10" />
+          <span className="text-[11px] font-medium tracking-wide text-[#d9cfc2]/75">
+            Preparing 3D stage…
+          </span>
+        </div>
+      )}
+      <iframe
+        ref={iframeRef}
+        src={src}
+        title={title}
+        data-audio-safe="true"
+        className={className}
+        allow="accelerometer; gyroscope"
+        loading="eager"
+      />
+    </div>
   );
 }

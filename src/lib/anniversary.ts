@@ -2,11 +2,18 @@ export const ANNIVERSARY_TEMPLATE_ID = "anniversary-velvet";
 export const ANNIVERSARY_PHOTO_COUNT = 38;
 export const ANNIVERSARY_SPREAD_COUNT = 10; // 0=cover, 1..8=spreads, 9=back cover
 
+export interface AnniversarySong {
+  src: string;
+  title: string;
+  albumArt?: string;
+}
+
 export interface AnniversaryData {
   type: "anniversary-velvet";
   version: 1;
   photos: string[]; // length 38
   texts: Record<string, string>;
+  song?: AnniversarySong | null;
 }
 
 export interface StoredAnniversary extends AnniversaryData {
@@ -85,6 +92,7 @@ export function createDefaultAnniversary(): AnniversaryData {
     version: 1,
     photos: Array.from({ length: ANNIVERSARY_PHOTO_COUNT }, () => ""),
     texts: { ...DEFAULT_ANNIVERSARY_TEXTS },
+    song: null,
   };
 }
 
@@ -123,11 +131,40 @@ export function sanitizeAnniversary(raw: unknown): AnniversaryData {
     }
   }
 
+  let song: AnniversarySong | null = null;
+  if (obj.song && typeof obj.song === "object") {
+    const s = obj.song as Record<string, unknown>;
+    const rawSrc = typeof s.src === "string" ? s.src.trim() : "";
+    if (
+      rawSrc &&
+      (rawSrc.startsWith("https://") ||
+        rawSrc.startsWith("http://") ||
+        rawSrc.startsWith("/"))
+    ) {
+      const rawArt = typeof s.albumArt === "string" ? s.albumArt.trim() : "";
+      const validArt =
+        rawArt.startsWith("https://") ||
+        rawArt.startsWith("http://") ||
+        rawArt.startsWith("/")
+          ? rawArt.slice(0, 2000)
+          : undefined;
+      song = {
+        src: rawSrc.slice(0, 2000),
+        title:
+          typeof s.title === "string" && s.title.trim()
+            ? s.title.trim().slice(0, 120)
+            : "Our Song",
+        albumArt: validArt,
+      };
+    }
+  }
+
   return {
     type: "anniversary-velvet",
     version: 1,
     photos,
     texts,
+    song,
   };
 }
 

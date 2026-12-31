@@ -106,12 +106,32 @@ export function sanitizeFlipbook(input: unknown): FlipbookData {
   let song: FlipbookSong | null = null;
   if (obj.song && typeof obj.song === "object") {
     const s = obj.song as Record<string, unknown>;
-    if (typeof s.url === "string" && s.url) {
+    const rawUrl =
+      typeof s.url === "string" && s.url.trim()
+        ? s.url.trim()
+        : typeof s.src === "string" && s.src.trim()
+          ? s.src.trim()
+          : "";
+    if (
+      rawUrl &&
+      (rawUrl.startsWith("https://") ||
+        rawUrl.startsWith("http://") ||
+        rawUrl.startsWith("/"))
+    ) {
+      const rawCover =
+        typeof s.coverUrl === "string" && s.coverUrl.trim()
+          ? s.coverUrl.trim()
+          : typeof s.albumArt === "string" && s.albumArt.trim()
+            ? s.albumArt.trim()
+            : undefined;
       song = {
-        title: typeof s.title === "string" ? s.title : "Our Song",
-        artist: typeof s.artist === "string" ? s.artist : "",
-        url: s.url,
-        coverUrl: typeof s.coverUrl === "string" ? s.coverUrl : undefined,
+        title:
+          typeof s.title === "string" && s.title.trim()
+            ? s.title.trim().slice(0, 120)
+            : "Our Song",
+        artist: typeof s.artist === "string" ? s.artist.trim().slice(0, 80) : "",
+        url: rawUrl.slice(0, 2000),
+        coverUrl: rawCover ? rawCover.slice(0, 2000) : undefined,
         clipStart: typeof s.clipStart === "number" ? s.clipStart : undefined,
         clipEnd: typeof s.clipEnd === "number" ? s.clipEnd : undefined,
       };

@@ -56,12 +56,19 @@ export const DEFAULT_TEXTS: Record<string, string> = {
 
 export const TEXT_LIMIT = 160;
 
+export interface AlbumSong {
+  src: string;
+  title: string;
+  albumArt?: string;
+}
+
 export interface AlbumData {
   type: "family-album";
   version: 1;
   texts: Record<string, string>;
   /** slot id -> public https image URL */
   photos: Record<string, string>;
+  song?: AlbumSong | null;
 }
 
 /** What is actually stored in love_pages.message (never sent to viewers). */
@@ -75,6 +82,7 @@ export function createDefaultAlbum(): AlbumData {
     version: 1,
     texts: { ...DEFAULT_TEXTS },
     photos: {},
+    song: null,
   };
 }
 
@@ -106,6 +114,21 @@ export function sanitizeAlbum(input: unknown): AlbumData {
   for (const id of ALL_SLOT_IDS) {
     const url = safeUrl(photos[id]);
     if (url) d.photos[id] = url;
+  }
+
+  if (raw.song && typeof raw.song === "object") {
+    const s = raw.song as Record<string, unknown>;
+    const rawSrc = typeof s.src === "string" ? s.src.trim() : "";
+    const validSrc = rawSrc.startsWith("/") ? rawSrc.slice(0, 500) : safeUrl(rawSrc);
+    if (validSrc) {
+      const rawArt = typeof s.albumArt === "string" ? s.albumArt.trim() : "";
+      const validArt = rawArt.startsWith("/") ? rawArt.slice(0, 500) : safeUrl(rawArt);
+      d.song = {
+        src: validSrc,
+        title: typeof s.title === "string" && s.title.trim() ? s.title.trim().slice(0, 120) : "Our Song",
+        albumArt: validArt || undefined,
+      };
+    }
   }
 
   return d;

@@ -35,6 +35,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext";
 import { getAuthHeaders, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
+import { useSmartBack } from "@/src/lib/navigation-memory";
 
 interface HolidayCardEditorProps {
   template: HolidayCardTemplate;
@@ -44,6 +45,7 @@ export default function HolidayCardEditor({
   template,
 }: HolidayCardEditorProps) {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/holiday-cards", "3D Holiday Cards");
   const stageRef = useRef<HolidayCardStageHandle | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -382,12 +384,14 @@ export default function HolidayCardEditor({
         {/* Left: Back + LovePage Brand Wordmark + Title */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <Link
-            href="/holiday-cards"
-            aria-label="Back to 3D Holiday Cards"
+            href={smartBack.href}
+            onClick={smartBack.onReturnClick}
+            title={`Back to ${smartBack.label}`}
+            aria-label={`Back to ${smartBack.label}`}
             className="h-9 w-9 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-xs font-semibold text-[#3d2f27] hover:text-[#221712] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Back</span>
+            <span className="hidden sm:inline max-w-[130px] truncate">{smartBack.label}</span>
           </Link>
 
           <Link

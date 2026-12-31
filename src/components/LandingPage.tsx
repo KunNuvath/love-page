@@ -7,10 +7,17 @@ import TemplateChooserModal from "@/src/components/TemplateChooserModal";
 import PaymentAcceptanceBadges from "@/src/components/PaymentAcceptanceBadges";
 import Navbar from "@/src/components/Navbar";
 import ContactFeedbackSection from "@/src/components/ContactFeedbackSection";
+import ScrollReveal from "@/src/components/ScrollReveal";
+import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
+import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+import { useLastVisitedTemplate } from "@/src/lib/navigation-memory";
+import {
+  PHOTO_BOOTH_TEMPLATES,
+  getDefaultPhotoBoothState,
+} from "@/src/lib/photo-booth";
 import {
   HOLIDAY_CARD_TEMPLATES,
   LIVE_HOLIDAY_CARD_TEMPLATES,
@@ -21,6 +28,7 @@ import {
   Camera,
   Clock,
   Gift,
+  History,
   Music,
   Check,
   ChevronDown,
@@ -534,6 +542,7 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
 
 export default function LandingPage() {
   useScrollMemory("home");
+  const lastVisited = useLastVisitedTemplate();
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
 
@@ -908,15 +917,27 @@ export default function LandingPage() {
               const isOwned =
                 PAYMENTS_ENABLED && tpl.tier === "premium" && Boolean(unlockedMap[tpl.id]);
               const showFree = !PAYMENTS_ENABLED || tpl.tier === "free";
+              const isLastViewed = lastVisited === tpl.href;
               return (
               <Link
                 key={tpl.id}
                 href={tpl.href}
-                className="group w-[80vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                data-template-key={tpl.href}
+                className={`group w-[80vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                  isLastViewed
+                    ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
+                    : "border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)]"
+                }`}
               >
                 {/* Authentic Material Stage Preview */}
-                <div className="aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2]">
+                <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2]">
                   <TemplateStageThumb style={tpl.previewStyle} />
+                  {isLastViewed && (
+                    <span className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                      <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                      <span>Last viewed</span>
+                    </span>
+                  )}
                 </div>
 
                 {/* Clean Uniform Card Body */}
@@ -1067,101 +1088,64 @@ export default function LandingPage() {
           </div>
 
           {/* Mobile: Horizontal Snap Carousel | Desktop: 3-Column Editorial Grid */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ScrollReveal>
+          <div className={`${photoBoothFontVars} flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-3 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
             {PHOTO_BOOTH_TEMPLATES.map((tpl) => {
-              const previewPhotos = tpl.defaultPhotos.slice(
-                0,
-                tpl.photoCount <= 3 ? tpl.photoCount : 4
-              );
-              const isTwoUp = previewPhotos.length === 2;
-              const isThreeUp = previewPhotos.length === 3;
-
+              const templateKey = `/photo-booth/${tpl.id}`;
+              const isLastViewed = lastVisited === templateKey;
               return (
                 <Link
                   key={tpl.id}
-                  href={`/photo-booth/${tpl.id}`}
-                  className="group w-[78vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                  href={templateKey}
+                  data-template-key={templateKey}
+                  className={`group w-[78vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                    isLastViewed
+                      ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
+                      : "border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)]"
+                  }`}
                 >
-                  {/* Lightweight Material & Photo Strip Stage Preview */}
+                  {/* Real Pixel-Accurate Photo Booth Strip Preview with Proportional Shimmer */}
                   <div
-                    className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] flex items-center justify-center p-4"
+                    className="relative h-[288px] sm:h-[312px] w-full overflow-hidden border-b border-[#ede1d2] flex items-center justify-center px-4 py-5"
                     style={{ backgroundColor: tpl.cardBg }}
                   >
                     <div
                       className="absolute inset-0 pointer-events-none"
                       style={{
                         background:
-                          "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.14), transparent 60%), radial-gradient(circle at 80% 85%, rgba(0,0,0,0.28), transparent 65%)",
+                          "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(circle at 80% 85%, rgba(0,0,0,0.22), transparent 65%)",
                       }}
                     />
 
-                    {isTwoUp ? (
-                      <div className="relative z-10 flex items-center justify-center gap-2.5 w-full max-w-[200px]">
-                        {previewPhotos.map((src, i) => (
-                          <div
-                            key={i}
-                            className={`w-[46%] bg-[#faf7f0] p-1 pb-3 shadow-lg transition-transform duration-300 ${
-                              i === 0
-                                ? "-rotate-3 group-hover:-rotate-1"
-                                : "rotate-3 translate-y-2 group-hover:rotate-1"
-                            }`}
-                          >
-                            <div className="aspect-square overflow-hidden bg-[#d8d2c8]">
-                              <img
-                                src={src}
-                                alt={`${tpl.name} preview ${i + 1}`}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : isThreeUp ? (
-                      <div className="relative z-10 flex items-center justify-center gap-2 w-full max-w-[220px]">
-                        {previewPhotos.map((src, i) => (
-                          <div
-                            key={i}
-                            className={`w-[31%] bg-[#f7f5ee] p-1 pb-2.5 shadow-lg transition-transform duration-300 ${
-                              i === 0
-                                ? "-rotate-2"
-                                : i === 2
-                                ? "rotate-2"
-                                : "-translate-y-1"
-                            } group-hover:translate-y-0`}
-                          >
-                            <div className="aspect-[4/3] overflow-hidden bg-[#d8d2c8]">
-                              <img
-                                src={src}
-                                alt={`${tpl.name} preview ${i + 1}`}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="relative z-10 bg-[#f6f1e4] p-1.5 rounded-[3px] shadow-[0_12px_24px_rgba(0,0,0,0.4)] -rotate-1 group-hover:rotate-0 transition-transform duration-300 grid grid-cols-4 gap-1 w-full max-w-[215px]">
-                        {previewPhotos.map((src, i) => (
-                          <div
-                            key={i}
-                            className="aspect-[3/4] overflow-hidden bg-[#2b2420]"
-                          >
-                            <img
-                              src={src}
-                              alt={`${tpl.name} preview ${i + 1}`}
-                              loading="lazy"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <div
+                      className="relative z-10 w-full pointer-events-none transition-transform duration-300 group-hover:scale-[1.02]"
+                      aria-hidden="true"
+                    >
+                      <ScaledFrame
+                        width={tpl.width}
+                        height={tpl.height}
+                        maxScale={0.54}
+                        maxHeight={268}
+                        lazyMount
+                      >
+                        <PhotoStripTemplate
+                          template={tpl}
+                          state={getDefaultPhotoBoothState(tpl)}
+                        />
+                      </ScaledFrame>
+                    </div>
 
-                    <span className="absolute top-2.5 left-2.5 z-10 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/45 text-[#faf6ef] backdrop-blur-xs">
-                      Vol. {tpl.vol}
-                    </span>
+                    <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white/92 text-[#221712] shadow-xs">
+                        Vol. {tpl.vol}
+                      </span>
+                      {isLastViewed && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                          <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                          <span>Last viewed</span>
+                        </span>
+                      )}
+                    </div>
                     <span className="absolute top-2.5 right-2.5 z-10 text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/45 text-[#faf6ef] backdrop-blur-xs">
                       {tpl.ratio}
                     </span>
@@ -1200,6 +1184,7 @@ export default function LandingPage() {
               );
             })}
           </div>
+          </ScrollReveal>
 
           {/* Mobile Swipe Hint */}
           <div className="mt-3 sm:hidden flex items-center justify-between text-[11px] font-semibold text-[#7d6a5d] px-1">
@@ -1215,7 +1200,7 @@ export default function LandingPage() {
           3C. 3D HOLIDAY CARD COLLECTION (Dedicated Category · Vol. 01 of 3)
       ───────────────────────────────────────────────────────────── */}
       <section id="holiday-cards" className="pb-16 sm:pb-24 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
+        <ScrollReveal className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div className="max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#4a0f17] mb-2 inline-flex items-center gap-1.5">
@@ -1240,12 +1225,19 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
-              tpl.ready ? (
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) => {
+              const templateKey = `/holiday-cards/${tpl.id}`;
+              const isLastViewed = lastVisited === templateKey;
+              return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={`/holiday-cards/${tpl.id}`}
-                  className="group rounded-2xl bg-[#fffdf9] text-[#221712] border border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_-18px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.3)] hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden"
+                  href={templateKey}
+                  data-template-key={templateKey}
+                  className={`group rounded-2xl bg-[#fffdf9] text-[#221712] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                    isLastViewed
+                      ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
+                      : "border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_-18px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.3)]"
+                  }`}
                 >
                   <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] bg-[#efe5d5]">
                     {tpl.previewImage && (
@@ -1256,9 +1248,17 @@ export default function LandingPage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
-                      Vol. {tpl.vol} of {tpl.totalVols}
-                    </span>
+                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
+                        Vol. {tpl.vol} of {tpl.totalVols}
+                      </span>
+                      {isLastViewed && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                          <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                          <span>Last viewed</span>
+                        </span>
+                      )}
+                    </div>
                     <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
@@ -1276,7 +1276,7 @@ export default function LandingPage() {
                     <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold">
                       <span className="text-[#8a7668] font-normal">3D WebGL · Photo, Note &amp; Song</span>
                       <span className="inline-flex items-center gap-1 text-[#cf493e] group-hover:translate-x-0.5 transition-transform">
-                        <span>Customize</span>
+                        <span>{isLastViewed ? "Open again" : "Customize"}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -1319,10 +1319,10 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* ─────────────────────────────────────────────────────────────

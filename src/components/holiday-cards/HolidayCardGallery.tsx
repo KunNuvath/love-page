@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   Clock,
   Gift,
+  History,
   Play,
   Sparkles,
   Trees,
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
+import ScrollReveal from "@/src/components/ScrollReveal";
 import HolidayCardStageFrame from "@/src/components/holiday-cards/HolidayCardStageFrame";
 import {
   HOLIDAY_CARD_TEMPLATES,
@@ -19,9 +21,11 @@ import {
   getDefaultHolidayCardState,
 } from "@/src/lib/holiday-card";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
+import { useLastVisitedTemplate } from "@/src/lib/navigation-memory";
 
 export default function HolidayCardGallery() {
   useScrollMemory("holiday-cards");
+  const lastVisited = useLastVisitedTemplate();
   const [featuredId, setFeaturedId] = useState(
     LIVE_HOLIDAY_CARD_TEMPLATES[LIVE_HOLIDAY_CARD_TEMPLATES.length - 1]?.id ||
       HOLIDAY_CARD_TEMPLATES[0].id
@@ -160,6 +164,7 @@ export default function HolidayCardGallery() {
         </section>
 
         {/* ── All 3 Volumes Series Overview ─────────────────── */}
+        <ScrollReveal>
         <section>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5 px-1">
             <div>
@@ -176,12 +181,19 @@ export default function HolidayCardGallery() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
-              tpl.ready ? (
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) => {
+              const templateKey = `/holiday-cards/${tpl.id}`;
+              const isLastViewed = lastVisited === templateKey;
+              return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={`/holiday-cards/${tpl.id}`}
-                  className="group rounded-3xl bg-[#fffdf9] border border-[#e3d4c0] hover:border-[#c9a24a] shadow-[0_10px_28px_-16px_rgba(43,31,26,0.24)] hover:shadow-[0_18px_38px_-18px_rgba(43,31,26,0.34)] hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col"
+                  href={templateKey}
+                  data-template-key={templateKey}
+                  className={`group rounded-3xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col ${
+                    isLastViewed
+                      ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_16px_38px_-16px_rgba(74,15,23,0.3)]"
+                      : "border-[#e3d4c0] hover:border-[#c9a24a] shadow-[0_10px_28px_-16px_rgba(43,31,26,0.24)] hover:shadow-[0_18px_38px_-18px_rgba(43,31,26,0.34)]"
+                  }`}
                 >
                   <div
                     className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2]"
@@ -194,9 +206,17 @@ export default function HolidayCardGallery() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
-                      Vol. {tpl.vol} of {tpl.totalVols}
-                    </span>
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span className="px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+                        Vol. {tpl.vol} of {tpl.totalVols}
+                      </span>
+                      {isLastViewed && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                          <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                          <span>Last viewed</span>
+                        </span>
+                      )}
+                    </div>
                     <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
@@ -214,7 +234,7 @@ export default function HolidayCardGallery() {
                     <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-bold">
                       <span className="text-[#5a483e]">Interactive 3D Scene</span>
                       <span className="inline-flex items-center gap-1 text-[#cf493e] group-hover:translate-x-0.5 transition-transform">
-                        <span>Customize</span>
+                        <span>{isLastViewed ? "Open again" : "Customize"}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -265,10 +285,11 @@ export default function HolidayCardGallery() {
                     </div>
                   </div>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </section>
+        </ScrollReveal>
       </main>
     </div>
   );

@@ -37,6 +37,7 @@ import SongSearchPicker from "@/src/components/SongSearchPicker";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { BACKGROUND_VIBES, BackgroundVibeId, getBackgroundVibe } from "@/src/lib/vibes";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
 
 /**
  * ===============================================================
@@ -873,6 +874,7 @@ function EditSidebar({
 
 function LovePageContent() {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
   const searchParams = useSearchParams();
   const [revealed, setRevealed] = useState(false);
   const [config, setConfig] = useState(DEFAULT_CONFIG);
@@ -1074,14 +1076,15 @@ function LovePageContent() {
 
       {/* Floating Top Bar (Back to Home, Vibe Switcher, Share, Edit) */}
       <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] sm:top-5 inset-x-[max(0.875rem,env(safe-area-inset-left))] sm:inset-x-6 z-30 flex items-center justify-between pointer-events-none">
-        {/* Left: Back to Home Link */}
+        {/* Left: Connected Smart Back Link */}
         <Link
-          href="/"
+          href={smartBack.href}
+          onClick={smartBack.onReturnClick}
           className="pointer-events-auto flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white text-[#5e4b3e] shadow-md border border-[#e4d6c4] hover:text-[#cf493e] hover:shadow-lg transition-all text-xs sm:text-sm font-medium group active:scale-95 shrink-0"
-          title="Back to Home"
+          title={`Back to ${smartBack.label}`}
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:-translate-x-0.5 text-[#cf493e] shrink-0" />
-          <span>Home</span>
+          <span className="max-w-[110px] sm:max-w-[150px] truncate">{smartBack.label}</span>
         </Link>
 
         {/* Right: Quick Vibe Switcher, Share Link & Edit Buttons */}

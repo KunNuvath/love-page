@@ -2,11 +2,18 @@ export const LOVE_STORY_TEMPLATE_ID = "love-story";
 export const LOVE_STORY_PHOTO_COUNT = 18;
 export const LOVE_STORY_PAGE_COUNT = 12;
 
+export interface LoveStorySong {
+  src: string;
+  title: string;
+  albumArt?: string;
+}
+
 export interface LoveStoryData {
   type: "love-story";
   version: 1;
   photos: string[]; // length 18
   texts: Record<string, string>;
+  song?: LoveStorySong | null;
 }
 
 export interface StoredLoveStory extends LoveStoryData {
@@ -76,6 +83,7 @@ export function createDefaultLoveStory(): LoveStoryData {
     version: 1,
     photos: Array.from({ length: LOVE_STORY_PHOTO_COUNT }, () => ""),
     texts: { ...DEFAULT_LOVE_STORY_TEXTS },
+    song: null,
   };
 }
 
@@ -114,11 +122,40 @@ export function sanitizeLoveStory(raw: unknown): LoveStoryData {
     }
   }
 
+  let song: LoveStorySong | null = null;
+  if (obj.song && typeof obj.song === "object") {
+    const s = obj.song as Record<string, unknown>;
+    const rawSrc = typeof s.src === "string" ? s.src.trim() : "";
+    if (
+      rawSrc &&
+      (rawSrc.startsWith("https://") ||
+        rawSrc.startsWith("http://") ||
+        rawSrc.startsWith("/"))
+    ) {
+      const rawArt = typeof s.albumArt === "string" ? s.albumArt.trim() : "";
+      const validArt =
+        rawArt.startsWith("https://") ||
+        rawArt.startsWith("http://") ||
+        rawArt.startsWith("/")
+          ? rawArt.slice(0, 2000)
+          : undefined;
+      song = {
+        src: rawSrc.slice(0, 2000),
+        title:
+          typeof s.title === "string" && s.title.trim()
+            ? s.title.trim().slice(0, 120)
+            : "Our Song",
+        albumArt: validArt,
+      };
+    }
+  }
+
   return {
     type: "love-story",
     version: 1,
     photos,
     texts,
+    song,
   };
 }
 

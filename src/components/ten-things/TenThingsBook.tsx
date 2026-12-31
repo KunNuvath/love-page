@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
@@ -52,6 +54,7 @@ export default function TenThingsBook({
   initialEditToken,
 }: TenThingsBookProps) {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
 
   const [data, setData] = useState<TenThingsData>(
     () => initialData || createDefaultTenThings()
@@ -548,111 +551,38 @@ export default function TenThingsBook({
         onChange={handleBatchFilesChange}
       />
 
-      {/* ── Top Bar ── */}
-      <div className={styles.topBar}>
-        <div className={styles.topBarGroup}>
-          <Link href={readOnly ? "/" : "/templates"} className={styles.pillBtn}>
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{readOnly ? "LovePage" : "Templates"}</span>
-          </Link>
-          {!readOnly && (
-            <Link href="/" className={`${styles.pillBtn} hidden xs:inline-flex`}>
-              <span>Home</span>
-            </Link>
-          )}
-          <span className={`${styles.pillBtn} hidden sm:inline-flex`} style={{ cursor: "default" }}>
-            <Sparkles className="h-3.5 w-3.5 text-[#f6e9b8]" />
-            <span>10 Things I Love About You</span>
-            {!readOnly && (
-              <span style={{ opacity: 0.78 }}>
-                • {filledCount}/{TEN_THINGS_PHOTO_COUNT} photos
-              </span>
-            )}
-          </span>
-        </div>
-
-        {readOnly && (
-          <div className={styles.topBarGroup}>
-            <Link href="/" className={styles.pillBtn}>
-              <Sparkles className="h-3.5 w-3.5 text-[#f6e9b8]" />
-              <span>Make Yours</span>
-            </Link>
-          </div>
-        )}
-
-        {!readOnly && (
-          <div className={styles.topBarGroup}>
-            <button
-              type="button"
-              onClick={() => {
-                userToggledModeRef.current = true;
-                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
-              }}
-              className={`${styles.pillBtn} ${
-                interactionMode === "flip" ? styles.pillBtnActive : ""
-              }`}
-              title="Switch between editing photos/text and previewing page turns"
-            >
-              {interactionMode === "edit" ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>Preview Flip</span>
-                </>
-              ) : (
-                <>
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>Back to Edit</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={isBatchUploading}
-              onClick={() => {
-                if (!isUnlocked) {
-                  setIsUnlockModalOpen(true);
-                  return;
-                }
-                batchFileInputRef.current?.click();
-              }}
-              className={styles.pillBtn}
-            >
-              {isBatchUploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ImagePlus className="h-3.5 w-3.5" />
-              )}
-              <span>Batch Upload</span>
-            </button>
-
-            {isUnlocked ? (
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={handleSaveClick}
-                className={`${styles.pillBtn} ${styles.pillBtnGold}`}
-              >
-                {isSaving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Share2 className="h-3.5 w-3.5" />
-                )}
-                <span>{savedSlug ? "Save Updates" : "Publish & Share"}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsUnlockModalOpen(true)}
-                className={`${styles.pillBtn} ${styles.pillBtnGold}`}
-              >
-                <Crown className="h-3.5 w-3.5" />
-                <span>Unlock • $6.00</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {/* ── Top Bar (Aligned, SongSearchPicker + Smart Back) ── */}
+      <FlipbookToolbar
+        theme="velvet-crimson"
+        maxWidthClass="max-w-5xl"
+        className="px-2 sm:px-4 pt-2 pb-2"
+        readOnly={readOnly}
+        backHref={smartBack.href}
+        backLabel={smartBack.label}
+        onBackClick={smartBack.onReturnClick}
+        titleBadge={`10 Things · ${filledCount}/${TEN_THINGS_PHOTO_COUNT} photos`}
+        song={data.song || null}
+        onSongChange={(next) => setData((prev) => ({ ...prev, song: next }))}
+        interactionMode={interactionMode}
+        onToggleInteractionMode={() => {
+          userToggledModeRef.current = true;
+          setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
+        }}
+        onBatchUpload={() => {
+          if (!isUnlocked) {
+            setIsUnlockModalOpen(true);
+            return;
+          }
+          batchFileInputRef.current?.click();
+        }}
+        isBatchUploading={isBatchUploading}
+        isUnlocked={isUnlocked}
+        unlockLabel="Unlock"
+        onUnlockClick={() => setIsUnlockModalOpen(true)}
+        onSaveClick={handleSaveClick}
+        isSaving={isSaving}
+        saveLabel={savedSlug ? "Save" : "Share"}
+      />
 
       {/* Share Links Banner */}
       {publicShareUrl && !readOnly && (

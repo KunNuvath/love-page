@@ -20,6 +20,7 @@ export function ScaledFrame({
   maxScale = 1,
   maxHeight,
   fitHeight = false,
+  lazyMount = false,
   children,
 }: {
   width: number;
@@ -27,11 +28,40 @@ export function ScaledFrame({
   maxScale?: number;
   maxHeight?: number;
   fitHeight?: boolean;
+  /** When true (gallery cards), defers mounting heavy procedural canvases until near the viewport and shows a proportional loading shimmer */
+  lazyMount?: boolean;
   children: React.ReactNode;
 }) {
+  const initialScale = maxHeight
+    ? Math.max(0.16, Math.min(maxScale, maxHeight / height))
+    : maxScale;
   const outerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(maxScale);
+  const [scale, setScale] = useState(initialScale);
   const [ready, setReady] = useState(false);
+  const [mounted, setMounted] = useState(!lazyMount);
+
+  useEffect(() => {
+    if (!lazyMount || mounted) return;
+    const el = outerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setMounted(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setMounted(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "280px 120px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [lazyMount, mounted]);
 
   useIsoLayoutEffect(() => {
     const el = outerRef.current;
@@ -54,7 +84,7 @@ export function ScaledFrame({
       if (fitHeight && el.clientHeight > 0) {
         next = Math.min(next, el.clientHeight / height);
       }
-      next = Math.max(0.25, next);
+      next = Math.max(0.16, next);
       setScale((prev) => (Math.abs(prev - next) > 0.002 ? next : prev));
       setReady(true);
     };
@@ -63,6 +93,8 @@ export function ScaledFrame({
     ro.observe(el);
     return () => ro.disconnect();
   }, [width, height, maxScale, maxHeight, fitHeight]);
+
+  const showContent = ready && mounted;
 
   return (
     <div
@@ -82,23 +114,26 @@ export function ScaledFrame({
           height: height * scale,
           position: "relative",
           flexShrink: 0,
-          opacity: ready ? 1 : 0,
-          transition: "opacity 120ms ease-out",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width,
-            height,
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-          }}
-        >
-          {children}
-        </div>
+        {!showContent && <div className={s.scaledSkeleton} aria-hidden="true" />}
+        {mounted && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width,
+              height,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+              opacity: showContent ? 1 : 0,
+              transition: "opacity 240ms ease-out",
+            }}
+          >
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -172,16 +207,31 @@ function PhotoSlot({
 }) {
   const uploadingSlots = useContext(UploadingSlotsContext);
   const isUploading = Boolean(uploadingSlots?.[index]);
+  const [loaded, setLoaded] = useState(
+    () => !src || src.startsWith("data:") || src.startsWith("blob:")
+  );
+  const [failed, setFailed] = useState(false);
 
   const imgRef = useRef<HTMLImageElement>(null);
 
-  // Always restore full visibility & reset retry flag whenever the slot receives a new photo URL
+  // Sync loaded state whenever the slot receives a new photo URL
   useEffect(() => {
     const el = imgRef.current;
     if (!el) return;
     delete el.dataset.retried;
-    el.style.opacity = "1";
+    setFailed(false);
+    if (!src || src.startsWith("data:") || src.startsWith("blob:")) {
+      setLoaded(true);
+      return;
+    }
+    if (el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
   }, [src]);
+
+  const showShimmer = Boolean(src && !loaded && !failed && !isUploading);
 
   const img = src ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -189,10 +239,10 @@ function PhotoSlot({
       ref={imgRef}
       src={src}
       alt={`Photo ${index + 1}`}
-      loading="eager"
-      decoding="sync"
+      loading={editable ? "eager" : "lazy"}
+      decoding={editable ? "sync" : "async"}
       draggable={false}
-      style={{ opacity: 1 }}
+      style={{ opacity: loaded && !failed ? 1 : 0 }}
       onError={(e) => {
         const el = e.currentTarget;
         if (!el.dataset.retried && src.startsWith("http")) {
@@ -201,12 +251,14 @@ function PhotoSlot({
           el.src = `${src}${sep}r=${Date.now()}`;
           return;
         }
-        el.style.opacity = "0";
+        setFailed(true);
+        setLoaded(true);
       }}
       onLoad={(e) => {
         const el = e.currentTarget;
         delete el.dataset.retried;
-        el.style.opacity = "1";
+        setFailed(false);
+        setLoaded(true);
       }}
     />
   ) : null;
@@ -221,6 +273,7 @@ function PhotoSlot({
   if (!editable && !onPhotoClick) {
     return (
       <div className={s.slot}>
+        {showShimmer && <span className={s.slotShimmer} aria-hidden="true" />}
         {img}
         {loadingOverlay}
       </div>
@@ -241,6 +294,7 @@ function PhotoSlot({
       }
       onClick={() => onPhotoClick?.(index)}
     >
+      {showShimmer && <span className={s.slotShimmer} aria-hidden="true" />}
       {img}
       {loadingOverlay}
     </button>

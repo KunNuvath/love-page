@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
@@ -49,6 +51,7 @@ export default function LoveFlipbook({
   initialEditToken,
 }: LoveFlipbookProps) {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
 
   const [data, setData] = useState<FlipbookData>(() => initialData || createDefaultFlipbook());
   const [cur, setCur] = useState(0); // 0..7 (spread index)
@@ -1005,118 +1008,58 @@ export default function LoveFlipbook({
         onChange={handleBatchFilesChange}
       />
 
-      {/* Top Action Bar pinned at top (matching Vol. 03 & Vol. 04) */}
-      <div className="w-full max-w-5xl px-1 sm:px-4 pt-1 pb-3 flex flex-wrap items-center justify-between gap-2 z-20">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all active:scale-95"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#cf493e]" />
-            <span>{readOnly ? "LovePage" : "Home"}</span>
-          </Link>
-
-          {!readOnly && (
-            <Link
-              href="/templates"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all active:scale-95"
-            >
-              <Layers className="h-3.5 w-3.5 text-[#b56c4b]" />
-              <span>Templates</span>
-            </Link>
-          )}
-
-          {!readOnly && (
-            <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4a281b] text-[#faf4e6] text-[11px] font-bold">
-              <Crown className="h-3 w-3 text-[#e6c26a] fill-[#e6c26a]" />
-              <span>{isUnlocked ? "Vol. 05 Unlocked" : "Vol. 05 • $9.99"}</span>
-            </span>
-          )}
-        </div>
-
-        {readOnly && (
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-full bg-[#4a281b] hover:bg-[#351a0f] text-[#faf4e6] text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#e6c26a]" />
-            <span>Make Yours</span>
-          </Link>
-        )}
-
-        {!readOnly && (
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
-            {/* Toggle Edit vs Flip Mode */}
-            <button
-              type="button"
-              onClick={() => {
-                userToggledModeRef.current = true;
-                setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
-              }}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all cursor-pointer active:scale-95"
-            >
-              {interactionMode === "edit" ? (
-                <>
-                  <Eye className="h-3.5 w-3.5 text-[#7a4b34]" />
-                  <span className="hidden sm:inline">Preview Flip</span>
-                </>
-              ) : (
-                <>
-                  <Pencil className="h-3.5 w-3.5 text-[#7a4b34]" />
-                  <span className="hidden sm:inline">Edit Mode</span>
-                </>
-              )}
-            </button>
-
-            {/* Batch Upload Photos */}
-            <button
-              type="button"
-              disabled={isBatchUploading}
-              onClick={() => {
-                if (!isUnlocked) {
-                  setIsUnlockModalOpen(true);
-                  return;
+      {/* Top Action Bar pinned at top — aligned with SongSearchPicker & Smart Back */}
+      <FlipbookToolbar
+        theme="light-linen"
+        maxWidthClass="max-w-5xl"
+        className="px-1 sm:px-4 pt-1 pb-3 z-20"
+        readOnly={readOnly}
+        backHref={smartBack.href}
+        backLabel={smartBack.label}
+        onBackClick={smartBack.onReturnClick}
+        titleBadge="Vol. 05 · Love Flipbook"
+        song={
+          data.song?.url
+            ? {
+                src: data.song.url,
+                title: data.song.title,
+                albumArt: data.song.coverUrl,
+              }
+            : null
+        }
+        onSongChange={(next) =>
+          setData((prev) => ({
+            ...prev,
+            song: next
+              ? {
+                  title: next.title,
+                  artist: "",
+                  url: next.src,
+                  coverUrl: next.albumArt,
                 }
-                batchFileInputRef.current?.click();
-              }}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-[#351a0f] border border-[#351a0f]/15 text-xs sm:text-sm font-semibold shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-            >
-              {isBatchUploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ImagePlus className="h-3.5 w-3.5 text-[#7a4b34]" />
-              )}
-              <span>Batch Upload</span>
-            </button>
-
-            {/* Unlock or Publish & Share */}
-            {!isUnlocked ? (
-              <button
-                type="button"
-                onClick={() => setIsUnlockModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#4a281b] hover:bg-[#5e3424] text-[#faf4e6] text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95"
-              >
-                <Crown className="h-3.5 w-3.5 text-[#e6c26a] fill-[#e6c26a]" />
-                <span>Unlock • $9.99</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={handleSaveClick}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#4a281b] hover:bg-[#5e3424] text-[#faf4e6] text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-60"
-              >
-                {isSaving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Share2 className="h-3.5 w-3.5 text-[#e6c26a]" />
-                )}
-                <span>{savedSlug ? "Save Changes" : "Publish & Share"}</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+              : null,
+          }))
+        }
+        interactionMode={interactionMode}
+        onToggleInteractionMode={() => {
+          userToggledModeRef.current = true;
+          setInteractionMode((m) => (m === "edit" ? "flip" : "edit"));
+        }}
+        onBatchUpload={() => {
+          if (!isUnlocked) {
+            setIsUnlockModalOpen(true);
+            return;
+          }
+          batchFileInputRef.current?.click();
+        }}
+        isBatchUploading={isBatchUploading}
+        isUnlocked={isUnlocked}
+        unlockLabel="Unlock"
+        onUnlockClick={() => setIsUnlockModalOpen(true)}
+        onSaveClick={handleSaveClick}
+        isSaving={isSaving}
+        saveLabel={savedSlug ? "Save" : "Share"}
+      />
 
       {/* Centered Book Workspace (Top Bar stays at top; Book is dead-center on all phones & desktops) */}
       <main

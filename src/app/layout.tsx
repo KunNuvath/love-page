@@ -10,6 +10,7 @@ import AuthModal from "@/src/components/AuthModal";
 import ProfileNameModal from "@/src/components/ProfileNameModal";
 import AudioVisibilityGuard from "@/src/components/AudioVisibilityGuard";
 import MobileKeyboardGuard from "@/src/components/MobileKeyboardGuard";
+import NavigationFlowTracker from "@/src/components/NavigationFlowTracker";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -143,6 +144,7 @@ export default function RootLayout({
             <AuthProvider>
               <AudioVisibilityGuard />
               <MobileKeyboardGuard />
+              <NavigationFlowTracker />
               {children}
               <AuthModal />
               <ProfileNameModal />

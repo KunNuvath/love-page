@@ -32,6 +32,7 @@ import { downloadPhotoStripPng } from "@/src/lib/photo-booth-export";
 import { getAuthHeaders, isHeicFile, isImageFile, uploadImage } from "@/src/lib/supabase";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
 
 const storageKey = (id: string) => `lovepage_photobooth_${id}`;
 
@@ -88,6 +89,7 @@ async function uploadDataUrlIfNeeded(
 export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoothTemplateId }) {
   const queryClient = useQueryClient();
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/photo-booth", "Photo Booth");
   const template = getPhotoBoothTemplate(templateId)!;
   const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
   const [uploadingSlots, setUploadingSlots] = useState<Record<number, boolean>>({});
@@ -380,11 +382,13 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
       <div className="w-full max-w-2xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2 shrink-0">
         <div className="flex items-center gap-2.5 justify-self-start min-w-0">
           <Link
-            href="/photo-booth"
+            href={smartBack.href}
+            onClick={smartBack.onReturnClick}
+            title={`Back to ${smartBack.label}`}
             className="h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold leading-none whitespace-nowrap shrink-0 transition-colors active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-            <span>Strips</span>
+            <span className="max-w-[92px] sm:max-w-[130px] truncate">{smartBack.label}</span>
           </Link>
           <Link
             href="/"

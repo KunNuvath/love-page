@@ -28,6 +28,8 @@ import ShareModal from "@/src/components/ShareModal";
 import SongSearchPicker from "@/src/components/SongSearchPicker";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 
 // ─────────────────────────────────────────────────────────────
 // COLOR TOKENS & STYLES
@@ -463,6 +465,7 @@ export function CentralSpiralBinding() {
 // ─────────────────────────────────────────────────────────────
 export default function LittleBook() {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
   const [currentSpread, setCurrentSpread] = useState(0); // 0: Hello, 1: Little Things, 2: Memories, 3: Love This
   const [turnAnim, setTurnAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -819,49 +822,27 @@ export default function LittleBook() {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          TOP BAR (Back to Landing, Song Picker, AI, Templates, Share)
+          TOP BAR (Aligned, SongSearchPicker + Smart Back)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative z-30 w-full max-w-5xl flex items-center justify-between gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-        <Link
-          href="/"
-          className="flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-medium transition-all group active:scale-95 shrink-0"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:-translate-x-0.5 transition-transform shrink-0" />
-          <span>Home</span>
-        </Link>
-
-        <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2 flex-wrap justify-end">
-          <button
-            type="button"
-            onClick={() => setIsSongPickerOpen(true)}
-            className="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 border border-rose-300/30 backdrop-blur-md text-xs sm:text-sm font-semibold transition-all active:scale-95 shrink-0 cursor-pointer"
-            title="Choose or upload a background song"
-          >
-            <Music className="h-3.5 w-3.5 text-rose-300 shrink-0" />
-            <span className="hidden md:inline">Choose Song</span>
-            <span className="md:hidden">Song</span>
-          </button>
-
-          <Link
-            href="/templates"
-            className="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-medium transition-all shrink-0"
-          >
-            <Layers className="h-3.5 w-3.5 text-washi-sky shrink-0" />
-            <span className="hidden sm:inline">Switch Template</span>
-            <span className="sm:hidden">Templates</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleSaveAndShare}
-            disabled={isSaving}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-washi-cherry hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-md transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <Share2 className="h-3.5 w-3.5 shrink-0" />
-            <span>{isSaving ? "Saving..." : "Share"}</span>
-          </button>
-        </div>
-      </div>
+      <FlipbookToolbar
+        theme="forest-mat"
+        maxWidthClass="max-w-5xl"
+        className="mb-4 sm:mb-6"
+        backHref={smartBack.href}
+        backLabel={smartBack.label}
+        onBackClick={smartBack.onReturnClick}
+        titleBadge="Vol. 02 · Our Little Book"
+        song={song.src ? { src: song.src, title: song.title } : null}
+        externalSongControls={{
+          isPlaying,
+          onTogglePlay: togglePlayMusic,
+          onOpenPicker: () => setIsSongPickerOpen(true),
+        }}
+        showTemplatesLink
+        onSaveClick={handleSaveAndShare}
+        isSaving={isSaving}
+        saveLabel="Share"
+      />
 
       {/* ─────────────────────────────────────────────────────────────
           1. MASTHEAD & HEADER (Tilted -1.2° Title Card)

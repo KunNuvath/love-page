@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
@@ -63,6 +65,7 @@ export default function ScrapbookAlbum({
   initialEditToken,
 }: ScrapbookAlbumProps) {
   const { user, session, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
 
   const [data, setData] = useState<AlbumData>(() => initialData || createDefaultAlbum());
   const [currentPage, setCurrentPage] = useState(1);
@@ -430,76 +433,28 @@ export default function ScrapbookAlbum({
           </div>
         )}
 
-        {/* ─── TOP BAR ─── */}
-        <div className="w-full max-w-[490px] flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
-          <Link
-            href="/"
-            className={`${pillBtn} bg-white/80 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-2xs`}
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#8aa67c]" />
-            <span>{readOnly ? "LovePage" : "Home"}</span>
-          </Link>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-            {readOnly ? (
-              <Link
-                href="/"
-                className={`${pillBtn} bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-md`}
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#e9c46a]" />
-                <span>Make Yours</span>
-              </Link>
-            ) : (
-              <Link
-                href="/templates"
-                className={`${pillBtn} bg-white/80 hover:bg-white text-[#4a3f38] border border-[#4a3f38]/15 shadow-2xs`}
-              >
-                <Layers className="h-3.5 w-3.5 text-[#eab7aa]" />
-                <span>Templates</span>
-              </Link>
-            )}
-
-            {!readOnly && (
-              <>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={handleSaveClick}
-                    disabled={isSaving || Boolean(uploadingSlot)}
-                    className={`${pillBtn} bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] shadow-md disabled:opacity-50`}
-                  >
-                    {isSaving ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Share2 className="h-3.5 w-3.5 text-[#e9c46a]" />
-                    )}
-                    <span>{isSaving ? "Saving..." : savedSlug ? "Save Changes" : "Save & Share"}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsUnlockModalOpen(true)}
-                    className={`${pillBtn} bg-[#e9c46a] hover:bg-[#dfb54e] text-[#4a3f38] border border-[#4a3f38]/30 shadow-md font-bold`}
-                  >
-                    <Crown className="h-3.5 w-3.5 text-[#c94a3e] fill-[#c94a3e]" />
-                    <span>Unlock $4.99</span>
-                  </button>
-                )}
-              </>
-            )}
-
-            {savedSlug && (
-              <button
-                type="button"
-                onClick={handleSharePublic}
-                className={`${pillBtn} bg-[#8aa67c] hover:bg-[#78946a] text-white shadow-md`}
-              >
-                {copiedPublic ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-                <span>{copiedPublic ? "Copied!" : "Share"}</span>
-              </button>
-            )}
-          </div>
-        </div>
+        {/* ─── TOP BAR (Aligned, SongSearchPicker + Smart Back) ─── */}
+        <FlipbookToolbar
+          theme="light-linen"
+          maxWidthClass="max-w-[520px]"
+          className="mb-3 sm:mb-4"
+          readOnly={readOnly}
+          backHref={smartBack.href}
+          backLabel={smartBack.label}
+          onBackClick={smartBack.onReturnClick}
+          song={data.song || null}
+          onSongChange={(next) => setData((prev) => ({ ...prev, song: next }))}
+          showTemplatesLink
+          isUnlocked={canEdit}
+          unlockLabel="Unlock"
+          onUnlockClick={() => setIsUnlockModalOpen(true)}
+          onSaveClick={handleSaveClick}
+          isSaving={isSaving}
+          saveDisabled={Boolean(uploadingSlot)}
+          saveLabel={savedSlug ? "Save" : "Share"}
+          onQuickShareClick={savedSlug ? handleSharePublic : undefined}
+          copiedQuickShare={copiedPublic}
+        />
 
         {/* Share & Secret Owner Edit Links Banner */}
         {!readOnly && savedSlug && (

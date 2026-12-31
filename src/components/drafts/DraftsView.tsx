@@ -736,10 +736,10 @@ export default function DraftsView() {
                     key={i}
                     className="rounded-3xl bg-white border border-[#e6d6c5] overflow-hidden shadow-xs"
                   >
-                    <div className="aspect-[16/10] w-full bg-[#e8d9cb] animate-pulse" />
+                    <div className="aspect-[16/10] w-full lp-shimmer" />
                     <div className="p-5 space-y-3">
-                      <div className="h-5 w-44 rounded-lg bg-[#e6d6c5]/80 animate-pulse" />
-                      <div className="h-9 w-full rounded-full bg-[#e6d6c5]/70 animate-pulse" />
+                      <div className="h-5 w-44 rounded-lg lp-shimmer" />
+                      <div className="h-9 w-full rounded-full lp-shimmer" />
                     </div>
                   </div>
                 ))}
@@ -831,10 +831,10 @@ export default function DraftsView() {
                 key={i}
                 className="rounded-3xl bg-white border border-[#e6d6c5] overflow-hidden shadow-xs"
               >
-                <div className="aspect-[16/10] w-full bg-[#e8d9cb] animate-pulse" />
+                <div className="aspect-[16/10] w-full lp-shimmer" />
                 <div className="p-5 space-y-3">
-                  <div className="h-5 w-44 rounded-lg bg-[#e6d6c5]/80 animate-pulse" />
-                  <div className="h-9 w-full rounded-full bg-[#e6d6c5]/70 animate-pulse" />
+                  <div className="h-5 w-44 rounded-lg lp-shimmer" />
+                  <div className="h-9 w-full rounded-full lp-shimmer" />
                 </div>
               </div>
             ))}

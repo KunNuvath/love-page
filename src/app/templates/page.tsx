@@ -19,8 +19,10 @@ import {
   Images,
   Gift,
   Clock,
+  History,
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
+import ScrollReveal from "@/src/components/ScrollReveal";
 import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/PhotoStripTemplate";
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { PHOTO_BOOTH_TEMPLATES, getDefaultPhotoBoothState } from "@/src/lib/photo-booth";
@@ -29,6 +31,10 @@ import {
   LIVE_HOLIDAY_CARD_TEMPLATES,
 } from "@/src/lib/holiday-card";
 import { useScrollMemory } from "@/src/context/PreferencesContext";
+import {
+  recordBrowseOrigin,
+  useLastVisitedTemplate,
+} from "@/src/lib/navigation-memory";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
 import { ADVENTURE_TEMPLATE_ID } from "@/src/lib/adventure";
 import { ALBUM_TEMPLATE_ID } from "@/src/lib/album";
@@ -40,6 +46,7 @@ import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
 
 export default function TemplatesPage() {
   useScrollMemory("templates");
+  const lastVisited = useLastVisitedTemplate();
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
   const [activeCategory, setActiveCategory] = useState<
@@ -57,6 +64,8 @@ export default function TemplatesPage() {
     if (next === "all") params.delete("tier");
     else params.set("tier", next);
     const qs = params.toString();
+    const search = qs ? `?${qs}` : "";
+    recordBrowseOrigin("/templates", search);
     router.replace(qs ? `/templates?${qs}` : "/templates", { scroll: false });
   };
 
@@ -1056,7 +1065,7 @@ export default function TemplatesPage() {
           3. PHOTO BOOTH COLLECTION (Shown in both "All" and "Photo Booth" tabs)
       ═══════════════════════════════════════════════════════════ */}
       {(activeCategory === "all" || activeCategory === "photo-booth") && (
-        <div className="w-full max-w-6xl mb-12">
+        <ScrollReveal className="w-full max-w-6xl mb-12">
           <div className="flex items-center justify-between gap-2 mb-5 px-1">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2d221e] flex items-center gap-2 min-w-0">
               <Camera className="h-5 w-5 text-[#cf493e] shrink-0" />
@@ -1068,24 +1077,46 @@ export default function TemplatesPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {PHOTO_BOOTH_TEMPLATES.map((t) => (
+            {PHOTO_BOOTH_TEMPLATES.map((t) => {
+              const templateKey = `/photo-booth/${t.id}`;
+              const isLastViewed = lastVisited === templateKey;
+              return (
               <Link
                 key={t.id}
-                href={`/photo-booth/${t.id}`}
-                className="group flex flex-col rounded-3xl bg-white border border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.08)] overflow-hidden hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(80,40,30,0.16)] transition-all duration-200"
+                href={templateKey}
+                data-template-key={templateKey}
+                className={`group flex flex-col rounded-3xl bg-white border overflow-hidden hover:-translate-y-1 transition-all duration-200 ${
+                  isLastViewed
+                    ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_rgba(74,15,23,0.16)]"
+                    : "border-[#e6d6c5] shadow-[0_10px_30px_rgba(80,40,30,0.08)] hover:shadow-[0_18px_40px_rgba(80,40,30,0.16)]"
+                }`}
               >
                 <div
-                  className="relative flex items-center justify-center px-4 py-6 h-[320px]"
+                  className="relative flex items-center justify-center px-4 py-6 h-[340px]"
                   style={{ backgroundColor: t.cardBg }}
                 >
-                  <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/90 text-[10px] font-bold tracking-wider text-[#2d221e]">
-                    VOL. {t.vol}
-                  </span>
-                  <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/35 text-[10px] font-semibold text-white">
+                  <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+                    <span className="px-2.5 py-1 rounded-full bg-white/92 text-[10px] font-bold tracking-wider text-[#2d221e] shadow-xs">
+                      VOL. {t.vol}
+                    </span>
+                    {isLastViewed && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                        <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                        <span>Last viewed</span>
+                      </span>
+                    )}
+                  </div>
+                  <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/40 text-[10px] font-semibold text-white backdrop-blur-xs">
                     {t.ratio}
                   </span>
                   <div className="w-full pointer-events-none" aria-hidden="true">
-                    <ScaledFrame width={t.width} height={t.height} maxScale={0.56} maxHeight={276}>
+                    <ScaledFrame
+                      width={t.width}
+                      height={t.height}
+                      maxScale={0.56}
+                      maxHeight={288}
+                      lazyMount
+                    >
                       <PhotoStripTemplate template={t} state={getDefaultPhotoBoothState(t)} />
                     </ScaledFrame>
                   </div>
@@ -1099,15 +1130,16 @@ export default function TemplatesPage() {
                       <span>{t.photoCount} photos</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all whitespace-nowrap shrink-0">
-                      <span>Use this strip</span>
+                      <span>{isLastViewed ? "Open again" : "Use this strip"}</span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                     </span>
                   </div>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
-        </div>
+        </ScrollReveal>
       )}
 
       {/* ═══════════════════════════════════════════════════════════
@@ -1126,12 +1158,19 @@ export default function TemplatesPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-            {HOLIDAY_CARD_TEMPLATES.map((tpl) =>
-              tpl.ready ? (
+            {HOLIDAY_CARD_TEMPLATES.map((tpl) => {
+              const templateKey = `/holiday-cards/${tpl.id}`;
+              const isLastViewed = lastVisited === templateKey;
+              return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={`/holiday-cards/${tpl.id}`}
-                  className="group flex flex-col rounded-3xl bg-[#fffdf9] text-[#221712] border border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_rgba(43,31,26,0.08)] hover:shadow-[0_18px_36px_rgba(43,31,26,0.14)] hover:-translate-y-1 transition-all duration-200 overflow-hidden"
+                  href={templateKey}
+                  data-template-key={templateKey}
+                  className={`group flex flex-col rounded-3xl bg-[#fffdf9] text-[#221712] border hover:-translate-y-1 transition-all duration-200 overflow-hidden ${
+                    isLastViewed
+                      ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_rgba(74,15,23,0.16)]"
+                      : "border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_rgba(43,31,26,0.08)] hover:shadow-[0_18px_36px_rgba(43,31,26,0.14)]"
+                  }`}
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#ede1d2] bg-[#efe5d5]">
                     {tpl.previewImage && (
@@ -1141,9 +1180,17 @@ export default function TemplatesPage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     )}
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase">
-                      Vol. {tpl.vol} of {tpl.totalVols}
-                    </span>
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span className="px-2.5 py-1 rounded-full bg-[#fffdf9]/92 text-[#4a0f17] border border-[#e5d7c4] text-[10px] font-bold tracking-wider uppercase">
+                        Vol. {tpl.vol} of {tpl.totalVols}
+                      </span>
+                      {isLastViewed && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4a0f17] text-[#f7efe0] text-[10px] font-bold shadow-sm">
+                          <History className="h-2.5 w-2.5 text-[#e5c678]" />
+                          <span>Last viewed</span>
+                        </span>
+                      )}
+                    </div>
                     <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#cf493e] text-white text-[10px] font-bold uppercase">
                       Free
                     </span>
@@ -1160,7 +1207,7 @@ export default function TemplatesPage() {
                         3D Pop-Up Scene
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-[#cf493e] group-hover:gap-2 transition-all">
-                        <span>Customize 3D Card</span>
+                        <span>{isLastViewed ? "Open again" : "Customize 3D Card"}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -1202,8 +1249,8 @@ export default function TemplatesPage() {
                     </div>
                   </div>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </div>
       )}

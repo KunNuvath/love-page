@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { supabase, isHeicFile, isImageFile, uploadImage, getAuthHeaders } from "@/src/lib/supabase";
 import { useAuth } from "@/src/context/AuthContext";
+import { useSmartBack } from "@/src/lib/navigation-memory";
+import FlipbookToolbar from "@/src/components/FlipbookToolbar";
 import { hasTemplateAccess } from "@/src/lib/premium";
 import { useAbaPaymentReturn } from "@/src/hooks/useAbaPaymentReturn";
 import {
@@ -51,6 +53,7 @@ export default function LoveStoryBook({
   initialEditToken,
 }: LoveStoryBookProps) {
   const { user, openAuthModal } = useAuth();
+  const smartBack = useSmartBack("/templates", "Templates");
 
   const [data, setData] = useState<LoveStoryData>(() => initialData || createDefaultLoveStory());
   const [pageIdx, setPageIdx] = useState(0); // 0..11
@@ -664,122 +667,38 @@ export default function LoveStoryBook({
         onChange={handleBatchFilesChange}
       />
 
-      {/* Top Navigation & Editor Action Bar */}
-      <div className="w-full max-w-5xl px-3 sm:px-5 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 z-20 font-sans">
-        <div className="flex items-center gap-2">
-          <Link
-            href={readOnly ? "/" : "/templates"}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/12 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/25 text-xs sm:text-sm font-semibold transition-all active:scale-95"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#c9a24a]" />
-            <span>{readOnly ? "LovePage" : "Templates"}</span>
-          </Link>
-
-          {!readOnly && (
-            <Link
-              href="/"
-              className="hidden xs:inline-flex items-center px-3 py-1.5 rounded-full bg-[#f2e7d0]/10 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/20 text-xs sm:text-sm font-semibold transition-all active:scale-95"
-            >
-              Home
-            </Link>
-          )}
-
-          {!readOnly && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/10 border border-[#c9a24a]/35 text-[11px] font-bold text-[#c9a24a]">
-              <Layers className="h-3.5 w-3.5" />
-              <span>Vol. 06 • Love Story (12 Pages)</span>
-            </span>
-          )}
-        </div>
-
-        {readOnly && (
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c9a24a] hover:bg-[#d8b45c] text-[#2a1510] text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Make Yours</span>
-          </Link>
-        )}
-
-        {!readOnly && (
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-            {/* Edit / Flip Toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                userToggledModeRef.current = true;
-                setInteractionMode((prev) => (prev === "edit" ? "flip" : "edit"));
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/12 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/25 text-xs font-semibold transition-all cursor-pointer active:scale-95"
-              title={
-                interactionMode === "edit"
-                  ? "Switch to Preview Flip mode"
-                  : "Switch to Edit mode"
-              }
-            >
-              {interactionMode === "edit" ? (
-                <>
-                  <Eye className="h-3.5 w-3.5 text-[#c9a24a]" />
-                  <span>Preview</span>
-                </>
-              ) : (
-                <>
-                  <Pencil className="h-3.5 w-3.5 text-[#c9a24a]" />
-                  <span>Edit</span>
-                </>
-              )}
-            </button>
-
-            {/* Batch Upload */}
-            <button
-              type="button"
-              disabled={isBatchUploading}
-              onClick={() => {
-                if (!isUnlocked) {
-                  setIsUnlockModalOpen(true);
-                  return;
-                }
-                batchFileInputRef.current?.click();
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2e7d0]/12 hover:bg-[#f2e7d0]/20 text-[#f2e7d0] border border-[#f2e7d0]/25 text-xs font-semibold transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-            >
-              {isBatchUploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#c9a24a]" />
-              ) : (
-                <ImagePlus className="h-3.5 w-3.5 text-[#c9a24a]" />
-              )}
-              <span className="hidden xs:inline">Batch Upload</span>
-            </button>
-
-            {/* Unlock or Publish & Share */}
-            {!isUnlocked ? (
-              <button
-                type="button"
-                onClick={() => setIsUnlockModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#c9a24a] hover:bg-[#d8b35b] text-[#2a070c] text-xs sm:text-sm font-extrabold shadow-md transition-all cursor-pointer active:scale-95"
-              >
-                <Crown className="h-3.5 w-3.5 text-[#4a0f17] fill-[#4a0f17]" />
-                <span>Unlock • $5.99</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={handleSaveClick}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#c9a24a] hover:bg-[#d8b35b] text-[#2a070c] text-xs sm:text-sm font-extrabold shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-60"
-              >
-                {isSaving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Share2 className="h-3.5 w-3.5 text-[#4a0f17]" />
-                )}
-                <span>{savedSlug ? "Save Changes" : "Publish & Share"}</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {/* Top Navigation & Editor Action Bar — aligned with SongSearchPicker & Smart Back */}
+      <FlipbookToolbar
+        theme="dark-gold"
+        maxWidthClass="max-w-5xl"
+        className="px-3 sm:px-5 pt-3 pb-1 z-20"
+        readOnly={readOnly}
+        backHref={smartBack.href}
+        backLabel={smartBack.label}
+        onBackClick={smartBack.onReturnClick}
+        titleBadge="Vol. 06 · Love Story (12p)"
+        song={data.song || null}
+        onSongChange={(next) => setData((prev) => ({ ...prev, song: next }))}
+        interactionMode={interactionMode}
+        onToggleInteractionMode={() => {
+          userToggledModeRef.current = true;
+          setInteractionMode((prev) => (prev === "edit" ? "flip" : "edit"));
+        }}
+        onBatchUpload={() => {
+          if (!isUnlocked) {
+            setIsUnlockModalOpen(true);
+            return;
+          }
+          batchFileInputRef.current?.click();
+        }}
+        isBatchUploading={isBatchUploading}
+        isUnlocked={isUnlocked}
+        unlockLabel="Unlock"
+        onUnlockClick={() => setIsUnlockModalOpen(true)}
+        onSaveClick={handleSaveClick}
+        isSaving={isSaving}
+        saveLabel={savedSlug ? "Save" : "Share"}
+      />
 
       {/* Centered 9:16 Book Stage */}
       <main className={styles.stageWrap}>

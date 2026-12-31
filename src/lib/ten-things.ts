@@ -2,11 +2,18 @@ export const TEN_THINGS_TEMPLATE_ID = "ten-things";
 export const TEN_THINGS_PHOTO_COUNT = 28;
 export const TEN_THINGS_LEAF_COUNT = 6;
 
+export interface TenThingsSong {
+  src: string;
+  title: string;
+  albumArt?: string;
+}
+
 export interface TenThingsData {
   type: "ten-things";
   version: 1;
   photos: string[]; // length 28 (l1,l2,a1..a3,b1..b4,c1,c2,d1..d4,e1..e4,f1,g1,h1..h5,i1,i2)
   texts: Record<string, string>;
+  song?: TenThingsSong | null;
 }
 
 export interface StoredTenThings extends TenThingsData {
@@ -92,6 +99,7 @@ export function createDefaultTenThings(): TenThingsData {
     version: 1,
     photos: Array.from({ length: TEN_THINGS_PHOTO_COUNT }, () => ""),
     texts: { ...DEFAULT_TEN_THINGS_TEXTS },
+    song: null,
   };
 }
 
@@ -130,11 +138,40 @@ export function sanitizeTenThings(raw: unknown): TenThingsData {
     }
   }
 
+  let song: TenThingsSong | null = null;
+  if (obj.song && typeof obj.song === "object") {
+    const s = obj.song as Record<string, unknown>;
+    const rawSrc = typeof s.src === "string" ? s.src.trim() : "";
+    if (
+      rawSrc &&
+      (rawSrc.startsWith("https://") ||
+        rawSrc.startsWith("http://") ||
+        rawSrc.startsWith("/"))
+    ) {
+      const rawArt = typeof s.albumArt === "string" ? s.albumArt.trim() : "";
+      const validArt =
+        rawArt.startsWith("https://") ||
+        rawArt.startsWith("http://") ||
+        rawArt.startsWith("/")
+          ? rawArt.slice(0, 2000)
+          : undefined;
+      song = {
+        src: rawSrc.slice(0, 2000),
+        title:
+          typeof s.title === "string" && s.title.trim()
+            ? s.title.trim().slice(0, 120)
+            : "Our Song",
+        albumArt: validArt,
+      };
+    }
+  }
+
   return {
     type: "ten-things",
     version: 1,
     photos,
     texts,
+    song,
   };
 }
 
