@@ -15,6 +15,7 @@ import {
   Images,
 } from "lucide-react";
 import { PHOTO_BOOTH_TEMPLATES } from "@/src/lib/photo-booth";
+import { buildTemplateHref, sanitizeReturnTo } from "@/src/lib/navigation-memory";
 
 interface TemplateChooserModalProps {
   isOpen: boolean;
@@ -29,6 +30,11 @@ export default function TemplateChooserModal({
 }: TemplateChooserModalProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<"all" | "free" | "premium" | "photo-booth">(initialTab);
+  const returnTo =
+    typeof window !== "undefined"
+      ? sanitizeReturnTo(`${window.location.pathname}${window.location.search}`) || "/"
+      : "/";
+  const tplHref = (path: string) => buildTemplateHref(path, returnTo);
 
   useEffect(() => {
     if (isOpen) {
@@ -233,7 +239,7 @@ export default function TemplateChooserModal({
               </div>
 
               <Link
-                href="/scrapbook"
+                href={tplHref("/scrapbook")}
                 onClick={onClose}
                 className="w-full py-3 sm:py-3.5 rounded-xl bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition-all flex items-center justify-center gap-2 group-hover:shadow-lg active:scale-98 cursor-pointer"
               >
@@ -296,7 +302,7 @@ export default function TemplateChooserModal({
               </div>
 
               <Link
-                href="/book"
+                href={tplHref("/book")}
                 onClick={onClose}
                 className="w-full py-3 sm:py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition-all flex items-center justify-center gap-2 group-hover:shadow-lg active:scale-98 cursor-pointer"
               >
@@ -327,7 +333,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/adventure"
+              href={tplHref("/adventure")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#f7d56a] hover:bg-[#efc74c] text-[#1d2742] font-extrabold text-xs sm:text-sm border-2 border-[#1d2742] shadow-[3px_3px_0_#1d2742] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -353,7 +359,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/album"
+              href={tplHref("/album")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#e9c46a] hover:bg-[#dfb54e] text-[#4a3f38] font-extrabold text-xs sm:text-sm border-2 border-[#4a3f38] shadow-[3px_3px_0_#4a3f38] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -379,7 +385,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/flipbook"
+              href={tplHref("/flipbook")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#e6c26a] hover:bg-[#d9b255] text-[#2a1209] font-extrabold text-xs sm:text-sm border-2 border-[#1b0b06] shadow-[3px_3px_0_#1b0b06] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -405,7 +411,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/love-story"
+              href={tplHref("/love-story")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#c9a24a] hover:bg-[#d8b35b] text-[#2a070c] font-extrabold text-xs sm:text-sm border-2 border-[#1a0508] shadow-[3px_3px_0_#1a0508] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -431,7 +437,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/anniversary"
+              href={tplHref("/anniversary")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#e5c678] hover:bg-[#edd38e] text-[#2a0a0f] font-extrabold text-xs sm:text-sm border-2 border-[#2a0a0f] shadow-[3px_3px_0_#2a0a0f] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -457,7 +463,7 @@ export default function TemplateChooserModal({
             </div>
 
             <Link
-              href="/ten-things"
+              href={tplHref("/ten-things")}
               onClick={onClose}
               className="w-full sm:w-auto shrink-0 py-3 px-5 rounded-xl bg-[#f6e9a6] hover:bg-[#faefba] text-[#4a0c10] font-extrabold text-xs sm:text-sm border-2 border-[#36080c] shadow-[3px_3px_0_#36080c] flex items-center justify-center gap-1.5 transition-all"
             >
@@ -474,7 +480,7 @@ export default function TemplateChooserModal({
               {PHOTO_BOOTH_TEMPLATES.map((tpl) => (
                 <Link
                   key={tpl.id}
-                  href={`/photo-booth/${tpl.id}`}
+                  href={tplHref(`/photo-booth/${tpl.id}`)}
                   onClick={onClose}
                   className="group flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#e5d6c5] hover:border-[#cf493e]/45 hover:shadow-md transition-all"
                 >

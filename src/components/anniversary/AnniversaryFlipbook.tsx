@@ -68,7 +68,7 @@ export default function AnniversaryFlipbook({
   initialEditToken,
 }: AnniversaryFlipbookProps) {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<AnniversaryData>(
     () => initialData || createDefaultAnniversary()

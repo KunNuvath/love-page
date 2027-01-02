@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TemplateChooserModal from "@/src/components/TemplateChooserModal";
@@ -12,8 +12,13 @@ import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/Ph
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { useStopAudioOnLeave } from "@/src/hooks/useStopAudioOnLeave";
 import { useUnlockedTemplatesMap } from "@/src/hooks/useTemplateAccess";
-import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { useLastVisitedTemplate } from "@/src/lib/navigation-memory";
+import {
+  buildTemplateHref,
+  readHomeState,
+  recordBrowseOrigin,
+  saveHomeState,
+  useLastVisitedTemplate,
+} from "@/src/lib/navigation-memory";
 import {
   PHOTO_BOOTH_TEMPLATES,
   getDefaultPhotoBoothState,
@@ -29,6 +34,7 @@ import {
   Clock,
   Gift,
   History,
+  Loader2,
   Music,
   Check,
   ChevronDown,
@@ -505,7 +511,7 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
     case "holidaycard":
       return (
         <div className="relative w-full h-full bg-[#efe5d5] flex items-center justify-center overflow-hidden">
-          <img
+          <ImageWithShimmer
             src="/holiday-cards/merry-christmas-preview.jpg"
             alt="Merry Christmas 3D Pop-Up Holiday Card"
             className="w-full h-full object-cover"
@@ -540,8 +546,51 @@ function TemplateStageThumb({ style }: { style: HomeTemplateCard["previewStyle"]
   }
 }
 
+function ImageWithShimmer({
+  src,
+  alt,
+  className = "",
+  loading = "lazy",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  loading?: "lazy" | "eager";
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden">
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 lp-shimmer"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`${className} transition-opacity duration-300 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </div>
+  );
+}
+
 export default function LandingPage() {
-  useScrollMemory("home");
   const lastVisited = useLastVisitedTemplate();
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
@@ -550,6 +599,83 @@ export default function LandingPage() {
   const [chooserInitialTab, setChooserInitialTab] = useState<"all" | "free" | "premium">("all");
   const [templateFilter, setTemplateFilter] = useState<"all" | "free" | "premium">("all");
   const [heroSlide, setHeroSlide] = useState<number>(0);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+  const [launchingStudio, setLaunchingStudio] = useState(false);
+
+  // Restore saved Home filter & hero slide (URL ?filter= takes priority, then sessionStorage)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = readHomeState();
+    const urlFilter = new URLSearchParams(window.location.search).get("filter");
+    const resolvedFilter: "all" | "free" | "premium" =
+      urlFilter === "free" || urlFilter === "premium" || urlFilter === "all"
+        ? urlFilter
+        : saved?.templateFilter ?? "all";
+
+    if (resolvedFilter !== "all") {
+      setTemplateFilter(resolvedFilter);
+    }
+    if (
+      saved &&
+      saved.heroSlide >= 0 &&
+      saved.heroSlide < HERO_SHOWCASE.length
+    ) {
+      setHeroSlide(saved.heroSlide);
+    }
+  }, []);
+
+  // Clear any card/CTA loading spinner when iOS Safari / Android Chrome restores via bfcache or gesture Back
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const clearLoading = () => {
+      setNavigatingHref(null);
+      setLaunchingStudio(false);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") clearLoading();
+    };
+    window.addEventListener("pageshow", clearLoading);
+    window.addEventListener("popstate", clearLoading);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pageshow", clearLoading);
+      window.removeEventListener("popstate", clearLoading);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  const currentHomeOrigin =
+    templateFilter === "all" ? "/" : `/?filter=${templateFilter}`;
+
+  const handleSelectFilter = useCallback(
+    (next: "all" | "free" | "premium") => {
+      setTemplateFilter(next);
+      saveHomeState({ templateFilter: next });
+      const search = next === "all" ? "" : `?filter=${next}`;
+      recordBrowseOrigin("/", search, true);
+      router.replace(search ? `/${search}` : "/", { scroll: false });
+    },
+    [router]
+  );
+
+  const handleSelectHeroSlide = useCallback((idx: number) => {
+    setHeroSlide(idx);
+    saveHomeState({ heroSlide: idx });
+  }, []);
+
+  // Smooth in-page section jump WITHOUT pushing #hash entries into browser history
+  const scrollToSection = useCallback((sectionId: string) => {
+    if (typeof window === "undefined") return;
+    const el = document.getElementById(sectionId);
+    if (!el) return;
+    const reduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.getAttribute("data-reduce-motion") === "true";
+    el.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+  }, []);
 
   // Quick Personalization Studio State
   const [partnerName, setPartnerName] = useState("Lina");
@@ -589,7 +715,8 @@ export default function LandingPage() {
   };
 
   const handleLaunchCustomScrapbook = () => {
-    const params = new URLSearchParams({
+    setLaunchingStudio(true);
+    const href = buildTemplateHref("/scrapbook", currentHomeOrigin, {
       to: partnerName.trim() || "Lina",
       from: yourName.trim() || "With Love",
       topic: customTopic.trim() || "To My Love",
@@ -597,7 +724,7 @@ export default function LandingPage() {
       songTitle: selectedSong,
       songSrc: selectedOccasion.songSrc,
     });
-    router.push(`/scrapbook?${params.toString()}`);
+    router.push(href);
   };
 
   const filteredTemplates = HOME_TEMPLATES.filter((t) =>
@@ -605,9 +732,10 @@ export default function LandingPage() {
   );
 
   const activeHero = HERO_SHOWCASE[heroSlide];
+  const tplHref = (path: string) => buildTemplateHref(path, currentHomeOrigin);
 
   return (
-    <div className="min-h-screen bg-[#faf6ef] text-[#2b1f1a] selection:bg-[#4a0f17]/15 selection:text-[#4a0f17] font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-[#faf6ef] text-[#2b1f1a] selection:bg-[#4a0f17]/15 selection:text-[#4a0f17] font-sans overflow-x-clip">
       {/* ─────────────────────────────────────────────────────────────
           1. NAVIGATION BAR
       ───────────────────────────────────────────────────────────── */}
@@ -641,11 +769,12 @@ export default function LandingPage() {
                 Create interactive 3D page-flipping photo books, vintage scrapbooks, and instant Photo Booth strips — completely free to customize, download, and share.
               </p>
 
-              {/* ── MOBILE ONLY (< sm): Premium Thumb-Friendly 2-Card Launcher (Zero clutter, crystal-clear choices) ── */}
+              {/* ── MOBILE ONLY (< sm): Premium Thumb-Friendly Launcher (Zero hash pollution, tactile focus/active states) ── */}
               <div className="sm:hidden space-y-2.5 mb-6">
-                <a
-                  href="#collection"
-                  className="group flex items-center justify-between gap-3.5 w-full p-4 rounded-2xl bg-[#4a0f17] active:bg-[#3a0b11] text-[#f7efe0] border border-[#c9a24a]/40 shadow-[0_12px_28px_-10px_rgba(74,15,23,0.5)] transition-all active:scale-[0.985]"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("collection")}
+                  className="group flex items-center justify-between gap-3.5 w-full p-4 rounded-2xl bg-[#4a0f17] hover:bg-[#5a141e] active:bg-[#3a0b11] text-[#f7efe0] border border-[#c9a24a]/40 shadow-[0_12px_28px_-10px_rgba(74,15,23,0.5)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <span className="h-11 w-11 rounded-xl bg-white/12 border border-white/15 flex items-center justify-center shrink-0">
@@ -668,7 +797,7 @@ export default function LandingPage() {
                   <span className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
                     <ArrowRight className="h-4 w-4 text-[#e5c678]" />
                   </span>
-                </a>
+                </button>
 
                 <Link
                   href="/photo-booth"
@@ -742,18 +871,19 @@ export default function LandingPage() {
 
               {/* ── DESKTOP / TABLET (>= sm): Clean Editorial Button Group ── */}
               <div className="hidden sm:flex flex-wrap flex-row items-center gap-2.5 mb-8">
-                <a
-                  href="#collection"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-98"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("collection")}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 cursor-pointer"
                 >
                   <BookOpen className="h-4 w-4 text-[#e5c678] shrink-0" />
                   <span>Scrapbooks &amp; 3D Books</span>
                   <ArrowRight className="h-4 w-4 text-[#e5c678] shrink-0" />
-                </a>
+                </button>
 
                 <Link
                   href="/photo-booth"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3c8bc] hover:border-[#cf493e]/50 shadow-2xs transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3c8bc] hover:border-[#cf493e]/50 shadow-2xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cf493e]/60 focus-visible:ring-offset-2"
                 >
                   <Camera className="h-4 w-4 text-[#cf493e] shrink-0" />
                   <span>Photo Booth</span>
@@ -764,7 +894,7 @@ export default function LandingPage() {
 
                 <Link
                   href="/holiday-cards"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3d2be] hover:border-[#c9a24a] shadow-2xs transition-all active:scale-98"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white hover:bg-[#fffdf9] text-[#2b1f1a] text-sm font-semibold border border-[#e3d2be] hover:border-[#c9a24a] shadow-2xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2"
                 >
                   <Gift className="h-4 w-4 text-[#8a5d19] shrink-0" />
                   <span>3D Holiday Card</span>
@@ -807,11 +937,21 @@ export default function LandingPage() {
                       {activeHero.tag}
                     </span>
                     <Link
-                      href={activeHero.href}
-                      className="pointer-events-auto inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/92 hover:bg-white text-[#2b1f1a] text-[11px] font-bold shadow-sm transition-colors"
+                      href={tplHref(activeHero.href)}
+                      onClick={() => setNavigatingHref(activeHero.href)}
+                      className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/92 hover:bg-white text-[#2b1f1a] text-[11px] font-bold shadow-sm transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a]"
                     >
-                      <span>Live Preview</span>
-                      <ArrowRight className="h-3 w-3" />
+                      {navigatingHref === activeHero.href ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-[#4a0f17]" />
+                          <span>Opening…</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Live Preview</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </>
+                      )}
                     </Link>
                   </div>
                 </div>
@@ -828,8 +968,8 @@ export default function LandingPage() {
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setHeroSlide(idx)}
-                        className={`px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer truncate ${
+                        onClick={() => handleSelectHeroSlide(idx)}
+                        className={`px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] cursor-pointer truncate ${
                           heroSlide === idx
                             ? "bg-white text-[#2b1f1a] shadow-xs"
                             : "text-[#6e5c50] hover:text-[#2b1f1a]"
@@ -847,9 +987,67 @@ export default function LandingPage() {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
+          2B. QUICK-SCAN CATEGORY BAR (Smooth Jump — Zero #hash History Pollution)
+      ───────────────────────────────────────────────────────────── */}
+      <nav
+        aria-label="Browse categories"
+        className="bg-[#fffdf9]/90 border-b border-[#e8dccb] px-4 sm:px-6 py-2.5 sm:py-3"
+      >
+        <div
+          className="max-w-6xl mx-auto flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden touch-pan-x"
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
+          <span className="hidden sm:inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-[#8a7668] mr-1 shrink-0">
+            Jump to
+          </span>
+          <button
+            type="button"
+            onClick={() => scrollToSection("collection")}
+            className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f5ede1] hover:bg-[#efe3d1] text-[#221712] text-xs font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#4a0f17]" />
+            <span>Scrapbooks &amp; 3D Books</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#4a0f17]">
+              8
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection("photo-booth")}
+            className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f5ede1] hover:bg-[#efe3d1] text-[#221712] text-xs font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer"
+          >
+            <Camera className="h-3.5 w-3.5 text-[#cf493e]" />
+            <span>Photo Booth Strips</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#cf493e]">
+              {PHOTO_BOOTH_TEMPLATES.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection("holiday-cards")}
+            className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f5ede1] hover:bg-[#efe3d1] text-[#221712] text-xs font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer"
+          >
+            <Gift className="h-3.5 w-3.5 text-[#8a5d19]" />
+            <span>3D Holiday Cards</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#4a0f17]">
+              {LIVE_HOLIDAY_CARD_TEMPLATES.length}/3
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection("studio")}
+            className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-transparent hover:bg-[#f5ede1] text-[#5a483e] hover:text-[#221712] text-xs font-semibold border border-[#e3d4c0] transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#8b4a3e]" />
+            <span>Quick Love Note</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* ─────────────────────────────────────────────────────────────
           3. UNIFIED TEMPLATE GALLERY & TRANSPARENT PRICING
       ───────────────────────────────────────────────────────────── */}
-      <section id="collection" className="py-16 sm:py-24 px-4 sm:px-6">
+      <section id="collection" className="scroll-mt-20 sm:scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           {/* Header Row */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
@@ -865,12 +1063,12 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Clean Segmented Filter (Perfect 3-up single row on mobile; includes Photo Booth pill on sm+) */}
+            {/* Clean Segmented Filter (Persisted via sessionStorage + URL router.replace) */}
             <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-full bg-[#efe6d8] border border-[#e2d3be] self-start md:self-auto shrink-0">
               <button
                 type="button"
-                onClick={() => setTemplateFilter("all")}
-                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold text-center whitespace-nowrap transition-all cursor-pointer ${
+                onClick={() => handleSelectFilter("all")}
+                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold text-center whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] cursor-pointer ${
                   templateFilter === "all"
                     ? "bg-[#221712] text-[#faf6ef] shadow-xs"
                     : "text-[#5e4d42] hover:text-[#221712]"
@@ -880,8 +1078,8 @@ export default function LandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setTemplateFilter("free")}
-                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold text-center whitespace-nowrap transition-all cursor-pointer ${
+                onClick={() => handleSelectFilter("free")}
+                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold text-center whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] cursor-pointer ${
                   templateFilter === "free"
                     ? "bg-emerald-800 text-white shadow-xs"
                     : "text-[#5e4d42] hover:text-emerald-800"
@@ -891,8 +1089,8 @@ export default function LandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setTemplateFilter("premium")}
-                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-all cursor-pointer ${
+                onClick={() => handleSelectFilter("premium")}
+                className={`py-2 sm:py-1.5 sm:px-3.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] cursor-pointer ${
                   templateFilter === "premium"
                     ? "bg-[#4a0f17] text-[#f7efe0] shadow-xs"
                     : "text-[#4a0f17] hover:bg-[#4a0f17]/10"
@@ -901,13 +1099,14 @@ export default function LandingPage() {
                 <BookOpen className="h-3 w-3 text-[#c9a24a] shrink-0" />
                 <span>3D Books (6)</span>
               </button>
-              <a
-                href="#photo-booth"
-                className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold items-center gap-1 text-[#cf493e] bg-white/80 hover:bg-white border border-[#cf493e]/20 transition-all"
+              <button
+                type="button"
+                onClick={() => scrollToSection("photo-booth")}
+                className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold items-center gap-1 text-[#cf493e] bg-white/80 hover:bg-white border border-[#cf493e]/20 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cf493e]/50 cursor-pointer"
               >
                 <Camera className="h-3 w-3" />
                 <span>Photo Booth ({PHOTO_BOOTH_TEMPLATES.length})</span>
-              </a>
+              </button>
             </div>
           </div>
 
@@ -918,12 +1117,14 @@ export default function LandingPage() {
                 PAYMENTS_ENABLED && tpl.tier === "premium" && Boolean(unlockedMap[tpl.id]);
               const showFree = !PAYMENTS_ENABLED || tpl.tier === "free";
               const isLastViewed = lastVisited === tpl.href;
+              const isOpening = navigatingHref === tpl.href;
               return (
               <Link
                 key={tpl.id}
-                href={tpl.href}
+                href={tplHref(tpl.href)}
+                onClick={() => setNavigatingHref(tpl.href)}
                 data-template-key={tpl.href}
-                className={`group w-[80vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                className={`group w-[80vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 transition-all flex flex-col overflow-hidden ${
                   isLastViewed
                     ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
                     : "border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)]"
@@ -982,14 +1183,23 @@ export default function LandingPage() {
                         isOwned ? "text-emerald-700" : "text-[#4a0f17]"
                       }`}
                     >
-                      <span>
-                        {isOwned
-                          ? "Use Template"
-                          : showFree
-                            ? "Create Free"
-                            : "Preview"}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      {isOpening ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Opening…</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {isOwned
+                              ? "Use Template"
+                              : showFree
+                                ? "Create Free"
+                                : "Preview"}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -1060,7 +1270,7 @@ export default function LandingPage() {
       ───────────────────────────────────────────────────────────── */}
       <section
         id="photo-booth"
-        className="pb-16 sm:pb-24 px-4 sm:px-6"
+        className="scroll-mt-20 sm:scroll-mt-24 pb-16 sm:pb-24 px-4 sm:px-6"
       >
         <div className="max-w-6xl mx-auto">
           {/* Header Row */}
@@ -1093,12 +1303,14 @@ export default function LandingPage() {
             {PHOTO_BOOTH_TEMPLATES.map((tpl) => {
               const templateKey = `/photo-booth/${tpl.id}`;
               const isLastViewed = lastVisited === templateKey;
+              const isOpening = navigatingHref === templateKey;
               return (
                 <Link
                   key={tpl.id}
-                  href={templateKey}
+                  href={tplHref(templateKey)}
+                  onClick={() => setNavigatingHref(templateKey)}
                   data-template-key={templateKey}
-                  className={`group w-[78vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                  className={`group w-[78vw] max-w-[290px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink rounded-2xl bg-[#fffdf9] border hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 transition-all flex flex-col overflow-hidden ${
                     isLastViewed
                       ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
                       : "border-[#e5d7c4] hover:border-[#cbb699] shadow-[0_8px_24px_-16px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.32)]"
@@ -1175,8 +1387,17 @@ export default function LandingPage() {
                         {tpl.photoCount} Photos · PNG &amp; Link
                       </span>
                       <span className="inline-flex items-center gap-1 text-[#4a0f17] group-hover:translate-x-0.5 transition-transform">
-                        <span>Customize</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        {isOpening ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Opening…</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>{isLastViewed ? "Open again" : "Customize"}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -1199,7 +1420,7 @@ export default function LandingPage() {
       {/* ─────────────────────────────────────────────────────────────
           3C. 3D HOLIDAY CARD COLLECTION (Dedicated Category · Vol. 01 of 3)
       ───────────────────────────────────────────────────────────── */}
-      <section id="holiday-cards" className="pb-16 sm:pb-24 px-4 sm:px-6">
+      <section id="holiday-cards" className="scroll-mt-20 sm:scroll-mt-24 pb-16 sm:pb-24 px-4 sm:px-6">
         <ScrollReveal className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
             <div className="max-w-xl">
@@ -1228,12 +1449,14 @@ export default function LandingPage() {
             {HOLIDAY_CARD_TEMPLATES.map((tpl) => {
               const templateKey = `/holiday-cards/${tpl.id}`;
               const isLastViewed = lastVisited === templateKey;
+              const isOpening = navigatingHref === templateKey;
               return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={templateKey}
+                  href={tplHref(templateKey)}
+                  onClick={() => setNavigatingHref(templateKey)}
                   data-template-key={templateKey}
-                  className={`group rounded-2xl bg-[#fffdf9] text-[#221712] border hover:-translate-y-0.5 transition-all flex flex-col overflow-hidden ${
+                  className={`group rounded-2xl bg-[#fffdf9] text-[#221712] border hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 transition-all flex flex-col overflow-hidden ${
                     isLastViewed
                       ? "border-[#4a0f17]/55 ring-2 ring-[#4a0f17]/20 shadow-[0_14px_34px_-14px_rgba(74,15,23,0.3)]"
                       : "border-[#e5d7c4] hover:border-[#c9a24a] shadow-[0_12px_30px_-18px_rgba(43,31,26,0.22)] hover:shadow-[0_18px_36px_-18px_rgba(43,31,26,0.3)]"
@@ -1241,7 +1464,7 @@ export default function LandingPage() {
                 >
                   <div className="relative aspect-[16/11] w-full overflow-hidden border-b border-[#ede1d2] bg-[#efe5d5]">
                     {tpl.previewImage && (
-                      <img
+                      <ImageWithShimmer
                         src={tpl.previewImage}
                         alt={tpl.name}
                         loading="lazy"
@@ -1276,8 +1499,17 @@ export default function LandingPage() {
                     <div className="pt-3 border-t border-[#f0e6d8] flex items-center justify-between text-xs font-semibold">
                       <span className="text-[#8a7668] font-normal">3D WebGL · Photo, Note &amp; Song</span>
                       <span className="inline-flex items-center gap-1 text-[#cf493e] group-hover:translate-x-0.5 transition-transform">
-                        <span>{isLastViewed ? "Open again" : "Customize"}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        {isOpening ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Opening…</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>{isLastViewed ? "Open again" : "Customize"}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -1389,7 +1621,7 @@ export default function LandingPage() {
       {/* ─────────────────────────────────────────────────────────────
           5. QUICK PERSONALIZE STUDIO (Free Polaroid Starter)
       ───────────────────────────────────────────────────────────── */}
-      <section id="studio" className="py-16 sm:py-24 px-4 sm:px-6">
+      <section id="studio" className="scroll-mt-20 sm:scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="max-w-xl mb-10 sm:mb-12">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b4a3e] mb-2">
@@ -1498,11 +1730,21 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={handleLaunchCustomScrapbook}
-                className="w-full py-3.5 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-sm flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
+                disabled={launchingStudio}
+                className="w-full py-3.5 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] disabled:opacity-75 text-[#f7efe0] text-sm font-semibold border border-[#c9a24a]/45 shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-2 cursor-pointer"
               >
-                <Sparkles className="h-4 w-4 text-[#e5c678]" />
-                <span>Open in Free Scrapbook Editor</span>
-                <ArrowRight className="h-4 w-4" />
+                {launchingStudio ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-[#e5c678]" />
+                    <span>Launching Scrapbook Editor…</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 text-[#e5c678]" />
+                    <span>Open in Free Scrapbook Editor</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
               </button>
             </div>
 
@@ -1579,7 +1821,7 @@ export default function LandingPage() {
       ───────────────────────────────────────────────────────────── */}
       <section
         id="faq"
-        className="py-16 sm:py-22 px-4 sm:px-6 bg-[#fffdf9] border-t border-[#e8dccb]"
+        className="scroll-mt-20 sm:scroll-mt-24 py-16 sm:py-22 px-4 sm:px-6 bg-[#fffdf9] border-t border-[#e8dccb]"
       >
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10 sm:mb-12">

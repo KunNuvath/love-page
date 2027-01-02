@@ -117,6 +117,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!error && mounted) {
           applyOrGateSession(data.session);
         }
+        // Clean OAuth callback params (?code= / #access_token=) via replaceState
+        // so pressing Back never bounces through a stale OAuth callback URL.
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          const hasAuthQuery =
+            url.searchParams.has("code") || url.searchParams.has("error_description");
+          const hasAuthHash =
+            window.location.hash.includes("access_token=") ||
+            window.location.hash.includes("refresh_token=");
+          if (hasAuthQuery || hasAuthHash) {
+            url.searchParams.delete("code");
+            url.searchParams.delete("state");
+            url.searchParams.delete("error");
+            url.searchParams.delete("error_description");
+            const cleanHash = hasAuthHash ? "" : url.hash;
+            window.history.replaceState(
+              window.history.state,
+              "",
+              `${url.pathname}${url.search}${cleanHash}`
+            );
+          }
+        }
       } catch (err) {
         console.warn("Error fetching Supabase session:", err);
       } finally {

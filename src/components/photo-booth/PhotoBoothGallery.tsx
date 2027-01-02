@@ -9,14 +9,17 @@ import PhotoStripTemplate, { ScaledFrame } from "@/src/components/photo-booth/Ph
 import { photoBoothFontVars } from "@/src/components/photo-booth/fonts";
 import { PHOTO_BOOTH_TEMPLATES, getDefaultPhotoBoothState } from "@/src/lib/photo-booth";
 import { LIVE_HOLIDAY_CARD_TEMPLATES } from "@/src/lib/holiday-card";
-import { useLastVisitedTemplate } from "@/src/lib/navigation-memory";
+import {
+  buildTemplateHref,
+  useLastVisitedTemplate,
+} from "@/src/lib/navigation-memory";
 
 export default function PhotoBoothGallery() {
   const lastVisited = useLastVisitedTemplate();
 
   return (
     <div
-      className={`${photoBoothFontVars} min-h-screen bg-[#f7ebe6] text-[#362e2b] flex flex-col`}
+      className={`${photoBoothFontVars} min-h-screen w-full overflow-x-clip bg-[#f7ebe6] text-[#362e2b] flex flex-col`}
     >
       <Navbar />
 
@@ -39,18 +42,21 @@ export default function PhotoBoothGallery() {
           <div className="mt-6 w-full max-w-md md:w-auto md:max-w-none mx-auto grid grid-cols-2 md:inline-flex md:flex-nowrap items-stretch md:items-center p-1.5 rounded-2xl bg-white/80 border border-[#e2d2c1] shadow-xs gap-1.5 md:gap-1">
             <Link
               href="/templates"
+              replace
               className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#68584f] hover:text-[#2d221e] transition-all"
             >
               <span className="truncate">All Templates (8)</span>
             </Link>
             <Link
               href="/templates?tier=free"
+              replace
               className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#68584f] hover:text-emerald-700 transition-all"
             >
               <span className="truncate">Free Collection (2)</span>
             </Link>
             <Link
               href="/templates?tier=premium"
+              replace
               className="h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#1d2742] hover:bg-[#f7d56a]/25 transition-all"
             >
               <Crown className="h-3.5 w-3.5 text-[#e5533d] fill-[#f7d56a] shrink-0" />
@@ -65,6 +71,7 @@ export default function PhotoBoothGallery() {
             </span>
             <Link
               href="/holiday-cards"
+              replace
               className="col-span-2 md:col-span-1 h-10 md:h-9 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 md:px-4 rounded-xl text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap text-center text-[#4a0f17] hover:bg-[#4a0f17]/10 transition-all"
             >
               <Gift className="h-3.5 w-3.5 text-[#8a5d19] shrink-0" />
@@ -81,7 +88,7 @@ export default function PhotoBoothGallery() {
 
             const card = (
               <Link
-                href={templateKey}
+                href={buildTemplateHref(templateKey, "/photo-booth")}
                 data-template-key={templateKey}
                 className={`group h-full flex flex-col rounded-3xl bg-white border overflow-hidden hover:-translate-y-1 transition-all duration-200 ${
                   isLastViewed

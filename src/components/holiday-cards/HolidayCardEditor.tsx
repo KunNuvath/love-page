@@ -45,7 +45,7 @@ export default function HolidayCardEditor({
   template,
 }: HolidayCardEditorProps) {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/holiday-cards", "3D Holiday Cards");
+  const smartBack = useSmartBack("/", "Home");
   const stageRef = useRef<HolidayCardStageHandle | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -378,7 +378,7 @@ export default function HolidayCardEditor({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#faf6ef] text-[#221712] flex flex-col">
+    <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#faf6ef] text-[#221712] flex flex-col">
       {/* ── Clean Responsive Light-Mode Top Header ── */}
       <header className="sticky top-0 z-30 h-14 px-3 sm:px-5 bg-[#faf4ea]/95 backdrop-blur-md border-b border-[#e5d7c4] flex items-center justify-between gap-2 shrink-0">
         {/* Left: Back + LovePage Brand Wordmark + Title */}
@@ -388,10 +388,10 @@ export default function HolidayCardEditor({
             onClick={smartBack.onReturnClick}
             title={`Back to ${smartBack.label}`}
             aria-label={`Back to ${smartBack.label}`}
-            className="h-9 w-9 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-xs font-semibold text-[#3d2f27] hover:text-[#221712] transition-colors shrink-0"
+            className="h-10 min-w-[40px] sm:h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#f5ede1] border border-[#dfd0bc] text-xs font-semibold text-[#3d2f27] hover:text-[#221712] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] transition-all touch-manipulation shrink-0"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline max-w-[130px] truncate">{smartBack.label}</span>
+            <span className="max-w-[78px] sm:max-w-[130px] truncate">{smartBack.label}</span>
           </Link>
 
           <Link

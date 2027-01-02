@@ -874,7 +874,7 @@ function EditSidebar({
 
 function LovePageContent() {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
   const searchParams = useSearchParams();
   const [revealed, setRevealed] = useState(false);
   const [config, setConfig] = useState(DEFAULT_CONFIG);

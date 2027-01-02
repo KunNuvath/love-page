@@ -260,7 +260,7 @@ export default function ShareView({ page, config: rawConfig }: Props) {
 
   return (
     <main
-      className={`relative min-h-screen py-6 sm:py-14 px-5 xs:px-6 sm:px-6 flex flex-col items-center justify-start overflow-x-hidden pb-28 transition-colors duration-700 ${vibe.mainClass}`}
+      className={`relative min-h-screen py-6 sm:py-14 px-5 xs:px-6 sm:px-6 flex flex-col items-center justify-start overflow-x-clip pb-28 transition-colors duration-700 ${vibe.mainClass}`}
     >
       {/* Real Audio Element */}
       {hasSong && (

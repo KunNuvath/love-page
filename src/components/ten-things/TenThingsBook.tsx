@@ -57,7 +57,7 @@ export default function TenThingsBook({
   initialEditToken,
 }: TenThingsBookProps) {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<TenThingsData>(
     () => initialData || createDefaultTenThings()

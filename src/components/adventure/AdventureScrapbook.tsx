@@ -61,7 +61,7 @@ export default function AdventureScrapbook({
   initialId,
 }: AdventureScrapbookProps) {
   const { user, session, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<AdventureScrapbookData>(
     () => initialData || createDefaultAdventure()

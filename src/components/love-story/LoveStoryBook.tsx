@@ -56,7 +56,7 @@ export default function LoveStoryBook({
   initialEditToken,
 }: LoveStoryBookProps) {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<LoveStoryData>(() => initialData || createDefaultLoveStory());
   const [pageIdx, setPageIdx] = useState(0); // 0..11

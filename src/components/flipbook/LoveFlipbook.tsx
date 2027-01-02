@@ -54,7 +54,7 @@ export default function LoveFlipbook({
   initialEditToken,
 }: LoveFlipbookProps) {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<FlipbookData>(() => initialData || createDefaultFlipbook());
   const [cur, setCur] = useState(0); // 0..7 (spread index)

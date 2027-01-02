@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import { useAuth } from "@/src/context/AuthContext";
-import { useScrollMemory } from "@/src/context/PreferencesContext";
 import { copyTextToClipboard, getAuthHeaders, supabase } from "@/src/lib/supabase";
 import { getDefaultPhotoBoothState, getPhotoBoothTemplate } from "@/src/lib/photo-booth";
 import { getDefaultHolidayCardState, getHolidayCardTemplate } from "@/src/lib/holiday-card";
@@ -435,7 +434,6 @@ function DraftThumbnail({
 }
 
 export default function DraftsView() {
-  useScrollMemory("drafts");
   const { user } = useAuth();
   const [drafts, setDrafts] = useState<SavedDraftCard[]>([]);
   const [loaded, setLoaded] = useState(false);

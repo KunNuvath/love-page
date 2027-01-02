@@ -173,6 +173,12 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
 
           <Link
             href="/#collection"
+            onClick={(e) => {
+              if (pathname === "/") {
+                e.preventDefault();
+                document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden xl:inline-flex"
           >
             Collection
@@ -180,6 +186,12 @@ export default function Navbar({ onLaunchTemplate }: NavbarProps) {
 
           <Link
             href="/#faq"
+            onClick={(e) => {
+              if (pathname === "/") {
+                e.preventDefault();
+                document.getElementById("faq")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
             className="px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#624f43] hover:text-[#2b1f1a] hover:bg-white transition-colors whitespace-nowrap hidden lg:inline-flex"
           >
             FAQ

@@ -30,8 +30,8 @@ import {
   HOLIDAY_CARD_TEMPLATES,
   LIVE_HOLIDAY_CARD_TEMPLATES,
 } from "@/src/lib/holiday-card";
-import { useScrollMemory } from "@/src/context/PreferencesContext";
 import {
+  buildTemplateHref,
   recordBrowseOrigin,
   useLastVisitedTemplate,
 } from "@/src/lib/navigation-memory";
@@ -45,7 +45,6 @@ import { TEN_THINGS_TEMPLATE_ID } from "@/src/lib/ten-things";
 import PremiumUnlockModal from "@/src/components/adventure/PremiumUnlockModal";
 
 export default function TemplatesPage() {
-  useScrollMemory("templates");
   const lastVisited = useLastVisitedTemplate();
   const router = useRouter();
   const unlockedMap = useUnlockedTemplatesMap();
@@ -53,6 +52,10 @@ export default function TemplatesPage() {
     "all" | "free" | "premium" | "photo-booth" | "holiday-cards"
   >("all");
   const [modalTemplate, setModalTemplate] = useState<string | null>(null);
+
+  const currentOrigin =
+    activeCategory === "all" ? "/templates" : `/templates?tier=${activeCategory}`;
+  const tplHref = (path: string) => buildTemplateHref(path, currentOrigin);
 
   const selectCategory = (
     next: "all" | "free" | "premium" | "photo-booth" | "holiday-cards"
@@ -92,7 +95,7 @@ export default function TemplatesPage() {
   }, []);
 
   return (
-    <div className={`${photoBoothFontVars} min-h-screen bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col`}>
+    <div className={`${photoBoothFontVars} min-h-screen w-full overflow-x-clip bg-[#f7ebe6] text-[#362e2b] selection:bg-[#cf493e]/20 font-sans flex flex-col`}>
       <Navbar />
 
       <main className="flex-1 w-full py-10 px-4 sm:px-6 flex flex-col items-center">
@@ -252,7 +255,7 @@ export default function TemplatesPage() {
               </div>
 
               <Link
-                href="/scrapbook"
+                href={tplHref("/scrapbook")}
                 className="w-full py-4 rounded-2xl bg-[#cf493e] hover:bg-[#b83b31] text-white font-bold text-sm sm:text-base shadow-[0_6px_20px_rgba(207,73,62,0.35)] flex items-center justify-center gap-2 transition-all active:scale-98"
               >
                 <Sparkles className="h-4 w-4" />
@@ -312,7 +315,7 @@ export default function TemplatesPage() {
               </div>
 
               <Link
-                href="/book"
+                href={tplHref("/book")}
                 className="w-full py-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-[0_6px_20px_rgba(20,90,70,0.35)] flex items-center justify-center gap-2 transition-all active:scale-98"
               >
                 <BookOpen className="h-4 w-4" />
@@ -446,7 +449,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isUnlocked ? (
                     <Link
-                      href="/adventure"
+                      href={tplHref("/adventure")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e5533d] hover:bg-[#cc442f] text-[#fbf6ea] font-bold text-sm sm:text-base border-2 border-[#1d2742] shadow-[4px_4px_0_#1d2742] flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -465,7 +468,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/adventure"
+                        href={tplHref("/adventure")}
                         className="py-4 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#fbf6ea] border border-white/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <Newspaper className="h-4 w-4 text-[#f7d56a]" />
@@ -554,7 +557,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isAlbumUnlocked ? (
                     <Link
-                      href="/album"
+                      href={tplHref("/album")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#4a3f38] hover:bg-[#382f29] text-[#faf6ef] font-bold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4 text-[#e9c46a]" />
@@ -573,7 +576,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/album"
+                        href={tplHref("/album")}
                         className="py-4 px-5 rounded-2xl bg-white hover:bg-[#efe6d8] text-[#4a3f38] border border-[#4a3f38]/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <BookOpen className="h-4 w-4 text-[#8aa67c]" />
@@ -676,7 +679,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isFlipbookUnlocked ? (
                     <Link
-                      href="/flipbook"
+                      href={tplHref("/flipbook")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e6c26a] hover:bg-[#d9b255] text-[#2a1209] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -695,7 +698,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/flipbook"
+                        href={tplHref("/flipbook")}
                         className="py-4 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#f4e9dc] border border-white/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <BookOpen className="h-4 w-4 text-[#e6c26a]" />
@@ -798,7 +801,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isLoveStoryUnlocked ? (
                     <Link
-                      href="/love-story"
+                      href={tplHref("/love-story")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#c9a24a] hover:bg-[#d8b35b] text-[#2a070c] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -817,7 +820,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/love-story"
+                        href={tplHref("/love-story")}
                         className="py-4 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#f2e7d0] border border-white/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <BookOpen className="h-4 w-4 text-[#c9a24a]" />
@@ -912,7 +915,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isAnniversaryUnlocked ? (
                     <Link
-                      href="/anniversary"
+                      href={tplHref("/anniversary")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#e5c678] hover:bg-[#edd38e] text-[#2a0a0f] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -931,7 +934,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/anniversary"
+                        href={tplHref("/anniversary")}
                         className="py-4 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#f4ecdc] border border-white/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <BookOpen className="h-4 w-4 text-[#e5c678]" />
@@ -1026,7 +1029,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   {isTenThingsUnlocked ? (
                     <Link
-                      href="/ten-things"
+                      href={tplHref("/ten-things")}
                       className="flex-1 py-4 px-6 rounded-2xl bg-[#f6e9a6] hover:bg-[#faefba] text-[#4a0c10] font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -1045,7 +1048,7 @@ export default function TemplatesPage() {
                       </button>
 
                       <Link
-                        href="/ten-things"
+                        href={tplHref("/ten-things")}
                         className="py-4 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#f7efe0] border border-white/25 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
                       >
                         <BookOpen className="h-4 w-4 text-[#f6e9a6]" />
@@ -1083,7 +1086,7 @@ export default function TemplatesPage() {
               return (
               <Link
                 key={t.id}
-                href={templateKey}
+                href={tplHref(templateKey)}
                 data-template-key={templateKey}
                 className={`group flex flex-col rounded-3xl bg-white border overflow-hidden hover:-translate-y-1 transition-all duration-200 ${
                   isLastViewed
@@ -1164,7 +1167,7 @@ export default function TemplatesPage() {
               return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={templateKey}
+                  href={tplHref(templateKey)}
                   data-template-key={templateKey}
                   className={`group flex flex-col rounded-3xl bg-[#fffdf9] text-[#221712] border hover:-translate-y-1 transition-all duration-200 overflow-hidden ${
                     isLastViewed
@@ -1303,17 +1306,17 @@ export default function TemplatesPage() {
           const target = modalTemplate;
           setModalTemplate(null);
           if (target === FLIPBOOK_TEMPLATE_ID) {
-            router.push("/flipbook");
+            router.replace(tplHref("/flipbook"));
           } else if (target === ANNIVERSARY_TEMPLATE_ID) {
-            router.push("/anniversary");
+            router.replace(tplHref("/anniversary"));
           } else if (target === TEN_THINGS_TEMPLATE_ID) {
-            router.push("/ten-things");
+            router.replace(tplHref("/ten-things"));
           } else if (target === LOVE_STORY_TEMPLATE_ID) {
-            router.push("/love-story");
+            router.replace(tplHref("/love-story"));
           } else if (target === ALBUM_TEMPLATE_ID) {
-            router.push("/album");
+            router.replace(tplHref("/album"));
           } else {
-            router.push("/adventure");
+            router.replace(tplHref("/adventure"));
           }
         }}
       />

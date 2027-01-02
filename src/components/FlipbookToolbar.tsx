@@ -43,7 +43,7 @@ interface FlipbookToolbarProps {
   // Connected Smart Back destination
   backHref: string;
   backLabel: string;
-  onBackClick?: () => void;
+  onBackClick?: (e?: React.MouseEvent) => void;
 
   // Optional subtle desktop-only template label
   titleBadge?: string;
@@ -334,7 +334,7 @@ export default function FlipbookToolbar({
               href={readOnly ? "/" : backHref}
               onClick={readOnly ? undefined : onBackClick}
               title={readOnly ? "Back to LovePage" : `Back to ${backLabel}`}
-              className={`${pillBase} ${styles.pill}`}
+              className={`${pillBase} ${styles.pill} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24a] focus-visible:ring-offset-1`}
             >
               <ArrowLeft className={`h-3.5 w-3.5 shrink-0 ${styles.accentIcon}`} />
               <span className="max-w-[104px] sm:max-w-[148px] truncate">

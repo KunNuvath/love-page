@@ -20,11 +20,12 @@ import {
   LIVE_HOLIDAY_CARD_TEMPLATES,
   getDefaultHolidayCardState,
 } from "@/src/lib/holiday-card";
-import { useScrollMemory } from "@/src/context/PreferencesContext";
-import { useLastVisitedTemplate } from "@/src/lib/navigation-memory";
+import {
+  buildTemplateHref,
+  useLastVisitedTemplate,
+} from "@/src/lib/navigation-memory";
 
 export default function HolidayCardGallery() {
-  useScrollMemory("holiday-cards");
   const lastVisited = useLastVisitedTemplate();
   const [featuredId, setFeaturedId] = useState(
     LIVE_HOLIDAY_CARD_TEMPLATES[LIVE_HOLIDAY_CARD_TEMPLATES.length - 1]?.id ||
@@ -36,7 +37,7 @@ export default function HolidayCardGallery() {
   const [livePreview, setLivePreview] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#faf6ef] text-[#2b1f1a] flex flex-col">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#faf6ef] text-[#2b1f1a] flex flex-col">
       <Navbar />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20">
@@ -148,7 +149,7 @@ export default function HolidayCardGallery() {
 
               <div className="space-y-2.5">
                 <Link
-                  href={`/holiday-cards/${featured.id}`}
+                  href={buildTemplateHref(`/holiday-cards/${featured.id}`, "/holiday-cards")}
                   className="w-full py-3.5 px-6 rounded-full bg-[#4a0f17] hover:bg-[#5e1520] text-[#f7efe0] border border-[#c9a24a]/45 font-bold text-sm shadow-[0_10px_24px_-8px_rgba(74,15,23,0.45)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
                   <Sparkles className="h-4 w-4 text-[#e5c678]" />
@@ -187,7 +188,7 @@ export default function HolidayCardGallery() {
               return tpl.ready ? (
                 <Link
                   key={tpl.id}
-                  href={templateKey}
+                  href={buildTemplateHref(templateKey, "/holiday-cards")}
                   data-template-key={templateKey}
                   className={`group rounded-3xl bg-[#fffdf9] border hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col ${
                     isLastViewed

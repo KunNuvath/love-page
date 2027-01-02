@@ -240,7 +240,7 @@ export default function LittleBookShareView({ page, config }: Props) {
   ];
 
   return (
-    <div className="min-h-screen cutting-mat-bg text-desk-text py-5 sm:py-10 px-4 xs:px-5 sm:px-6 pb-32 relative flex flex-col items-center selection:bg-washi-cherry/30 overflow-x-hidden">
+    <div className="min-h-screen cutting-mat-bg text-desk-text py-5 sm:py-10 px-4 xs:px-5 sm:px-6 pb-32 relative flex flex-col items-center selection:bg-washi-cherry/30 overflow-x-clip">
       {/* Vignette Overlay */}
       <div className="fixed inset-0 cutting-mat-vignette pointer-events-none z-0" />
 

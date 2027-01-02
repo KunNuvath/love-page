@@ -465,7 +465,7 @@ export function CentralSpiralBinding() {
 // ─────────────────────────────────────────────────────────────
 export default function LittleBook() {
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
   const [currentSpread, setCurrentSpread] = useState(0); // 0: Hello, 1: Little Things, 2: Memories, 3: Love This
   const [turnAnim, setTurnAnim] = useState<{ dir: "next" | "prev"; id: number } | null>(null);
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

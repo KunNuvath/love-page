@@ -89,7 +89,7 @@ async function uploadDataUrlIfNeeded(
 export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoothTemplateId }) {
   const queryClient = useQueryClient();
   const { user, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/photo-booth", "Photo Booth");
+  const smartBack = useSmartBack("/", "Home");
   const template = getPhotoBoothTemplate(templateId)!;
   const [state, setState] = useState<PhotoBoothState>(() => getDefaultPhotoBoothState(template));
   const [uploadingSlots, setUploadingSlots] = useState<Record<number, boolean>>({});
@@ -398,7 +398,7 @@ export default function PhotoBoothEditor({ templateId }: { templateId: PhotoBoot
             href={smartBack.href}
             onClick={smartBack.onReturnClick}
             title={`Back to ${smartBack.label}`}
-            className="h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold leading-none whitespace-nowrap shrink-0 transition-colors active:scale-95"
+            className="h-9 sm:h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold leading-none whitespace-nowrap shrink-0 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="max-w-[92px] sm:max-w-[130px] truncate">{smartBack.label}</span>

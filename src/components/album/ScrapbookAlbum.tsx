@@ -66,7 +66,7 @@ export default function ScrapbookAlbum({
   initialEditToken,
 }: ScrapbookAlbumProps) {
   const { user, session, openAuthModal } = useAuth();
-  const smartBack = useSmartBack("/templates", "Templates");
+  const smartBack = useSmartBack("/", "Home");
 
   const [data, setData] = useState<AlbumData>(() => initialData || createDefaultAlbum());
   const [currentPage, setCurrentPage] = useState(1);
